@@ -29,6 +29,10 @@ and is summoned by Tributing monsters of the right Attributes, without a Spell C
 more: [research/convergence.md](research/convergence.md). Tests:
 [CONVERGENCE_TEST_REPORT.md](CONVERGENCE_TEST_REPORT.md).
 
+Five cards support Ritual Summoning (Ritual Calling, Sacrificial Offering, Forbidden Ritual Recovery,
+Graveyard Rebirth, Thousand-Eyes Offering; code in `cards/systems/ritual.s`). Pegasus plays them in the
+Championship: [research/RITUAL_REAWAKENING_THOUSAND_EYES_REPORT.md](research/RITUAL_REAWAKENING_THOUSAND_EYES_REPORT.md).
+
 `cards/balance.toml` holds new ATK and DEF for 474 of the game's own monsters (Levels 3 to 7)
 and how strong a monster Sangan and the six recruiters can fetch. Reasons and further
 proposals: [research/balance/](research/balance/). `cards/art/collection/` holds pictures for

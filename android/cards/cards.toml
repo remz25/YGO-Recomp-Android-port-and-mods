@@ -244,3 +244,41 @@ def = 0
 effect = "servant_lord"
 art = "lord_of_the_skull_servants.png"
 text = "This card gains 600 ATK for each \"Skull Servant\" and \"Bone Mouse\" in your Graveyard."
+
+# Ritual Reawakening: Spells and Traps. The slot decides what kind of card it is (Normal, Field, Trap); `effect` names an
+# entry of RITUAL in make_patch.py, which only fits the slot given here.
+
+[[card]]
+name = "Ritual Calling"
+replaces = "Last Day of Witch"
+effect = "ritual_calling"
+art = "ritual_calling.png"
+text = "Add 1 Ritual Monster from your Deck to your hand."
+
+[[card]]
+name = "Sacrificial Offering"
+replaces = "Eternal Rest"
+effect = "sacrificial_offering"
+art = "sacrificial_offering.png"
+text = "Special Summon 1 Level 4 or lower monster from your Graveyard."
+
+[[card]]
+name = "Forbidden Ritual Recovery"
+replaces = "Warrior Elimination"
+effect = "ritual_recovery"
+art = "forbidden_ritual_recovery.png"
+text = "Add 1 Ritual Magic Card from your Graveyard to your hand."
+
+[[card]]
+name = "Thousand-Eyes Offering"
+replaces = "Array of Revealing Light"
+effect = "ritual_field"
+art = "thousand_eyes_offering.png"
+text = "When you successfully Ritual Summon a monster, draw 1 card."
+
+[[card]]
+name = "Graveyard Rebirth"
+replaces = "Metal Detector"
+effect = "graveyard_rebirth"
+art = "graveyard_rebirth.png"
+text = "Shuffle exactly 5 cards from your Graveyard into your Deck, then draw 2 cards."

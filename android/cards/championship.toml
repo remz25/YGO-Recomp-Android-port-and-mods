@@ -70,6 +70,9 @@ add = {"Clockwork Owl" = 2, "Volt Manta" = 2}
 opponent = 13
 remove = {"Time Wizard" = 2, "Alligator's Sword" = 1}
 add = {"Crimson Avenger" = 3}
+[[deck]]    # Pegasus: the Thousand-Eyes Cult (Ritual Reawakening). In the campaign he keeps his Toon deck
+opponent = 14
+cards = {"Relinquished" = 3, "Sonic Bird" = 3, "Senju of the Thousand Hands" = 3, "Magician of Faith" = 2, "Man-Eater Bug" = 2, "Sangan" = 1, "Witch of the Black Forest" = 1, "Cyber Jar" = 1, "Penguin Soldier" = 1, "Black Illusion Ritual" = 3, "Pot of Greed" = 1, "Graceful Charity" = 1, "Monster Reborn" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Heavy Storm" = 1, "Ritual Calling" = 2, "Sacrificial Offering" = 2, "Forbidden Ritual Recovery" = 1, "Thousand-Eyes Offering" = 1, "Mirror Force" = 1, "Call Of The Haunted" = 1, "Torrential Tribute" = 1, "Ring of Destruction" = 1, "Trap Hole" = 2, "Graveyard Rebirth" = 2}
 [[deck]]    # Arkana
 opponent = 15
 add = {"Arcane Suppression" = 3}

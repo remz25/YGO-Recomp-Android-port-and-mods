@@ -155,7 +155,9 @@ played: movs    r0, #13                 @ the step that plays the card chosen; t
         goto    0x8076978
 
         .balign 4
-draws:  .hword  0x12EC, 0x131F, 0x1308, 0x12CC, 0, 0    @ Pot of Greed, Upstart Goblin, Fusion Sage, Graceful Charity
+draws:  .hword  0x12EC, 0x131F, 0x1308                  @ Pot of Greed, Upstart Goblin, Fusion Sage
+        .hword  0x14D1, 0x1304, 0x1233                  @ Thousand-Eyes Offering, Ritual Calling, Forbidden Ritual Recovery
+        .hword  0x12CC, 0x1236, 0, 0                    @ Graceful Charity, Sacrificial Offering
 
         .thumb_func
 dark_hole:                              @ for 0x8074EE4 -> 1 play it, 0 do not

@@ -67,6 +67,16 @@ SERVANTS = {"servant_mouse": (0x11CA, 3), "servant_clown": (0x1008, 4), "servant
 SERVANT_SYSTEM = [(0x5EEB8, bytes.fromhex("70b5051c09041348"), 0, 0x4B1D4B20),
                   (0x1C72C, bytes.fromhex("009f1f4839180420"), 1, 0x4B1D4B21),
                   (0x6F92C, bytes.fromhex("0d4af378d9090d48"), 2, None)]
+# Ritual Reawakening, systems/ritual.s: the Konami ID each card must have, and its entry for the effect table: resolve,
+# target check, condition, cost, choose targets. A small number is an entry of ritual.s, a large one a routine of the game.
+RITUAL = {"ritual_calling": (0x1304, (0x8041C99, 0, 0x803F97D, 0, 0)),                      # Reinforcement of the Army
+          "sacrificial_offering": (0x1236, (0x80464CD, 0, 0x803F231, 0, 0x8052625)),       # Monster Reborn
+          "ritual_recovery": (0x1233, (0x80420B5, 0, 0x803F97D, 0, 0x8052625)),            # The Warrior Returning Alive
+          "ritual_field": (0x14D1, (0x8042BE1, 0, 0, 0, 0)),                               # any Field Spell
+          "graveyard_rebirth": (0x1351, (2, 0, 3, 0, 0))}
+RITUAL_SYSTEM = [(0x5B894, bytes.fromhex("1648174a12189246"), 0), (0x5B5AC, bytes.fromhex("f9180122012316f0"), 1),
+                 (0x74DE4, bytes.fromhex("4068802189000840"), 4)]
+RITUAL_OFF = [(0x17900, 0x14D1), (0x78BD0, 0x14D1)]     # what Array of Revealing Light did: two comparisons with its ID
 # The Convergence Championship, systems/championship.s, with the draw of championship.toml.
 CHAMPIONSHIP_DRAW, OPPONENTS, PLACES = struct.pack("<I", 0x4B1D4B23), 28, 7
 CHAMPIONSHIP_MODE = struct.pack("<I", 0x4B1D4B24)
@@ -187,6 +197,20 @@ def servants(rom, at, others):
             code = code.replace(mark, others[hook][4:])
         records[hook] = jump(ROM_BUS + at + 4 * entry)
     return code, records, {i: ROM_BUS + at + 4 * entry | 1 for i, entry in SERVANTS.values() if entry is not None}
+
+
+def ritual(rom, at):
+    """The code for ROM offset `at`, its hooks and its effect-table entries."""
+    code, records = (HERE / "systems/ritual.bin").read_bytes(), {}
+    for hook, before, entry in RITUAL_SYSTEM:
+        if rom[hook:hook + len(before)] != before:
+            sys.exit(f"Ritual cards: the game's code is not as expected at {hook:#x}")
+        records[hook] = jump(ROM_BUS + at + u32(code, 4 * entry))
+    for literal, konami_id in RITUAL_OFF:
+        assert u32(rom, literal) == konami_id
+        records[literal] = struct.pack("<I", 0xFFFFFFFF)
+    own = lambda r: ROM_BUS + at + u32(code, 4 * r) | 1 if 0 < r < 16 else r
+    return code, records, {i: tuple(map(own, row)) for i, row in RITUAL.values()}
 
 
 def convergence(rom, monsters, colours, at):
@@ -333,6 +357,10 @@ def effect_table(rom, resolves):
     table = {u32(rom, at): rom[at:at + RECORD] for at in range(TABLE, TABLE + RECORDS * RECORD, RECORD)}
     present = {struct.unpack_from("<H", rom, KONAMI_IDS + 2 * i)[0] for i in range(CARDS)}
     for konami_id, routine in resolves.items():
+        if isinstance(routine, tuple):                                  # a whole entry, for a card that had one
+            assert konami_id in table
+            table[konami_id] = struct.pack("<6I", konami_id, *routine)
+            continue
         if konami_id in table:                                          # an entry that does nothing
             assert struct.unpack("<6I", table[konami_id])[1:] == (NOTHING, 0, 0, 0, 0)
         else:
@@ -421,13 +449,16 @@ def main():
     monsters = []                                                   # Convergence Monsters
     records, free, used, resolves = [], bytearray(), set(), {}      # free = new data for the empty end of the ROM
     settings = tomllib.loads((HERE / "cards.toml").read_text("utf-8"))
-    has_servants = False
+    has_servants = has_ritual = False
     for card in settings["card"]:
         i = index.get(card["replaces"])
         if i is None or i in used:
             sys.exit(f"{card['name']}: '{card['replaces']}' is not a card, or is already replaced")
         used.add(i)
-        if u32(rom, STATS + 4 * i) >> 18 & 3 != (2 if "materials" in card else 0) or u32(rom, STATS + 4 * i) >> 29 == 0:
+        if card.get("effect") in RITUAL:                            # a Spell or Trap keeps what kind it is
+            if struct.unpack_from("<H", rom, KONAMI_IDS + 2 * i)[0] != RITUAL[card["effect"]][0]:
+                sys.exit(f"{card['name']}: systems/ritual.s expects another card for {card['effect']}")
+        elif u32(rom, STATS + 4 * i) >> 18 & 3 != (2 if "materials" in card else 0) or u32(rom, STATS + 4 * i) >> 29 == 0:
             sys.exit(f"{card['replaces']} is not a plain monster, or for a card with `materials` not a Fusion Monster")
         for table, base, text in ((NAME_TABLE, NAME_BASE, card["name"]),
                                   (TEXT_TABLE, TEXT_BASE, card["text"])):
@@ -442,13 +473,16 @@ def main():
             if SERVANTS[card["effect"]][0] != konami_id:
                 sys.exit(f"{card['name']}: systems/servants.s expects another card for {card['effect']}")
             has_servants = True
+        elif card.get("effect") in RITUAL:
+            has_ritual = True
         elif "effect" in card:
             code, hook, resolve = effect(rom, card, konami_id, FREE + len(free))
             if resolve:
                 resolves[konami_id] = resolve
             free += code + b"\0" * (-len(code) % 4)
             records.append(hook)
-        records.append((STATS + 4 * i, stats(card)))
+        if card.get("effect") not in RITUAL:
+            records.append((STATS + 4 * i, stats(card)))
         palette, pixels = picture(HERE / "art" / card["art"])
         records += [(PALETTES + 128 * i, palette), (PICTURES + PICTURE_SIZE * i, pixels)]
         print(f"No. {i + 1:4} {card['replaces']} -> {card['name']}")
@@ -478,6 +512,11 @@ def main():
     hooks |= more
     free += b"\0" * (-len(free) % 4)
     second = {f"{name} 2": struct.unpack_from("<H", rom, KONAMI_IDS + 2 * i)[0] for name, i in twice.items()}
+    if has_ritual:
+        code, more, routines = ritual(rom, FREE + len(free))
+        free += code + b"\0" * (-len(code) % 4)
+        hooks |= more
+        resolves |= routines
     lists, more = campaign_decks(rom, FREE + len(free), ids | second)
     free += lists
     hooks |= more
