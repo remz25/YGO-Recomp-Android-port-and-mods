@@ -89,7 +89,9 @@ def knockout(b, results, names, record):
         record[other - 1][0] += 1
         record[other - 1][mine] += 1
         after = g.r(B, 64)
-        assert after[6] == 0 and after[24:52] == bytes(sum(record, [])) and after[8:15] == b[8:15] and after[16:23] == b[16:23] and after[52:] == b[52:]
+        assert after[6] == 0 and after[24:52] == bytes(sum(record, [])) and after[8:15] == b[8:15] and after[16:23] == b[16:23] and after[52:58] == b[52:58] and after[59:] == b[59:]
+        title = now[0] == 2 and mine == 1
+        assert after[58] == min(255, b[58] + title)                                            # titles won
         if mine == 3:
             assert after[7] == b[7] and after[15] == b[15]                                     # again
         else:
