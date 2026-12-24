@@ -105,9 +105,9 @@ cards that answer a summon could no longer be used.
 | Computer with the Emperor in its Fusion Deck | plays on normally |
 | Older duels, old patch against new | every logged step the same |
 
-Not tested: a phone, link duels, Torrential Tribute or Bottomless Trap Hole chained to
-the Emperor's effect (allowed by the game, but the computer did not do it), a summon
-that is itself negated.
+Known faults: Solemn Judgment, Horn of Heaven and Bottomless Trap Hole cannot answer the
+summon properly, because the effect is queued before the opponent may answer. Details,
+all results and the proposed fix: `../CONVERGENCE_TEST_REPORT.md`. Not tested: a phone.
 
 ## Limits
 * The computer never Convergence Summons.
