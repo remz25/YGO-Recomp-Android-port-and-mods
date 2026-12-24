@@ -72,7 +72,7 @@ CHAMPIONSHIP_DRAW, OPPONENTS, PLACES = struct.pack("<I", 0x4B1D4B23), 28, 7
 CHAMPIONSHIP_MODE = struct.pack("<I", 0x4B1D4B24)
 CHAMPIONSHIP_STRENGTHS = struct.pack("<I", 0x4B1D4B25)
 CHAMPIONSHIP_LAUNCH = struct.pack("<I", 0x4B1D4B26)
-CHAMPIONSHIP_SYSTEM = [(0x876C4, bytes.fromhex("5b480021fbf79ef9"), 4), (0xC501E4, bytes.fromhex("c17d0808"), 5),
+CHAMPIONSHIP_SYSTEM = [(0x7CFF4, bytes.fromhex("0a480b4c0b494318"), 15), (0x876C4, bytes.fromhex("5b480021fbf79ef9"), 4), (0xC501E4, bytes.fromhex("c17d0808"), 5),
                        (0x87A84, bytes.fromhex("38bc9846a146aa46"), 6), (0x8A350, bytes.fromhex("70b50004040c0849"), 7),
                        (0x88F94, bytes.fromhex("151c2435161d2b78"), 8), (0x8AB20, bytes.fromhex("c00e01381c2800d9"), 9),
                        (0x8A788, bytes.fromhex("b100424aa8180818"), 10), (0x8AA30, bytes.fromhex("274db900274aa818"), 11),

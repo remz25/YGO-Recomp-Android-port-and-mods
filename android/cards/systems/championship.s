@@ -33,8 +33,10 @@
         .set B_TIE,      14             @ u8, 0-7: decides between equals, drawn with the tournament
         .set B_KNOCKOUT, 15             @ u8, results of the semi-finals and the final, 2 bits each
         .set B_NAMES,    16             @ 7 x u8, the opponents; first three = the player's group
+        .set B_REWARD,   23             @ u8, 0 none, 1 owed, 2 being given, 3 given
         .set B_RECORDS,  24             @ 7 x {total, wins, losses, draws}, as the game keeps them
         .set B_GROUP,    52             @ u32, results of the 12 group matches, 2 bits each
+        .set B_REWARD_SUM, 56           @ u16, checksum the campaign's save has once the cards are in it
         .set B_SUM,      60             @ u32, checksum of all before
         .set PLACES,     7
 
@@ -57,6 +59,8 @@
         .set SAVE,       0x02010010
         .set OPTIONS,    0x02023570     @ +0 routine chosen, +4 cursor, +5 step, +7, +8 bit 0 limitation row in use
         .set ICON,       0x020235C0     @ the 4th icon of the options; there the opponent screen has its own data
+        .set SAVE_SUM,   0x080854F8     @ works out the save's checksum, at +0x14AE
+        .set SAVE_GAME,  0x08085534
         .set SWITCH,     0x08082ED0     @ to the mode r0
         .set FADE_OUT,   0x08083A10     @ speed -> not 0 when done
         .set SOUND,      0x080858AC     @ 0 move, 1 yes, 3 error
@@ -90,11 +94,12 @@ start:  entry   ensure                  @ 0
         entry   result                  @ 12
         entry   new_game                @ 13
         entry   enter                   @ 14
-        entry   standings               @ 15, this and the rest only for the tests
-        entry   apply                   @ 16
-        entry   next_opponent           @ 17
-        entry   winner                  @ 18
-        entry   knockout_pair           @ 19
+        entry   give_pack               @ 15
+        entry   standings               @ 16, this and the rest only for the tests
+        entry   apply                   @ 17
+        entry   next_opponent           @ 18
+        entry   winner                  @ 19
+        entry   knockout_pair           @ 20
 
 @ ---- in the game's own routines: each does the game's work unless the tournament runs ----
 
@@ -224,6 +229,62 @@ new_game:
         lsls    r4, r0, #25
         goto    0x080855BC
 
+@ 0x0807CFF4: the five cards of the opened pack go into the collection, up to 50 of each, and are saved.
+@ A tournament's reward is marked as given with them. Two writes cannot be one, so the first one notes which
+@ checksum the campaign's save will have: after an interruption that tells whether the cards got there.
+give_pack:
+        ldr     r0, =0x02024622
+        ldr     r4, =0x02010016
+        movs    r2, #5
+1:      ldrh    r1, [r0]
+        adds    r1, r1, r4
+        ldrb    r3, [r1]
+        cmp     r3, #0x31
+        bhi     2f
+        adds    r3, #1
+        strb    r3, [r1]
+2:      adds    r0, #2
+        subs    r2, #1
+        bne     1b
+        bl      running
+        beq     4f
+        sub     sp, #BLOCK
+        mov     r0, sp
+        bl      load
+        cmp     r0, #0
+        beq     3f
+        mov     r4, sp
+        ldrb    r0, [r4, #B_REWARD]
+        cmp     r0, #1
+        bne     3f
+        call    SAVE_SUM
+        bl      save_sum
+        movs    r1, r4
+        adds    r1, #B_REWARD_SUM
+        strh    r0, [r1]
+        movs    r0, #2
+        strb    r0, [r4, #B_REWARD]
+        movs    r0, r4
+        bl      store
+        call    SAVE_GAME
+        movs    r0, #3
+        strb    r0, [r4, #B_REWARD]
+        movs    r0, r4
+        bl      store
+        add     sp, #BLOCK
+        b       5f
+3:      add     sp, #BLOCK
+4:      call    SAVE_GAME
+5:      movs    r0, #1
+        pop     {r4}
+        pop     {r1}
+        bx      r1
+
+save_sum:                               @ -> r0 = checksum of the campaign's save
+        ldr     r0, =SAVE + 0x14AE
+        ldrh    r0, [r0]
+        bx      lr
+
 running:                                @ not 0 (and flag ne) if the tournament runs. Changes r0, r3.
         ldr     r0, =MODE_NOW
         ldr     r0, [r0]
@@ -338,6 +399,8 @@ mode:
         beq     m_again
         cmp     r6, #6
         beq     m_table
+        cmp     r6, #7
+        beq     m_reward
 
         movs    r0, #8                  @ 5: back to the options
         call    FADE_OUT
@@ -359,6 +422,12 @@ m_enter:
         beq     m_leave
 m_to_table:
         movs    r6, #6
+        b       m_step
+m_reward:
+        call    0x0807D4DC              @ 7: the campaign's: choose one of the unlocked packs, open it
+        lsls    r0, r0, #16
+        beq     m_stay
+        movs    r6, #4
         b       m_step
 m_table:
         bl      table                   @ 6: the tables. A: on, B: back to the options
@@ -414,7 +483,7 @@ m_stay:
         pop     {r1}
         bx      r1
 
-@ A on the tables -> r0 = next step: the opponent's screen, or the tables of a new tournament.
+@ A on the tables -> r0 = next step: the opponent's screen, the reward, or the tables of a new tournament.
 go_on:
         push    {lr}
         sub     sp, #BLOCK
@@ -422,11 +491,16 @@ go_on:
         bl      load
         mov     r0, sp
         bl      next_opponent
-        cmp     r0, #0
-        beq     1f
+        movs    r1, r0
         movs    r0, #1
-        b       2f
-1:      mov     r0, sp
+        cmp     r1, #0
+        bne     2f
+        mov     r1, sp
+        ldrb    r1, [r1, #B_REWARD]
+        movs    r0, #7
+        cmp     r1, #1
+        beq     2f                      @ no new draw before the pack is chosen
+        mov     r0, sp
         bl      draw_new
         movs    r0, #6
 2:      add     sp, #BLOCK
@@ -454,7 +528,23 @@ enter:
 2:      strb    r0, [r4, #B_ABANDONED]
         mov     r0, sp
         bl      store
-1:      mov     r0, sp
+1:      ldrb    r0, [r4, #B_REWARD]
+        cmp     r0, #2
+        bne     4f
+        call    SAVE_SUM
+        bl      save_sum
+        movs    r1, r4
+        adds    r1, #B_REWARD_SUM
+        ldrh    r1, [r1]
+        subs    r0, r0, r1
+        beq     3f
+        movs    r0, #1                  @ the cards did not get into the save: still owed
+        b       5f
+3:      movs    r0, #3
+5:      strb    r0, [r4, #B_REWARD]
+        movs    r0, r4
+        bl      store
+4:      mov     r0, sp
         bl      load
         add     sp, #BLOCK
         pop     {r4}
@@ -988,7 +1078,15 @@ advance:
         ldrb    r0, [r4, #B_STAGE]
         adds    r0, #1
         strb    r0, [r4, #B_STAGE]
-        b       1b
+        cmp     r0, #5
+        bne     1b
+        movs    r0, r4
+        movs    r1, #2
+        bl      winner
+        cmp     r0, #0
+        bne     4f
+        movs    r0, #1                  @ the player is champion
+        strb    r0, [r4, #B_REWARD]
 4:      pop     {r4, r5}
         pop     {r0}
         bx      r0
@@ -1388,7 +1486,13 @@ knockout_texts:                         @ r4 = block
         movs    r1, #122
         ldr     r2, =BRIGHT
         bl      text
+        ldrb    r0, [r4, #B_REWARD]
+        cmp     r0, #1
+        beq     5f
         say     146, 140, PLAIN, "A New draw"
+        b       6f
+5:      say     146, 140, PLAIN, "A Choose a pack"
+6:
         say     14, 140, PLAIN, "Left/Right Groups"
 4:      b       2b
         .balign 4

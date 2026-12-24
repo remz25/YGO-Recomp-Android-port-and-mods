@@ -169,3 +169,27 @@ Tests: `cards/tests/championship_draw.py` and `championship_league.py`.
 | Campaign save the same after every match | PASS |
 
 Test: `cards/tests/championship_league.py`.
+
+## Phase 5: the reward
+
+The champion chooses **one pack from the campaign's unlocked packs**, on the campaign's own pack screen, and opens it.
+The tournament does not unlock any pack. No new tournament is drawn until the pack has been chosen.
+
+**Only once, also after a crash.** The cards go into the campaign's save, "given" into the tournament's. These are two
+writes. So the first step notes which checksum the campaign's save will have with the new cards. If
+something interrupts it, opening the Championship compares: the same checksum means given, another one
+means still owed.
+
+| Check | Result |
+|---|---|
+| Final won, pack chosen: five cards, once; then a new tournament | PASS |
+| App closed at the choice of packs: still owed | PASS |
+| Power cut after each of the 5,424 single writes | PASS: never double, never lost |
+| Campaign: win and pack with the same random state as 0.12.0 | PASS, whole save identical |
+| Campaign: pack routine against the original, 100 random saves | PASS, identical |
+
+Limits: if the interruption falls inside the game's own write of its save, that save is damaged as it would be
+without the Championship. And if the campaign is played between an interruption in these milliseconds and the next
+visit to the Championship, the checksum no longer fits and the pack can be chosen again.
+
+Test: `cards/tests/championship_reward.py`.

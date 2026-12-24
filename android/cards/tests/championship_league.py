@@ -12,7 +12,7 @@ seed, count = int(sys.argv[2]), int(sys.argv[3])
 part, parts = (int(sys.argv[4]), int(sys.argv[5])) if len(sys.argv) > 4 else (0, 1)
 g, rnd = G(), random.Random(seed)
 FIXTURES = [[(0, 1), (2, 3)], [(0, 2), (1, 3)], [(0, 3), (1, 2)]]
-STANDINGS, APPLY, NEXT, WINNER, DRAW = 15, 16, 17, 18, 1
+STANDINGS, APPLY, NEXT, WINNER, DRAW = 16, 17, 18, 19, 1
 ROWS = 0x2030100
 
 
@@ -89,7 +89,7 @@ def knockout(b, results, names, record):
         record[other - 1][0] += 1
         record[other - 1][mine] += 1
         after = g.r(B, 64)
-        assert after[6] == 0 and after[24:52] == bytes(sum(record, [])) and after[8:15] == b[8:15] and after[16:24] == b[16:24] and after[52:] == b[52:]
+        assert after[6] == 0 and after[24:52] == bytes(sum(record, [])) and after[8:15] == b[8:15] and after[16:23] == b[16:23] and after[52:] == b[52:]
         if mine == 3:
             assert after[7] == b[7] and after[15] == b[15]                                     # again
         else:
@@ -99,6 +99,7 @@ def knockout(b, results, names, record):
         b = after
     assert b[7] == 5 and all(ko[:3]) and g.call(ENTRY(NEXT), B) == 0
     champion = pairs[2][ko[2] - 1]
+    assert b[23] == (champion == 0)                                                            # a pack is owed
     assert g.call(ENTRY(WINNER), B, 2) == champion
     ends["champion" if champion == 0 else "lost the final" if 0 in pairs[2] else "lost a semi-final" if 0 in pairs[0] + pairs[1] else "out in the group"] += 1
 
