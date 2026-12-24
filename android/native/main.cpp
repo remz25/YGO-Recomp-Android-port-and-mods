@@ -1,9 +1,11 @@
 #include "card_art.h"
 #include "card_effects.h"
+#include "duel_effects.h"
 #include "game_entry.h"
 #include "game_speed.h"
 #include "mod_runtime.h"
 #include "runtime_arm.h"
+#include "settings.h"
 #include "sha1.h"
 
 #include <algorithm>
@@ -35,6 +37,7 @@ int interpret_guest_code(std::uint32_t pc, int) {
         if (!game_speed::on_frame_wait()) runtime_idle_backedge(pc);
     }
     card_effects::on_instruction(pc);
+    duel_effects::on_instruction(pc);
     card_art::on_instruction(pc);
     return pc >= 0x4000u;
 }
@@ -69,7 +72,11 @@ int select_release(std::vector<std::string>& args, gbarecomp::RunOptions& opts, 
     if (const Release* release = find_release(rom.data(), rom.size())) {
         const auto loop = std::search(rom.begin(), rom.end(), std::begin(kFrameWaitLoop), std::end(kFrameWaitLoop));
         if (loop != rom.end()) frame_wait_pc = 0x08000000u + static_cast<std::uint32_t>(loop - rom.begin());
-        if (std::string_view(release->code) == "BYWP") { card_effects::enable_for_europe(); card_art::enable_for_europe(); }
+        if (std::string_view(release->code) == "BYWP") {
+            card_effects::enable_for_europe();
+            duel_effects::enable_for_europe();
+            card_art::enable_for_europe();
+        }
         opts.builtin_rom_sha1 = release->sha1;
         opts.launcher_region = release->region;
         args.insert(args.end(), {"--rom-sha1", release->sha1});
@@ -104,6 +111,11 @@ gbarecomp::ModRomDataResult apply_card_patches(std::uint8_t* data, std::size_t s
     return std::equal(before.begin(), before.end(), data) ? Result::Unchanged : Result::Prepared;
 }
 
+void draw_effects(gbarecomp::HostOverlay* overlay) {
+    duel_effects::draw(overlay);
+    card_effects::draw(overlay);
+}
+
 void configure(gbarecomp::RunOptions& opts, bool mobile) {
     g_runtime_force_interp_hook = interpret_guest_code;
     opts.bios_free_supported = true;
@@ -111,8 +123,8 @@ void configure(gbarecomp::RunOptions& opts, bool mobile) {
     opts.builtin_rom_sha1 = kReleases[0].sha1;
     opts.mod_game_id = "ygo-wct2004";
     opts.prepare_mod_rom_data = apply_card_patches;
-    opts.host_overlay = card_effects::draw;
-    game_speed::configure(opts);
+    opts.host_overlay = draw_effects;
+    settings::configure(opts);
     if (mobile) {
         opts.resume_suspend_state_on_launch = true;
         // Crash guard: after a crash, a forced stop or an empty battery the next launch goes on

@@ -1,0 +1,11 @@
+#pragma once
+
+namespace gbarecomp { struct RunOptions; }
+
+// The "Game" section of the in-game menu: game speed and duel effects.
+namespace settings {
+
+// Adds the settings to the menu and loads the saved choices.
+void configure(gbarecomp::RunOptions& opts);
+
+}  // namespace settings

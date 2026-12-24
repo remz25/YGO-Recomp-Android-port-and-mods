@@ -1,13 +1,13 @@
 #pragma once
 
-namespace gbarecomp { struct RunOptions; }
-
 // Speeds up the duel, menus and text without touching the music: some frames
 // run the game's main loop twice, while sound stays on the normal clock.
 namespace game_speed {
 
-// Adds the "Game speed" setting to the in-game menu and loads the saved choice.
-void configure(gbarecomp::RunOptions& opts);
+// The "Game speed" setting.
+inline constexpr const char* kNames[] = {"Original", "1.25x", "1.5x", "2x"};
+int choice();
+void set_choice(int value);
 
 // Called before every guest instruction, to know when each frame began.
 void on_instruction();
