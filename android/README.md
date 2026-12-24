@@ -47,6 +47,16 @@ the folder for your ROM's game code (BYWP is Europe) is applied in memory at
 launch, in name order; your ROM file is not changed. Two patches may not touch
 the same bytes. Delete the file and rebuild to play without the new cards.
 
+## Opponents
+
+All 28 campaign opponents play complete decks around their theme ([cards/campaign_decks.toml](cards/campaign_decks.toml),
+[lists and tests](research/opponent-decks/README.md)), and the computer plays better in its main phase
+([research/stronger-computer.md](research/stronger-computer.md)).
+
+**Convergence Championship** (Options > Convergence Championship): a tournament of eight with its own decks
+([cards/championship.toml](cards/championship.toml), [research/convergence-championship.md](research/convergence-championship.md)).
+Campaign records and unlocking stay separate from it.
+
 ## Card animations
 `native/card_effects.cpp` draws over the game when a card's effect routine
 starts, and holds the duel until the animation has played: Raigeki, Dark Hole,

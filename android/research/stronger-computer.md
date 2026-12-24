@@ -25,7 +25,7 @@ of set monsters.
 
 | Check | Result |
 |---|---|
-| 23 situations, 16 times each, before and after (`cards/tests/computer_choices.py`) | PASS |
+| 25 situations, 16 times each, before and after (`cards/tests/computer_choices.py`) | PASS |
 | In the running game, whole turns: Pot of Greed, Graceful Charity, Raigeki, Feather Duster, Heavy Storm, Dark Hole (played and kept), best wall, Elegant Egotist, The Masked Beast's Ritual | PASS |
 | Senju and Sonic Bird of the computer, with and without a fitting card in the Deck; then its Ritual of Relinquished | PASS |
 | Senju and Sonic Bird of the player: the list appears as before, one card comes to the hand | PASS |
