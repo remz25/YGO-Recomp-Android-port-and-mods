@@ -91,3 +91,16 @@ All results: [../CONVERGENCE_TEST_REPORT.md](../CONVERGENCE_TEST_REPORT.md).
 * Once the list of monsters is open, B does not close it (as with Polymerization); pick
   one, then B.
 * All new texts are English.
+
+## The black and crimson frame (0.12.0)
+
+`convergence_frame` in `cards.toml` gives four colours from dark to light. `make_patch.py`
+recolours a copy of the Fusion frame for the big card, and `cards/systems/frame.s` picks it for
+every card in the Convergence table. Hooks: 0x7BC10 (small card in windows), 0x7BC64 (field),
+0x801FC (detail screen), 0x95568 (big card), 0x2DA34, 0x76F14 and 0x77114 (battle and effect
+pictures). The small cards borrow the Ritual frame's tiles and palette and put the Ritual
+colours back when a Ritual Monster is drawn.
+
+Seen correct in the emulator: field in Attack and Defense, both players' cards, position
+window, detail screen, battle screen, and Ritual and Fusion Monsters beside them. The small
+number badge in card lists stays Fusion purple. Not tested: a Field Spell on the field.

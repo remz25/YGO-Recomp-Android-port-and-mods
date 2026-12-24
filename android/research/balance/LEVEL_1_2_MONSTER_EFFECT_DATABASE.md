@@ -1,6 +1,6 @@
 # Level 1-2 Monster Effect Database
 
-**Status: proposal. Nothing in the game has been changed.** Lists and existing effects are read from the project's own ROM (European version). Effects in sections 4-6 are ideas, none of them is built.
+**Status: the Skull Servant group is in the game since 0.12.0 (see [new-effects.md](../new-effects.md)). The rest is a proposal.** Lists and existing effects are read from the project's own ROM (European version). Effects in sections 4-6 are ideas, none of them is built.
 
 ## Summary
 

@@ -1,6 +1,6 @@
 # Level 3 Monster ATK Database
 
-**Status: proposal. Nothing in the game has been changed.** Every record below was read from the project's own ROM (European version). Original values are facts; proposed values are recommendations.
+**Status: in the game since 0.12.0 (stats only, no pack was changed). `cards/balance.toml` holds the values.** Every record below was read from the project's own ROM (European version). Original values are facts; proposed values are recommendations.
 
 ## Summary
 

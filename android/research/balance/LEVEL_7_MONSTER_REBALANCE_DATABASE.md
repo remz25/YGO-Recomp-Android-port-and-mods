@@ -1,6 +1,6 @@
 # Level 7 Monster Rebalance Database
 
-**Status: proposal. Nothing in the game has been changed.** Sections 2 and 3 are verified facts, read from the project's own ROM (European version). All proposed values and effects are recommendations. None of the effects is built.
+**Status: the ATK values are in the game since 0.12.0 (`cards/balance.toml`). The effects are proposals, none is built.** Sections 2 and 3 are verified facts, read from the project's own ROM (European version). All proposed values and effects are recommendations. None of the effects is built.
 
 ## Summary
 

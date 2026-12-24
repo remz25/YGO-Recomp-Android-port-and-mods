@@ -179,3 +179,39 @@ Not tested: Infinite Dismissal, Ekibyo Drakmord and a flipped Dark Dust Spirit
 card played in a duel, and a Counter Trap answer. Known limits: Ekibyo Drakmord
 always counts as the opponent's; if both players have King Tiger Wanghu, Goblin
 Fan or Infinite Dismissal face-up, theirs is taken to be the cause.
+
+## Bone Mouse, Clown Zombie and Lord of the Skull Servants (0.12.0)
+
+> **Bone Mouse** (Zombie, Level 1, 400/300): When this card is sent from the field to the
+> Graveyard, add 1 "Skull Servant" from your Deck to your hand.
+>
+> **Clown Zombie** (Zombie, Level 2, 1350/0): When this card is Normal Summoned, you can Special
+> Summon 1 "Skull Servant" from your hand or Graveyard in Defense Position.
+>
+> **Lord of the Skull Servants** (Zombie, Level 1, 0/0, in place of Dark Plant): Gains 600 ATK
+> for each "Skull Servant" and "Bone Mouse" in your Graveyard.
+
+`cards/systems/servants.s`: hooks 0x5EEB8 (sent to the Graveyard), 0x6F92C (Normal Summon) and
+0x1C72C (ATK), each passed on to the earlier effects at the same place. The exact card texts are
+in `cards.toml`.
+
+| Test | Result |
+|---|---|
+| Lord with 3 matching cards in your own Graveyard, 1 in the opponent's | 1800 ATK |
+| Mouse Tributed for a Convergence Summon | Skull Servant added, Arrival Effect still runs |
+| Mouse lost in battle, yours and the computer's | Skull Servant added |
+| Mouse, no Skull Servant in the Deck | nothing |
+| Dark Hole on two of your Mice (one face-down) and the computer's | each player gets theirs |
+| Mouse lost in battle while Abyssal Collector stays | Skull Servant added, +300 Life Points |
+| Clown: from the hand; No, then from the Graveyard; No twice | works; works; nothing |
+| Clown without a Skull Servant to summon, and Clown Set | no question |
+| Clown flipped by an attack | nothing |
+| Computer Normal Summons Clown, Skull Servant in hand or in the Graveyard | summoned face-up in Defense |
+| Sangan and Giant Rat with the new limit of 1700 | list shows monsters up to 1700 only |
+| Three duels of several turns against the computer with these cards and Convergence Monsters | no freeze |
+| The 53 other checks of earlier effects and of Convergence Summoning | as before |
+| A duel of 2415 logged steps, first card patch against this one | the same steps; some are drawn one frame later |
+
+Fields were set up in memory; the moves were then played. Not tested: a save state made while one
+of these effects waits, the other five recruiters in a duel (they share Giant Rat's routine and
+number), and anything on a phone.

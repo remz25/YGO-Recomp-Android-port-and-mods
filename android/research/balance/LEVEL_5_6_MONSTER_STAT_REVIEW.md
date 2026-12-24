@@ -1,6 +1,6 @@
 # Level 5-6 Monster Stat Review
 
-**Status: proposal. Nothing in the game has been changed.** Every record below was read from the project's own ROM (European version). Original values are facts; proposed values are recommendations.
+**Status: in the game since 0.12.0, with ATK and DEF capped at 2400 where the tables below say more. Unchanged: Jinzo, Dark Ruler Ha Des, Airknight Parshath, Guardian Sphinx, Catapult Turtle and Thunder Dragon. Monsters that were already above 2400 keep their ATK: Summoned Skull, Toon Summoned Skull and Cyber-Tech Alligator (2500), Dark Ruler Ha Des (2450). `cards/balance.toml` holds the values.** Every record below was read from the project's own ROM (European version). Original values are facts; proposed values are recommendations.
 
 ## Summary
 

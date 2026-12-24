@@ -22,15 +22,17 @@ Needs Android 9 or later on a 64-bit ARM phone.
 
 A card with an `effect` line also gets new game code from `cards/effects/`
 (Arcane Suppression, Crimson Avenger, Abyssal Collector and Guardian of the
-Last Light so far; status in [research/new-effects.md](research/new-effects.md)).
+Last Light, Bone Mouse, Clown Zombie and Lord of the Skull Servants so far; status in [research/new-effects.md](research/new-effects.md)).
 A card with a `materials` line is a Convergence Monster: it waits in the Fusion Deck
 and is summoned by Tributing monsters of the right Attributes, without a Spell Card
 (Crimson Flame Emperor and five more Convergence Sovereigns so far). Rules and how to add
 more: [research/convergence.md](research/convergence.md). Tests:
 [CONVERGENCE_TEST_REPORT.md](CONVERGENCE_TEST_REPORT.md).
 
-[research/balance/](research/balance/) holds proposals for rebalancing the monsters of all
-Levels. They are not part of the game yet.
+`cards/balance.toml` holds new ATK and DEF for 474 of the game's own monsters (Levels 3 to 7)
+and how strong a monster Sangan and the six recruiters can fetch. Reasons and further
+proposals: [research/balance/](research/balance/). `cards/art/collection/` holds pictures for
+15 more Convergence Monsters that are not in the game yet.
 Save states only load with the card set they were made with; the game's own
 save is not affected.
 

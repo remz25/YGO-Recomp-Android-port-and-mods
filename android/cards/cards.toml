@@ -1,6 +1,9 @@
 # Each new card takes the slot of an old, effect-free monster. All of these
 # are in every new game's Basic Deck. `effect` names new code in effects/.
 
+# The frame of the Convergence Monsters, from dark to light: black and crimson.
+convergence_frame = ["#06040a", "#1c060c", "#8c1024", "#e02840"]
+
 [[card]]
 name = "Ember Fox"
 replaces = "Rogue Doll"
@@ -202,3 +205,42 @@ resonance = true
 effect = "arrival_recover"
 art = "abyssal_overlord.png"
 text = "Convergence Monster: 2 DARK monsters. Tribute them to Convergence Summon this card from your Fusion Deck. Gains 500 ATK for each other face-up DARK monster you control. When Convergence Summoned: add 1 DARK monster from your Graveyard to your hand."
+
+# The Skull Servants, systems/servants.s. That code knows these cards and "Skull Servant"
+# by their place, so `replaces` must stay as it is.
+
+[[card]]
+name = "Bone Mouse"
+replaces = "Bone Mouse"
+attribute = "DARK"
+type = "Zombie"
+level = 1
+atk = 400
+def = 300
+effect = "servant_mouse"
+art = "bone_mouse.png"
+text = "When this card is sent from the field to the Graveyard: add 1 \"Skull Servant\" from your Deck to your hand. Then shuffle your Deck."
+
+[[card]]
+name = "Clown Zombie"
+replaces = "Clown Zombie"
+attribute = "DARK"
+type = "Zombie"
+level = 2
+atk = 1350
+def = 0
+effect = "servant_clown"
+art = "clown_zombie.png"
+text = "When this card is Normal Summoned: you can Special Summon 1 \"Skull Servant\" from your hand or Graveyard in face-up Defense Position."
+
+[[card]]
+name = "Lord of the Skull Servants"
+replaces = "Dark Plant"
+attribute = "DARK"
+type = "Zombie"
+level = 1
+atk = 0
+def = 0
+effect = "servant_lord"
+art = "lord_of_the_skull_servants.png"
+text = "This card gains 600 ATK for each \"Skull Servant\" and \"Bone Mouse\" in your Graveyard."

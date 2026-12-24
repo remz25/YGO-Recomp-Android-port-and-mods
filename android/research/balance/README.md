@@ -1,6 +1,6 @@
-# Balance proposals
+# Balance
 
-**Nothing here is in the game.** These are proposals waiting for approval, one file per group of Levels.
+One file per group of Levels. **In the game since 0.12.0:** the stats of Levels 3 to 7 (474 cards, Level 5-6 capped at 2400), re-sorted opponents' lists, the Skull Servant group, and a search limit of 1700 for Sangan and the six recruiters. **Everything else is a proposal.**
 
 | File | Content | Changes proposed |
 |---|---|---|
@@ -12,7 +12,9 @@
 | [Level 8+](LEVEL_8_PLUS_MONSTER_REBALANCE_DATABASE.md) | effects for bosses, stats stay | 11 of 21 |
 | [Packs, opponents, AI](PACKS_OPPONENTS_AND_AI.md) | how the game hands out cards and builds decks | - |
 
+Why 1700: after the rebalance most Level 4 monsters have 1600 to 1900 ATK, so a limit of 1500 would only reach weak cards. 1700 reaches the solid ones, while the strongest (1750 to 1900) still have to be drawn.
+
 Things that concern all of them:
 * Levels 3 to 7 belong together. Changing one alone puts the Levels out of order.
 * The computer's shared monster lists have a fixed order. They should be sorted again when ATK changes.
-* 1500 ATK (Sangan, recruiters) and 1500 DEF (Witch of the Black Forest) are limits in other cards.
+* 1700 ATK (Sangan, recruiters; 1500 before 0.12.0) and 1500 DEF (Witch of the Black Forest) are limits in other cards.

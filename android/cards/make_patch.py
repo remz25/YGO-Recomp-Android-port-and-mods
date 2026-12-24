@@ -53,8 +53,28 @@ ARRIVAL_SYSTEM = [(0x1C72C, bytes.fromhex("009f1f4839180420"), 0)]
 ARRIVAL = {"arrival_destroy": 1, "arrival_recover": 2, "arrival_from_deck": 3, "arrival_return": 4,
            "arrival_life": 5}
 MONSTERS_AT = struct.pack("<I", 0x4B1D4B1E)
+# Their frame, systems/frame.s, in the colours `convergence_frame` of cards.toml.
+FRAME_SYSTEM = [(0x7BC10, bytes.fromhex("00040a49800b4018"), 0), (0x7BC64, bytes.fromhex("00040a49800b4018"), 1),
+                (0x801FC, bytes.fromhex("00040a49800b4018"), 2), (0x95568, bytes.fromhex("1049424690004018"), 3),
+                (0x2DA34, bytes.fromhex("00040749800b4018"), 4), (0x76F14, bytes.fromhex("b00040180168f820"), 5),
+                (0x77114, bytes.fromhex("b80040180168f820"), 6)]
+FRAME_AT = struct.pack("<I", 0x4B1D4B22)
+FUSION_FRAME, FRAME_SIZE = 0x66CE60, 0x2698     # 8 bytes, 32 BGR555 colours, map and tiles
+FRAME_KEEP = {0, 1, 27}                         # transparent, black, the gold line
+# The Skull Servants, systems/servants.s: the Konami IDs it knows, their entries for the effect
+# table, and where it is entered. Two of these places are shared; it goes on to the other code.
+SERVANTS = {"servant_mouse": (0x11CA, 3), "servant_clown": (0x1008, 4), "servant_lord": (0x1021, None)}
+SERVANT_SYSTEM = [(0x5EEB8, bytes.fromhex("70b5051c09041348"), 0, 0x4B1D4B20),
+                  (0x1C72C, bytes.fromhex("009f1f4839180420"), 1, 0x4B1D4B21),
+                  (0x6F92C, bytes.fromhex("0d4af378d9090d48"), 2, None)]
 # What Polymerization can make: u16 Konami IDs of the monster and its 2 (or 3) materials.
 RECIPES = [(0xC42EF0, 59), (0xC430C8, 4)]
+
+# balance.toml. The limits stand as ATK / 2 (they compare ATK / 10 * 5).
+SEARCH_LIMITS = [(0x5BD54, ["Sangan"]), (0x5CB20, ["Giant Rat", "UFO Turtle", "Shining Angel", "Mother Grizzly",
+                                                   "Flying Kamakiri #1", "Mystic Tomato"])]
+# The monsters that fill up the opponents' decks, strong to weak: Level 5-6, and 4 or less.
+SHARED_LISTS = [0xC47C70, 0xC47C7C]             # u32 address of the Konami IDs, u16 count
 
 ATTRIBUTES = {n: i for i, n in enumerate("LIGHT DARK WATER FIRE EARTH WIND".split(), 1)}
 TYPES = {n: i for i, n in enumerate(
@@ -105,10 +125,53 @@ def materials_text(names):
     return f"Select {' + '.join(parts)} monster{'s' if len(names) > 1 else ''} to Tribute. (B: cancel)"
 
 
-def convergence(rom, monsters, at):
+def frame(rom, colours, at):
+    """What FRAME in systems/frame.s describes, for ROM offset `at`. `colours`: dark to light."""
+    stops = [tuple(bytes.fromhex(c[1:])) for c in colours]
+    assert len(stops) == 4
+    bgr = lambda c: c[0] >> 3 | c[1] >> 3 << 5 | c[2] >> 3 << 10
+    old = struct.unpack_from("<32H", rom, FUSION_FRAME + 8)
+    light = [30 * (c & 31) + 59 * (c >> 5 & 31) + 11 * (c >> 10 & 31) for c in old]
+    used = [v for i, v in enumerate(light) if i not in FRAME_KEEP]
+    new = []
+    for i, c in enumerate(old):
+        t = (light[i] - min(used)) / (max(used) - min(used)) * 3
+        k = min(max(int(t), 0), 2)
+        new.append(c if i in FRAME_KEEP else bgr([int(a + (b - a) * (t - k)) for a, b in zip(stops[k], stops[k + 1])]))
+    # Black letters stand on the name bar: it gets the lightest colours. 144 tiles, then for each
+    # its place (row << 8 | column) and number.
+    tiles = bytearray(rom[FUSION_FRAME + 72:FUSION_FRAME + FRAME_SIZE])
+    for k in range(144):
+        place, tile = struct.unpack_from("<2H", tiles, 16 + 144 * 64 + 4 * k)
+        for p in range(64):
+            x, y = (place & 255) * 8 + p % 8, (place >> 8) * 8 + p // 8
+            if 13 <= x < 92 and 9 <= y < 19:
+                at_pixel = 8 + 64 * tile + p
+                tiles[at_pixel] = 28 + min(3, max(0, (light[tiles[at_pixel]] - 1650) // 60))
+    main, bright = bgr(stops[1]), bgr(stops[3])
+    return (struct.pack("<7H2xI", main, bright, 0x2086, 0x566F, 0x6758, main, bright, ROM_BUS + at + 20)
+            + rom[FUSION_FRAME:FUSION_FRAME + 8] + struct.pack("<32H", *new)
+            + tiles)
+
+
+def servants(rom, at, others):
+    """The code for ROM offset `at`, its hooks and its effect-table routines. `others` = the hooks so far."""
+    code, records = (HERE / "systems/servants.bin").read_bytes(), {}
+    for hook, before, entry, following in SERVANT_SYSTEM:
+        if rom[hook:hook + 8] != before:
+            sys.exit(f"Skull Servants: the game's code is not as expected at {hook:#x}")
+        if following:
+            mark = struct.pack("<I", following)
+            assert code.count(mark) == 1
+            code = code.replace(mark, others[hook][4:])
+        records[hook] = jump(ROM_BUS + at + 4 * entry)
+    return code, records, {i: ROM_BUS + at + 4 * entry | 1 for i, entry in SERVANTS.values() if entry is not None}
+
+
+def convergence(rom, monsters, colours, at):
     """The code for ROM offset `at`, the records that make the game use it, and the effects' routines."""
     code, records, start = bytearray(), [], {}
-    for name, hooks in (("convergence", SYSTEM), ("arrival", ARRIVAL_SYSTEM)):
+    for name, hooks in (("convergence", SYSTEM), ("arrival", ARRIVAL_SYSTEM), ("frame", FRAME_SYSTEM)):
         start[name] = at + len(code)
         code += (HERE / "systems" / f"{name}.bin").read_bytes()
         code += b"\0" * (-len(code) % 4)
@@ -117,7 +180,7 @@ def convergence(rom, monsters, at):
                 sys.exit(f"Convergence: the game's code is not as expected at {hook:#x}")
             to = ROM_BUS + start[name] + 4 * entry
             records.append((hook, jump(to) if len(before) == 8 else struct.pack("<I", to)))
-    assert code.count(MONSTERS_AT) >= 2 and at % 4 == 0
+    assert code.count(MONSTERS_AT) >= 3 and at % 4 == 0
     code = code.replace(MONSTERS_AT, struct.pack("<I", ROM_BUS + at + len(code)))
     for konami_id, card in monsters:
         materials = card["materials"]
@@ -128,6 +191,9 @@ def convergence(rom, monsters, at):
         code += struct.pack("<HB3sBx88s", konami_id, len(materials), bytes(ATTRIBUTES[m] for m in materials),
                             ATTRIBUTES[card["attribute"]] if card.get("resonance") else 0, text)
     code += b"\0" * 4
+    assert code.count(FRAME_AT) == 1
+    code = code.replace(FRAME_AT, struct.pack("<I", ROM_BUS + at + len(code)))
+    code += frame(rom, colours, at + len(code))
     for first, count in RECIPES:                                        # not by Polymerization
         for recipe in range(first, first + 8 * count, 8):
             if struct.unpack_from("<H", rom, recipe)[0] in [m[0] for m in monsters]:
@@ -148,6 +214,49 @@ def effect_table(rom, resolves):
         table[konami_id] = struct.pack("<6I", konami_id, routine, 0, 0, 0, 0)
     assert len(table) == RECORDS
     return b"".join(table[k] for k in sorted(table))
+
+
+def balance(rom, index, written, free):
+    """The records for balance.toml; adds texts to `free`. `written`: stats of our own cards by index."""
+    settings = tomllib.loads((HERE / "balance.toml").read_text("utf-8"))
+    words, records = dict(written), []
+    for level in range(3, 8):
+        for name, (atk, defence) in settings[f"level{level}"].items():
+            i = index[name]
+            old = u32(rom, STATS + 4 * i)
+            if i in written or old >> 25 & 15 != level or atk % 10 or defence % 10 or not 0 <= max(atk, defence) <= 5110:
+                sys.exit(f"balance.toml: {name} is one of our cards, not Level {level}, or has impossible numbers")
+            words[i] = old >> 18 << 18 | atk // 10 << 9 | defence // 10
+            records.append((STATS + 4 * i, struct.pack("<I", words[i])))
+    for at, names in SEARCH_LIMITS:
+        limits = {settings["search"][n] for n in names}
+        if len(limits) != 1 or u32(rom, at) != 750:
+            sys.exit(f"balance.toml: {names} share one limit")
+        limit = limits.pop()
+        records.append((at, struct.pack("<I", limit // 2)))
+        for i in (index[n] for n in names):
+            for language in range(LANGUAGES):
+                entry = TEXT_TABLE + 4 * (LANGUAGES * i + language)
+                start = TEXT_BASE + u32(rom, entry)
+                text = rom[start:rom.index(0, start)]
+                old, new = "1500", str(limit)
+                digits = lambda t: b"".join(bytes([0x82, 0x4F + int(c)]) for c in t)        # Japanese
+                for a, b in ((old.encode(), new.encode()), (b"1 500", f"{new[0]} {new[1:]}".encode()),
+                             (digits(old), digits(new))):
+                    if text.count(a) == 1:
+                        break
+                else:
+                    sys.exit(f"balance.toml: no limit found in the text of {card_name(rom, i)}")
+                records.append((entry, struct.pack("<I", FREE + len(free) - TEXT_BASE)))
+                free += text.replace(a, b) + b"\0"
+    free += b"\0" * (-len(free) % 4)
+    number = {struct.unpack_from("<H", rom, KONAMI_IDS + 2 * i)[0]: i for i in range(CARDS)}
+    for at in SHARED_LISTS:
+        first, count = u32(rom, at) - ROM_BUS, struct.unpack_from("<H", rom, at + 4)[0]
+        ids = struct.unpack_from(f"<{count}H", rom, first)
+        atk = lambda k: words.get(number[k], u32(rom, STATS + 4 * number[k])) >> 9 & 511
+        records.append((first, struct.pack(f"<{count}H", *sorted(ids, key=atk, reverse=True))))
+    return records
 
 
 def picture(path):
@@ -184,7 +293,9 @@ def main():
 
     monsters = []                                                   # Convergence Monsters
     records, free, used, resolves = [], bytearray(), set(), {}      # free = new data for the empty end of the ROM
-    for card in tomllib.loads((HERE / "cards.toml").read_text("utf-8"))["card"]:
+    settings = tomllib.loads((HERE / "cards.toml").read_text("utf-8"))
+    has_servants = False
+    for card in settings["card"]:
         i = index.get(card["replaces"])
         if i is None or i in used:
             sys.exit(f"{card['name']}: '{card['replaces']}' is not a card, or is already replaced")
@@ -200,6 +311,10 @@ def main():
         konami_id = struct.unpack_from("<H", rom, KONAMI_IDS + 2 * i)[0]
         if "materials" in card:
             monsters.append((konami_id, card))
+        elif card.get("effect") in SERVANTS:
+            if SERVANTS[card["effect"]][0] != konami_id:
+                sys.exit(f"{card['name']}: systems/servants.s expects another card for {card['effect']}")
+            has_servants = True
         elif "effect" in card:
             code, hook, resolve = effect(rom, card, konami_id, FREE + len(free))
             if resolve:
@@ -210,10 +325,18 @@ def main():
         palette, pixels = picture(HERE / "art" / card["art"])
         records += [(PALETTES + 128 * i, palette), (PICTURES + PICTURE_SIZE * i, pixels)]
         print(f"No. {i + 1:4} {card['replaces']} -> {card['name']}")
+    records += balance(rom, index, {(at - STATS) // 4: struct.unpack("<I", data)[0] for at, data in records
+                                    if STATS <= at < STATS + 4 * CARDS}, free)
     if monsters:
-        code, hooks, routines = convergence(rom, monsters, FREE + len(free))
+        code, hooks, routines = convergence(rom, monsters, settings["convergence_frame"], FREE + len(free))
         free += code
         records += hooks
+        resolves |= routines
+        free += b"\0" * (-len(free) % 4)
+    if has_servants:                                            # needs the other cards' hooks: comes last
+        code, hooks, routines = servants(rom, FREE + len(free), dict(records))
+        free += code
+        records = [r for r in records if r[0] not in hooks] + list(hooks.items())
         resolves |= routines
     assert FREE + len(free) <= FREE_END and not any(rom[FREE:FREE + len(free)])
     records.append((FREE, bytes(free)))

@@ -86,6 +86,43 @@ Average ATK of the monsters in the deck, today and with the draft values of the 
 
 **What this means:** several early and middle opponents gain 150 to 330 points, while the strongest late ones (Kaiba, Duel Computer, Yami Yugi) gain 0 to 50. Your own cards all improve. The start gets harder and the end easier. If the rebalance is built, I recommend sorting the shared lists again by the new ATK and giving late opponents some of the improved monsters.
 
+## What 0.12.0 changed
+
+The two shared lists of Level 5-6 (106 cards) and Level 4 or lower (403 cards) hold the same cards as before, sorted again by the new ATK. Average monster ATK of each opponent's deck, built by the game's own routine:
+
+| Opponent | Before | New ATK, old order | 0.12.0 |
+|---|---|---|---|
+| Tea | 775 | 928 | 913 |
+| Tristan | 879 | 1082 | 1044 |
+| Bakura | 994 | 1123 | 1140 |
+| Trusdale | 858 | 1022 | 933 |
+| Yugi | 1096 | 1178 | 1191 |
+| Rex | 1156 | 1500 | 1376 |
+| Roba | 1075 | 1264 | 1304 |
+| Weevil | 1026 | 1208 | 1190 |
+| Bonz | 1328 | 1593 | 1548 |
+| Mako | 1338 | 1487 | 1607 |
+| Mai | 1582 | 1826 | 1881 |
+| Keith | 1814 | 2006 | 2032 |
+| Joey | 1787 | 1825 | 1825 |
+| Pegasus | 1414 | 1414 | 1414 |
+| Arkana | 1637 | 1943 | 1927 |
+| Rare Hunter | 564 | 564 | 564 |
+| Umbra & Lumis | 1598 | 1723 | 1720 |
+| Strings | 1572 | 1766 | 1764 |
+| Odion | 1288 | 1288 | 1288 |
+| Ishizu | 1325 | 1446 | 1446 |
+| Marik | 1207 | 1226 | 1226 |
+| Kaiba | 2035 | 2035 | 2035 |
+| Shadi | 1639 | 1718 | 1718 |
+| Simon | 1152 | 1152 | 1152 |
+| Yami Bakura | 1558 | 1558 | 1558 |
+| Yami Marik | 706 | 739 | 739 |
+| Duel Computer | 1904 | 1904 | 1904 |
+| Yami Yugi | 2178 | 2228 | 2228 |
+
+Sorting softens the jump for Rex (1376 instead of 1500), Trusdale and Tristan. Mako and Mai get a little stronger. No pack was changed.
+
 ## Recommended order of changes
 
 1. Decide on Levels 3, 4 and 5-6 together. One alone puts the Levels out of order.
