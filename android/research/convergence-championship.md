@@ -150,3 +150,22 @@ opponent list shows only the one whose turn it is.
 | Two logged duels against 0.12.0 | PASS, identical |
 
 Tests: `cards/tests/championship_draw.py` and `championship_league.py`.
+
+## Phase 4: the knockout
+
+* **Semi-finals:** first of group A - second of group B, first of B - second of A. Then the final.
+* **A draw is replayed.** It goes into your record against that opponent, but nothing is decided: the same match comes
+  again until there is a winner. A duel you leave is lost, here too.
+* **The other semi-final** is decided together with yours, by strength and without draws.
+* **If you are out,** in the group or later, the rest is decided at once and the page shows the champion. A then draws a
+  new tournament.
+* Left and right switch between the bracket and the final group tables.
+
+| Check | Result |
+|---|---|
+| 6,000 whole tournaments against a second implementation: pairs, results, replays, champion | PASS |
+| In the game: champion with one replayed draw; final lost; semi-final lost | PASS |
+| Results never change afterwards; the others wait for your match | PASS |
+| Campaign save the same after every match | PASS |
+
+Test: `cards/tests/championship_league.py`.

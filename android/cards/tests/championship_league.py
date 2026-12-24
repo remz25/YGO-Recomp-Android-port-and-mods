@@ -1,4 +1,4 @@
-"""Tests of the Championship's rules: standings, rounds. Runs the real code in a CPU emulator.
+"""Tests of the Championship's rules: standings, rounds, knockout. Runs the real code in a CPU emulator.
 
     pip install unicorn
     python3 cards/tests/championship_league.py path/to/your_rom.gba SEED TOURNAMENTS [PART PARTS]
@@ -12,7 +12,7 @@ seed, count = int(sys.argv[2]), int(sys.argv[3])
 part, parts = (int(sys.argv[4]), int(sys.argv[5])) if len(sys.argv) > 4 else (0, 1)
 g, rnd = G(), random.Random(seed)
 FIXTURES = [[(0, 1), (2, 3)], [(0, 2), (1, 3)], [(0, 3), (1, 2)]]
-STANDINGS, APPLY, NEXT, DRAW = 15, 16, 17, 1
+STANDINGS, APPLY, NEXT, WINNER, DRAW = 15, 16, 17, 18, 1
 ROWS = 0x2030100
 
 
@@ -63,6 +63,46 @@ for _ in range(300):                                            # while the grou
     assert shown(block(results, tie), group) == table(results, group, tie)
 print("incomplete groups ok")
 
+ends = collections.Counter()
+
+
+def knockout(b, results, names, record):
+    """plays on from the end of the group stage; the expected bracket is worked out here"""
+    one, two = (([row[3] for row in table(results, group, b[14])]) for group in (0, 1))
+    pairs = [(one[0], two[1]), (two[0], one[1])]
+    known = {}
+    while True:
+        ko = [b[15] >> 2 * i & 3 for i in range(4)]
+        assert ko[3] == 0 and 3 not in ko and all(ko[i] == x for i, x in known.items())       # no draws; nothing changes later
+        known = {i: x for i, x in enumerate(ko) if x}
+        if len(pairs) == 2 and 0 not in ko[:2]:
+            pairs.append(tuple(pairs[i][ko[i] - 1] for i in (0, 1)))
+        now = [i for i, p in enumerate(pairs) if 0 in p and not ko[i]]
+        if not now:
+            break
+        assert b[7] == (3 if now[0] < 2 else 4) and all(ko[i] == 0 for i in range(now[0] // 2 * 2, 3))   # the others wait for the player
+        other = max(pairs[now[0]])
+        assert g.call(ENTRY(NEXT), B) == names[other - 1]
+        mine = rnd.choice((1, 1, 2, 3))
+        g.w(B + 6, [names[other - 1]])
+        g.call(ENTRY(APPLY), B, mine)
+        record[other - 1][0] += 1
+        record[other - 1][mine] += 1
+        after = g.r(B, 64)
+        assert after[6] == 0 and after[24:52] == bytes(sum(record, [])) and after[8:15] == b[8:15] and after[16:24] == b[16:24] and after[52:] == b[52:]
+        if mine == 3:
+            assert after[7] == b[7] and after[15] == b[15]                                     # again
+        else:
+            side = pairs[now[0]].index(0) + 1
+            assert after[15] >> 2 * now[0] & 3 == (side if mine == 1 else 3 - side)
+        ends["draws replayed"] += mine == 3
+        b = after
+    assert b[7] == 5 and all(ko[:3]) and g.call(ENTRY(NEXT), B) == 0
+    champion = pairs[2][ko[2] - 1]
+    assert g.call(ENTRY(WINNER), B, 2) == champion
+    ends["champion" if champion == 0 else "lost the final" if 0 in pairs[2] else "lost a semi-final" if 0 in pairs[0] + pairs[1] else "out in the group"] += 1
+
+
 seen, wins = collections.Counter(), collections.Counter()
 for _ in range(count):
     g.w(0x3000040, struct.pack("<I", rnd.getrandbits(32)))
@@ -82,7 +122,7 @@ for _ in range(count):
         results = new[:12]
         record[r][0] += 1
         record[r][mine] += 1
-        assert after[6] == 0 and after[7] == r + 1 and list(after[16:23]) == names and after[8:16] == before[8:16]
+        assert after[6] == 0 and (after[7] == r + 1 if r < 2 else after[7] in (3, 5)) and list(after[16:23]) == names and after[8:15] == before[8:15] and (r == 2 or after[15] == 0)
         assert after[24:52] == bytes(sum(record, [])) and after[56:60] == before[56:60]
         seen.update(new[4 * r + 1:4 * r + 4])
         for m in (1, 2, 3):
@@ -90,8 +130,9 @@ for _ in range(count):
             if new[4 * r + m] < 3:
                 wins[names[(a if new[4 * r + m] == 1 else b) - 1] - 1, "won"] += 1
                 wins[names[(b if new[4 * r + m] == 1 else a) - 1] - 1, "lost"] += 1
-    shown(after, 0), shown(after, 1)
+    knockout(after, results, names, record)
 if count:
+    print(dict(ends))
     total = sum(seen.values())
     print("tournaments ok:", count, "| simulated: first", round(100 * seen[1] / total), "% second", round(100 * seen[2] / total),
           "% draws", round(100 * seen[3] / total, 1), "%")

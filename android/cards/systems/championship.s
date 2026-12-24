@@ -26,11 +26,12 @@
         .set B_VERSION,  4              @ u8
         .set B_ACTIVE,   5              @ u8, 1 = a tournament is running
         .set B_PENDING,  6              @ u8, opponent of the duel being played, 0 = none
-        .set B_STAGE,    7              @ u8, 0-2 round of the group stage, 3 all played
+        .set B_STAGE,    7              @ u8, 0-2 round of the group stage, 3 semi-finals, 4 final, 5 over
         .set B_COUNTER,  8              @ u32, the higher one of the two copies counts
         .set B_ABANDONED, 12            @ u8, duels lost by leaving them
         .set B_VOID,     13             @ u8, duels not counted after a technical failure
         .set B_TIE,      14             @ u8, 0-7: decides between equals, drawn with the tournament
+        .set B_KNOCKOUT, 15             @ u8, results of the semi-finals and the final, 2 bits each
         .set B_NAMES,    16             @ 7 x u8, the opponents; first three = the player's group
         .set B_RECORDS,  24             @ 7 x {total, wins, losses, draws}, as the game keeps them
         .set B_GROUP,    52             @ u32, results of the 12 group matches, 2 bits each
@@ -92,6 +93,8 @@ start:  entry   ensure                  @ 0
         entry   standings               @ 15, this and the rest only for the tests
         entry   apply                   @ 16
         entry   next_opponent           @ 17
+        entry   winner                  @ 18
+        entry   knockout_pair           @ 19
 
 @ ---- in the game's own routines: each does the game's work unless the tournament runs ----
 
@@ -534,7 +537,21 @@ apply:
         movs    r0, r4
         movs    r1, r5
         bl      round_done
-1:      pop     {r4-r6}
+        b       2f
+1:      cmp     r5, #3
+        beq     3f                      @ a draw in the knockout: nothing is decided, the same match again
+        movs    r0, r4
+        bl      my_match
+        cmp     r0, #0
+        blt     3f
+        eors    r5, r2                  @ from the player's side to first, second
+        movs    r1, r0
+        movs    r2, r5
+        movs    r0, r4
+        bl      set_match
+2:      movs    r0, r4
+        bl      advance
+3:      pop     {r4-r6}
         pop     {r0}
         bx      r0
 
@@ -800,14 +817,181 @@ add_matches:
 
 @ r0 = block -> number of the opponent the player meets next, 0 = none.
 next_opponent:
+        push    {r4, lr}
         ldrb    r1, [r0, #B_STAGE]
+        movs    r4, r0
         cmp     r1, #3
         bhs     1f
-        adds    r0, #B_NAMES
-        ldrb    r0, [r0, r1]
+        adds    r1, #1
+        b       2f
+1:      bl      my_match
+        cmp     r0, #0
+        blt     3f
+2:      movs    r0, r4
+        bl      who
+        b       4f
+3:      movs    r0, #0
+4:      pop     {r4}
+        pop     {r1}
+        bx      r1
+
+@ The knockout. Match 0: first of group A - second of B, 1: first of B - second of A, 2: the winners.
+@ Results in B_KNOCKOUT: 0 not played, 1 first won, 2 second won.
+
+@ r0 = block, r1 = match -> r0, r1 = the places that meet
+knockout_pair:
+        push    {r4-r7, lr}
+        sub     sp, #4 * ROW + 4
+        movs    r4, r0
+        movs    r5, r1
+        cmp     r5, #2
+        beq     1f
+        movs    r1, #0
+        mov     r2, sp
+        bl      standings
+        mov     r3, sp
+        ldrb    r6, [r3, #R_PLACE]
+        ldrb    r7, [r3, #ROW + R_PLACE]
+        movs    r0, r4
+        movs    r1, #1
+        mov     r2, sp
+        bl      standings
+        mov     r3, sp
+        ldrb    r0, [r3, #R_PLACE]
+        ldrb    r1, [r3, #ROW + R_PLACE]
+        cmp     r5, #0
+        beq     3f
+        movs    r1, r7
+        b       2f
+3:      movs    r0, r6
+        b       2f
+1:      movs    r1, #0
+        bl      winner
+        movs    r6, r0
+        movs    r0, r4
+        movs    r1, #1
+        bl      winner
+        movs    r1, r0
+        movs    r0, r6
+2:      add     sp, #4 * ROW + 4
+        pop     {r4-r7}
+        pop     {r2}
+        bx      r2
+
+@ r0 = block, r1 = match -> its result. Changes r1.
+result_of:
+        ldrb    r0, [r0, #B_KNOCKOUT]
+        lsls    r1, r1, #1
+        lsrs    r0, r1
+        lsls    r0, r0, #30
+        lsrs    r0, r0, #30
         bx      lr
-1:      movs    r0, #0
+
+@ r0 = block, r1 = match that was played -> place of the winner
+winner:
+        push    {r4, r5, lr}
+        movs    r4, r0
+        movs    r5, r1
+        bl      result_of
+        movs    r2, r0
+        movs    r0, r4
+        movs    r1, r5
+        movs    r4, r2
+        bl      knockout_pair
+        cmp     r4, #2
+        bne     1f
+        movs    r0, r1
+1:      pop     {r4, r5}
+        pop     {r2}
+        bx      r2
+
+set_match:                              @ r0 = block, r1 = match, r2 = result
+        lsls    r1, r1, #1
+        lsls    r2, r1
+        ldrb    r1, [r0, #B_KNOCKOUT]
+        orrs    r1, r2
+        strb    r1, [r0, #B_KNOCKOUT]
         bx      lr
+
+@ r0 = block -> r0 = the player's match that is to be played now, r1 = place of the other,
+@ r2 = 3 if the player is the second in it, else 0. r0 = -1: there is none.
+my_match:
+        push    {r4-r6, lr}
+        movs    r4, r0
+        movs    r5, #2
+        movs    r6, #3                  @ up to this match
+        ldrb    r0, [r4, #B_STAGE]
+        cmp     r0, #4
+        beq     1f
+        bhi     3f
+        movs    r5, #0
+        movs    r6, #2
+1:      movs    r0, r4
+        movs    r1, r5
+        bl      result_of
+        cmp     r0, #0
+        bne     2f
+        movs    r0, r4
+        movs    r1, r5
+        bl      knockout_pair
+        movs    r2, #0
+        cmp     r0, #0
+        beq     4f
+        movs    r2, #3
+        cmp     r1, #0
+        bne     2f
+        movs    r1, r0
+        b       4f
+2:      adds    r5, #1
+        cmp     r5, r6
+        bne     1b
+3:      movs    r5, #0
+        mvns    r5, r5
+4:      movs    r0, r5
+        pop     {r4-r6}
+        pop     {r3}
+        bx      r3
+
+@ r0 = block: if the player has no match to play in this stage, the others play theirs, and so on.
+advance:
+        push    {r4, r5, lr}
+        movs    r4, r0
+1:      ldrb    r0, [r4, #B_STAGE]
+        subs    r0, #3
+        cmp     r0, #1
+        bhi     4f                      @ groups, or over
+        lsls    r5, r0, #1              @ first match of the stage: 0 or 2
+        movs    r0, r4
+        bl      my_match
+        cmp     r0, #0
+        bge     4f
+2:      movs    r0, r4
+        movs    r1, r5
+        bl      result_of
+        cmp     r0, #0
+        bne     3f
+        movs    r0, r4
+        movs    r1, r5
+        bl      knockout_pair
+        movs    r2, r1
+        movs    r1, r0
+        movs    r0, r4
+        movs    r3, #0                  @ no draws
+        bl      simulate
+        movs    r2, r0
+        movs    r0, r4
+        movs    r1, r5
+        bl      set_match
+3:      adds    r5, #1
+        cmp     r5, #1
+        beq     2b
+        ldrb    r0, [r4, #B_STAGE]
+        adds    r0, #1
+        strb    r0, [r4, #B_STAGE]
+        b       1b
+4:      pop     {r4, r5}
+        pop     {r0}
+        bx      r0
         .balign 4
         .ltorg
 
@@ -837,6 +1021,7 @@ table:
         cmp     r0, #0
         bne     1f
         call    SCENE
+        movs    r0, #0
         bl      table_texts
         b       8f
 1:      call    SCENE_BACK
@@ -854,8 +1039,21 @@ table:
         lsls    r1, r0, #31
         bne     3f                      @ A
         lsls    r1, r0, #30
-        bpl     9f
-        movs    r0, #2                  @ B
+        bmi     6f
+        movs    r1, #0x30
+        tst     r0, r1
+        beq     9f
+        ldrb    r0, [r5, #2]            @ left, right: the other page, if there is one
+        movs    r1, #1
+        eors    r0, r1
+        strb    r0, [r5, #2]
+        bl      table_texts
+        cmp     r0, #0
+        beq     9f
+        movs    r0, #0
+        call    SOUND
+        b       9f
+6:      movs    r0, #2                  @ B
         strb    r0, [r5, #1]
         call    SOUND
         b       8f
@@ -1023,10 +1221,63 @@ table_group:
         movs    r2, r7
         b       digit
 
-@ The texts of the screen as the tournament stands.
+@ r0 = block, r1 = match, r2 = y: its two names, and who won
+table_match:
+        push    {r4-r7, lr}
+        sub     sp, #12
+        movs    r4, r0
+        movs    r6, r2
+        str     r1, [sp]
+        bl      result_of
+        movs    r5, r0
+        movs    r0, r4
+        ldr     r1, [sp]
+        bl      knockout_pair
+        str     r1, [sp, #4]
+        movs    r1, r0
+        movs    r0, #1
+1:      str     r0, [sp, #8]            @ 1 the first, 2 the second
+        ldr     r7, =PLAIN
+        cmp     r1, #0
+        bne     2f
+        ldr     r7, =BRIGHT
+2:      movs    r0, r4
+        bl      who
+        bl      name_of
+        movs    r3, r0
+        movs    r0, #28
+        movs    r1, r6
+        movs    r2, r7
+        bl      text
+        ldr     r0, [sp, #8]
+        cmp     r0, r5
+        bne     3f
+        movs    r0, #180
+        movs    r1, r6
+        movs    r2, r7
+        adr     r3, won
+        bl      text
+3:      adds    r6, #11
+        ldr     r1, [sp, #4]
+        ldr     r0, [sp, #8]
+        adds    r0, #1
+        cmp     r0, #2
+        beq     1b
+        add     sp, #12
+        pop     {r4-r7}
+        pop     {r0}
+        bx      r0
+        .balign 4
+won:    .asciz  "Won"
+        .balign 4
+        .ltorg
+
+@ The texts of the screen as the tournament stands. r0 = 1: the groups although the knockout has begun.
+@ -> 1 if there are two pages.
 table_texts:
         push    {r4, r5, lr}
         sub     sp, #BLOCK
+        movs    r5, r0
         mov     r0, sp
         bl      load
         movs    r0, #32
@@ -1037,7 +1288,13 @@ table_texts:
         bl      call_r4
         mov     r4, sp
         say     38, 6, BRIGHT, "Convergence Championship"
-        say     14, 22, PLAIN, "Group A"
+        ldrb    r0, [r4, #B_STAGE]
+        cmp     r0, #3
+        blo     3f
+        cmp     r5, #0
+        bne     3f
+        b       knockout_texts
+3:      say     14, 22, PLAIN, "Group A"
         say     148, 22, PLAIN, "W"
         say     164, 22, PLAIN, "D"
         say     180, 22, PLAIN, "L"
@@ -1070,15 +1327,70 @@ table_texts:
         bl      text
         say     170, 140, PLAIN, "A Duel"
         b       2f
-1:      say     14, 140, BRIGHT, "Group stage complete"
-        say     146, 140, PLAIN, "A New draw"
+1:      say     14, 140, PLAIN, "Left/Right Knockout"
 2:      ldr     r0, =0x06010800
         movs    r1, #0
         call    SHEET_SHOW
-        add     sp, #BLOCK
+        ldrb    r1, [r4, #B_STAGE]
+        movs    r0, #0
+        cmp     r1, #3
+        blo     1f
+        movs    r0, #1
+1:      add     sp, #BLOCK
         pop     {r4, r5}
-        pop     {r0}
-        bx      r0
+        pop     {r1}
+        bx      r1
+        .balign 4
+        .ltorg
+
+knockout_texts:                         @ r4 = block
+        say     14, 22, PLAIN, "Semi-finals"
+        movs    r0, r4
+        movs    r1, #0
+        movs    r2, #33
+        bl      table_match
+        movs    r0, r4
+        movs    r1, #1
+        movs    r2, #58
+        bl      table_match
+        ldrb    r0, [r4, #B_STAGE]
+        cmp     r0, #3
+        beq     1f
+        say     14, 84, PLAIN, "Final"
+        movs    r0, r4
+        movs    r1, #2
+        movs    r2, #95
+        bl      table_match
+1:      movs    r0, r4
+        bl      next_opponent
+        cmp     r0, #0
+        beq     3f
+        bl      name_of
+        movs    r3, r0
+        movs    r0, #44
+        movs    r1, #140
+        ldr     r2, =BRIGHT
+        bl      text
+        say     14, 140, BRIGHT, "Next"
+        say     14, 122, PLAIN, "Left/Right Groups"
+        say     170, 140, PLAIN, "A Duel"
+        b       4f
+3:      say     14, 122, PLAIN, "Champion"
+        movs    r0, r4
+        movs    r1, #2
+        bl      winner
+        movs    r1, r0
+        movs    r0, r4
+        bl      who
+        bl      name_of
+        movs    r3, r0
+        movs    r0, #64
+        movs    r1, #122
+        ldr     r2, =BRIGHT
+        bl      text
+        say     146, 140, PLAIN, "A New draw"
+        say     14, 140, PLAIN, "Left/Right Groups"
+4:      b       2b
         .balign 4
         .ltorg
 
