@@ -9,7 +9,7 @@
 |---|---|---|---|
 | Arcane Suppression | Armored Zombie (no. 95) | Verified | not yet |
 | Crimson Avenger | Corroding Shark (no. 523) | Verified | not yet |
-| Abyssal Collector | | Not implemented | |
+| Abyssal Collector | The Illusory Gentleman (no. 894) | Verified | not yet |
 | Guardian of the Last Light | | Not implemented | |
 | Temporal Reversal | | Not implemented | |
 
@@ -84,3 +84,48 @@ its effect is cancelled, as Ha Des's text says.
 The fields for these tests were set up in memory; the battles were then played.
 Not tested: the opponent answering the trigger with a Counter Trap, and a
 control-changing card played in a duel.
+
+## Abyssal Collector
+
+> When another monster is sent from your field to your Graveyard, gain 300 Life
+> Points. This effect can only activate once per turn.
+
+`cards/effects/abyssal_collector.s`, 484 bytes. It runs in front of `0x0805EEB8`,
+which the game calls for every card that goes to the Graveyard, and acts only on
+the four calls that mean "from the field". The trigger is an ordinary chain link,
+with its own effect-table entry in place of `0x1397`, a card not in this game.
+
+"Once per turn" is kept in each copy's own zone (byte +0x97, bits 2-7), so it is
+part of a save state and is cleared when the copy leaves the field.
+
+Rulings chosen: Tributes count. Each copy has its own use per turn. A Collector
+that leaves together with the other monster gains nothing. A monster that belongs
+to the opponent goes to their Graveyard and does not count.
+
+| Test | Result |
+|---|---|
+| Another monster lost in battle, in your turn or in the computer's | +300 |
+| Another monster destroyed by the computer's Fissure | +300 |
+| Another monster Tributed for a Tribute Summon or for Cannon Soldier | +300 |
+| Two others Tributed at once | +300, once |
+| A second monster lost in the same turn, also after save, restart and load | nothing |
+| Another monster lost in your next turn | +300 again |
+| Two Collectors out, another monster lost | +600 |
+| Two Collectors out, one lost | +300 |
+| Computer has two Collectors and loses another monster | computer +600 |
+| Collector itself destroyed or Tributed | nothing |
+| Collector and another monster leave together (Dark Hole, two Tributes), either order | nothing |
+| Opponent's monster destroyed; lost monster belongs to the opponent | nothing |
+| Collector face-down, or its effect switched off | nothing |
+| Banisher of the Light out | nothing |
+| Own Spell used up; own set Spells destroyed by Heavy Storm | nothing |
+| Together with Sangan, and with Crimson Avenger | both effects resolve |
+| Save state while the trigger waits, program restarted, loaded | same result as without saving |
+| Three duels without the new cards, 0.5.0 patch against this one | identical steps and duel memory |
+| Arcane Suppression and Crimson Avenger tests again | still pass |
+
+Fields were set up in memory; the moves were then played.
+Not tested: the fourth route to the Graveyard (`0x0802B8D4`), a control-changing
+card played in a duel, and a trigger answered with a Counter Trap. Known limit:
+if a Collector returns to the hand or is removed from play while its trigger is
+still waiting for a chain to end, it still gives the 300.

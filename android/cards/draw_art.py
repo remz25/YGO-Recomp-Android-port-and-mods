@@ -351,6 +351,41 @@ def avenger():
     save(im, "crimson_avenger.png")
 
 
+def collector():
+    im = radial(36, 30, 60, (20, 110, 120), (3, 8, 26)); rnd = random.Random(11); edge = (4, 8, 20)
+    for x, h in ((4, 26), (13, 17), (60, 19), (69, 28)):                                         # gravestones
+        shape(im, [(x - 6, 84), (x - 6, 84 - h), (x - 3, 80 - h), (x + 3, 80 - h), (x + 6, 84 - h), (x + 6, 84)], (52, 78, 96), (16, 28, 46), edge, (120, 170, 180))
+    robe, rlow, rlt = (58, 40, 92), (14, 10, 34), (130, 160, 215)
+    shape(im, [(36, 16), (50, 26), (58, 48), (66, 86), (6, 86), (14, 48), (22, 26)], robe, rlow, edge, rlt)
+    for x in (19, 28, 44, 53): shape(im, [(x, 54), (x + 3, 86), (x - 3, 86)], (24, 16, 48), (10, 6, 24), edge, line=0, shine=0)
+    bone, blow, blt = (196, 214, 190), (92, 112, 118), (245, 255, 235)
+    for m in (lambda p: p, mirror):
+        shape(im, m([(28, 13), (22, 9), (17, 1), (15, -4), (13, 6), (17, 15), (25, 20)]), bone, blow, edge, blt)      # horns
+        shape(im, m([(23, 28), (10, 33), (5, 47), (11, 60), (20, 58), (27, 40)]), robe, rlow, edge, rlt)              # sleeves
+    shape(im, [(36, 5), (46, 12), (50, 26), (44, 36), (36, 40), (28, 36), (22, 26), (26, 12)], (74, 52, 116), (22, 14, 48), edge, rlt)
+    shape(im, [(36, 11), (43, 16), (44, 25), (40, 30), (39.5, 36), (32.5, 36), (32, 30), (28, 25), (29, 16)], bone, blow, edge, blt)
+    for s in (1, -1):
+        c = 36 - 4.2 * s
+        shape(im, [(c - 2.8, 21), (c + 2.4, 20.5), (c + 2.6, 25), (c - 1.8, 25.5)], (6, 8, 20), (2, 2, 8), edge, line=0, shine=0)
+        im = glow(im, lambda d, k: dot(d, c, 23.2, 1.5, k), (60, 255, 200), 9, 1.8); dot(ImageDraw.Draw(im), c, 23.2, .9, (225, 255, 240))
+    d = ImageDraw.Draw(im); d.polygon(P([(36, 25.5), (37.3, 28.5), (34.7, 28.5)]), fill=edge)
+    for x in (34, 36, 38): d.line(P([(x, 31), (x, 35.5)]), fill=edge, width=4)
+    im = glow(im, lambda d, k: d.ellipse(P([(25, 48), (47, 70)]), fill=k), (40, 225, 185), 26, 1.3)                    # jar of souls
+    shape(im, [(29, 47), (43, 47), (48, 56), (46, 68), (40, 73), (32, 73), (26, 68), (24, 56)], (45, 160, 150), (10, 60, 82), edge, (205, 255, 240))
+    for x, y, r in ((32, 63, 3.4), (40.5, 59, 3), (37, 67, 2.6)):
+        im = glow(im, lambda d, k: dot(d, x, y, r, k), (120, 255, 210), 8, 1.2); d = ImageDraw.Draw(im); dot(d, x, y, r * .8, (225, 255, 240))
+        for q in (-1, 1): dot(d, x + q * r * .3, y - r * .1, r * .17, (10, 60, 70))
+    shape(im, [(28, 44), (44, 44), (43, 48.5), (29, 48.5)], (190, 155, 90), (90, 62, 40), edge, curve=False)
+    for m in (lambda p: p, mirror):
+        for k in range(4): shape(im, m([(16, 54 + 3.6 * k), (25, 54 + 3.4 * k), (29, 56.5 + 3 * k), (25, 57.5 + 3.2 * k), (16, 57.6 + 3.4 * k)]), bone, blow, edge, blt)
+    for x, y, h, l in ((9, 24, 22, 4), (63, 18, 24, -5), (56, 5, 14, 3)):                                             # souls coming in
+        im = glow(im, lambda d, k: d.polygon(P([(x - 3, y), (x + 3, y), (x + l, y - h * .75)]), fill=k), (70, 240, 200), 14, 1.1)
+        shape(im, [(x - 3, y - 1), (x, y + 3), (x + 3, y - 1), (x + 2 + l * .4, y - h * .35), (x + l, y - h * .75), (x - 1 + l * .3, y - h * .3)], (150, 250, 220), (40, 150, 150), (12, 70, 80), line=5)
+        d = ImageDraw.Draw(im); dot(d, x - 1.1, y, .6, edge); dot(d, x + 1.1, y, .6, edge)
+    for _ in range(26): dot(ImageDraw.Draw(im), rnd.uniform(0, 72), rnd.uniform(0, 80), rnd.uniform(.2, .55), (150, 255, 220))
+    save(im, "abyssal_collector.png")
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for draw in (fox, jelly, golem, manta, owl, serpent, suppressor, avenger): draw()
+    for draw in (fox, jelly, golem, manta, owl, serpent, suppressor, avenger, collector): draw()

@@ -136,6 +136,29 @@ event << 25 | player << 31, r1 = extra data. Place 2 is the field, 3 the
 Graveyard. Event 0x17 is "battle finished". Triggers are resolved after the
 battle, through the card's record in the effect table.
 
+## From the field to the Graveyard
+
+`0x0805EEB8` (Coffin Seller; r0 player, r1 card number) is called for every card
+that goes to the Graveyard. Four return addresses mean "from the field"; the zone
+is still filled in at that moment, except after battle:
+
+| Return address | Route | Zone | Contents |
+|---|---|---|---|
+| `0x0802A7D6` | destroyed or sent by an effect (`0x0802A584`) | r8 | address in sl |
+| `0x0802B732` | Tribute (`0x0802B628`) | r7 | address in r9 |
+| `0x0802B9C8` | `0x0802B8D4`, not seen running | r8 | address in r9 |
+| `0x0802C00A` | battle (`0x0802BBB4`) | r8 | card number in r6 |
+
+Waiting triggers: list at `0x0201A660`, 20 bytes each, count (u16) at
+`0x0201AA24`; +0 card, +2 bit 0 player, bits 1-3 place, bits 4-8 zone. They wait
+until the current chain has ended.
+
+## Free duel memory
+
+Zone byte +0x97, bits 2-7: no code uses them, and they stayed 0 in 430 samples of
+play. `0x080177F4` clears the zone when a card is placed, `0x08018088` when it
+leaves. Abyssal Collector uses them.
+
 ## Effect table
 
 `0x08C4313C`, 742 records of 24 bytes sorted by Konami ID: ID, resolve, target
@@ -150,7 +173,7 @@ that no code mentions.
 A save state made with Sangan's trigger waiting behind Dark Hole, loaded in a
 fresh start of the program, ended the same way. Everything above lives in game
 memory. **Anything a new effect must remember has to live there too**, never in
-our own variables. A free place for that is still open.
+our own variables. For a place, see "Free duel memory".
 
 ## Tools
 

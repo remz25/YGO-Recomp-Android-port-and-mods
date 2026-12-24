@@ -29,7 +29,8 @@ ROM_BUS, CARD_ID = 0x08000000, struct.pack("<I", 0x4B1D4B1D)
 # Where an effect's code is entered, the 8 bytes there that its own code repeats, and
 # where in its code the effect-table routine starts (None = the card needs no table entry).
 EFFECTS = {"arcane_suppression": (0x3E06C, bytes.fromhex("f0b54f464646c0b4"), None),
-           "crimson_avenger": (0x2BFF0, bytes.fromhex("012132f0fbfb281c"), 0xE0)}
+           "crimson_avenger": (0x2BFF0, bytes.fromhex("012132f0fbfb281c"), 0xE0),
+           "abyssal_collector": (0x5EEB8, bytes.fromhex("70b5051c09041348"), 0x1C0)}
 # The game's effect table: u32 Konami ID (sorted), then 5 routines, the first resolves the
 # effect. Its length is fixed, so a new entry takes the place of one of these: cards that
 # are not in this game and that no code mentions.
@@ -151,8 +152,9 @@ def main():
     records.append((FREE, bytes(free)))
     if resolves:
         new = effect_table(rom, resolves)
-        changed = [i for i in range(0, len(new), 4) if new[i:i + 4] != rom[TABLE + i:TABLE + i + 4]]
-        records.append((TABLE + changed[0], new[changed[0]:changed[-1] + 4]))
+        for i in range(0, len(new), RECORD):                  # only the entries that change
+            if new[i:i + RECORD] != rom[TABLE + i:TABLE + i + RECORD]:
+                records.append((TABLE + i, new[i:i + RECORD]))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_bytes(ips(records))
     print(f"wrote {OUT} ({OUT.stat().st_size} bytes)")

@@ -90,3 +90,15 @@ def = 1200
 effect = "crimson_avenger"
 art = "crimson_avenger.png"
 text = "When this monster destroys an opponent's monster by battle and sends it to the Graveyard, inflict 500 damage to your opponent."
+
+[[card]]
+name = "Abyssal Collector"
+replaces = "The Illusory Gentleman"
+attribute = "DARK"
+type = "Fiend"
+level = 4
+atk = 1700
+def = 1000
+effect = "abyssal_collector"
+art = "abyssal_collector.png"
+text = "When another monster is sent from your field to your Graveyard, gain 300 Life Points. This effect can only activate once per turn."
