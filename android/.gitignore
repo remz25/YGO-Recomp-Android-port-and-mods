@@ -5,3 +5,4 @@ app/build/
 local.properties
 signing.local.properties
 *.keystore
+__pycache__/
