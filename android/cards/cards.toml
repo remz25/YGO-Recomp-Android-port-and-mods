@@ -117,6 +117,8 @@ text = "If another monster you control is destroyed and sent to the Graveyard by
 
 # `materials` makes it a Convergence Monster: the Attributes of the 2 or 3 face-up monsters
 # to Tribute. It goes to the Fusion Deck, so `replaces` must name a Fusion Monster.
+# `resonance`: +500 ATK for each other face-up monster of its Attribute you control.
+# `effect`: one of the Arrival Effects in systems/arrival.s, for when it is Convergence Summoned.
 [[card]]
 name = "Crimson Flame Emperor"
 replaces = "Charubin the Fire Knight"
@@ -126,6 +128,77 @@ level = 8
 atk = 2600
 def = 2000
 materials = ["FIRE", "FIRE"]
-effect = "convergence_damage"
+resonance = true
+effect = "arrival_destroy"
 art = "crimson_flame_emperor.png"
-text = "Convergence Monster: 2 FIRE monsters. Tribute 2 face-up FIRE monsters you control to Convergence Summon this card from your Fusion Deck. When it is Convergence Summoned, inflict 500 damage to your opponent."
+text = "Convergence Monster: 2 FIRE monsters. Tribute them to Convergence Summon this card from your Fusion Deck. Gains 500 ATK for each other face-up FIRE monster you control. When Convergence Summoned: destroy 1 Spell or Trap Card on the field."
+
+[[card]]
+name = "Tidal Sovereign"
+replaces = "Rare Fish"
+attribute = "WATER"
+type = "Sea Serpent"
+level = 8
+atk = 2400
+def = 2500
+materials = ["WATER", "WATER"]
+resonance = true
+effect = "arrival_recover"
+art = "tidal_sovereign.png"
+text = "Convergence Monster: 2 WATER monsters. Tribute them to Convergence Summon this card from your Fusion Deck. Gains 500 ATK for each other face-up WATER monster you control. When Convergence Summoned: add 1 WATER monster from your Graveyard to your hand."
+
+[[card]]
+name = "Ancient Verdant Dragon"
+replaces = "Flower Wolf"
+attribute = "EARTH"
+type = "Dragon"
+level = 8
+atk = 2500
+def = 2800
+materials = ["EARTH", "EARTH"]
+resonance = true
+effect = "arrival_from_deck"
+art = "ancient_verdant_dragon.png"
+text = "Convergence Monster: 2 EARTH monsters. Tribute them to Convergence Summon this card from your Fusion Deck. Gains 500 ATK for each other face-up EARTH monster you control. When Convergence Summoned: Special Summon 1 Level 4 or lower EARTH monster from your Deck."
+
+[[card]]
+name = "Tempest Sky Sovereign"
+replaces = "Mavelus"
+attribute = "WIND"
+type = "Winged Beast"
+level = 8
+atk = 2500
+def = 2100
+materials = ["WIND", "WIND"]
+resonance = true
+effect = "arrival_return"
+art = "tempest_sky_sovereign.png"
+text = "Convergence Monster: 2 WIND monsters. Tribute them to Convergence Summon this card from your Fusion Deck. Gains 500 ATK for each other face-up WIND monster you control. When Convergence Summoned: return 1 face-up card on the field to its owner's hand."
+
+[[card]]
+name = "Celestial Radiance"
+replaces = "Musician King"
+attribute = "LIGHT"
+type = "Fairy"
+level = 8
+atk = 2400
+def = 2600
+materials = ["LIGHT", "LIGHT"]
+resonance = true
+effect = "arrival_life"
+art = "celestial_radiance.png"
+text = "Convergence Monster: 2 LIGHT monsters. Tribute them to Convergence Summon this card from your Fusion Deck. Gains 500 ATK for each other face-up LIGHT monster you control. When Convergence Summoned: gain 500 Life Points for each face-up LIGHT monster you control."
+
+[[card]]
+name = "Abyssal Overlord"
+replaces = "Zombie Warrior"
+attribute = "DARK"
+type = "Fiend"
+level = 8
+atk = 2700
+def = 2200
+materials = ["DARK", "DARK"]
+resonance = true
+effect = "arrival_recover"
+art = "abyssal_overlord.png"
+text = "Convergence Monster: 2 DARK monsters. Tribute them to Convergence Summon this card from your Fusion Deck. Gains 500 ATK for each other face-up DARK monster you control. When Convergence Summoned: add 1 DARK monster from your Graveyard to your hand."

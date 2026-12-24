@@ -24,7 +24,9 @@ Give a card in `cards/cards.toml` a `materials` line with 2 or 3 Attributes:
 
 `replaces` must name a Fusion Monster. Its Fusion recipe is emptied. Type and Level of
 the materials are never looked at; the Attribute is the current one.
-`effect = "convergence_damage"` adds the 500 damage; without it there is no effect.
+`effect` names the Arrival Effect: `arrival_destroy`, `arrival_recover`, `arrival_from_deck`,
+`arrival_return` or `arrival_life` (`cards/systems/arrival.s`); without it there is none.
+`resonance = true` gives +500 ATK for each other face-up monster of the card's Attribute.
 
 ## The game's own parts
 
@@ -56,9 +58,11 @@ the materials are never looked at; the Attribute is the current one.
 | `0x0805C0EC` | Cyber-Stein's and Summoner of Illusions' list leaves our monsters out |
 | `0x0805E058` | the same for Metamorphosis |
 | `0x0803E9A0` | Cyber-Stein cannot be used if its list would be empty |
-| `0x08070FB8` | the monster has arrived: use up the turn's summon, queue its effect |
-| Recipe 8 of `0x08C42EF0` | Charubin the Fire Knight's, emptied |
-| no. 131 | card data, text, picture, effect record |
+| `0x08070FB8` | the monster has arrived: use up the turn's summon, mark its zone (+0x97 bit 7) |
+| `0x080342E0` | main loop, nothing left to carry out or answer: queue the Arrival Effect of marked monsters |
+| `0x0801C72C` | ATK of a face-up monster: Attribute Resonance |
+| Fusion recipes of the six replaced cards | emptied |
+| no. 30, 131, 225, 266, 473, 481 | card data, text, picture, effect record |
 
 New code sits in free ROM space behind the card texts. All of it is in the patch;
 your ROM file is not changed.
@@ -72,42 +76,14 @@ The chosen monsters are kept in Polymerization's own work variables at `0x0201AB
 
 ## Why the turn's summon is used up at 0x08070FB8
 The first version did it as a last step. Torrential Tribute then destroyed the monster
-before that step, and the player could summon again. The effect also has to be queued
-with the summon's own event number (0xB), as the game does it; with another number,
-cards that answer a summon could no longer be used.
+before that step, and the player could summon again. The effect
+is not queued there: anything waiting closes the window in which Solemn Judgment, Horn of
+Heaven and Bottomless Trap Hole can answer. It is also not queued by the summon's own menu
+step: a card used in answer takes over the menu (`0x0201E7A0`), and the step never comes.
+The mark is in the monster's zone, so it disappears with the monster.
 
 ## Tests
-
-| Case | Result |
-|---|---|
-| Two FIRE, all steps with buttons, in a duel played normally from a saved game | works, -500 |
-| FIRE + WATER; WATER + WATER | refused, turn's summon kept |
-| Face-down FIRE | refused |
-| Opponent's monsters | the cursor cannot reach them |
-| B while choosing; NO; NO and then YES | nothing used; works |
-| Second one in the same turn; the next turn | refused; works |
-| The opponent's mark | does not count for you, or yours for them |
-| Types A, B, C, D, right and wrong choices | 13 of 13 as expected |
-| Five monsters on the field | works |
-| Emperor as material for another Emperor | works |
-| Save state while choosing, restart, finish | works |
-| Save state after the summon, restart | second one still refused |
-| Main Phase 2; Battle Phase | works; not offered |
-| Abyssal Collector beside it | +300 once for the pair |
-| Guardian of the Last Light | silent: a Tribute is no destruction |
-| Mask of Restrict, Jowgen, The Last Warrior | refused, nothing used |
-| Banisher of the Light | materials are removed from play, summon works |
-| Ring of Destruction in answer | Emperor destroyed, turn's summon used, 500 dealt |
-| Monster Reborn on the Emperor; De-Fusion | no damage; back to the Fusion Deck |
-| Polymerization, Fusion Gate | Flame Swordsman as before; the Emperor is not offered |
-| Cyber-Stein, Metamorphosis | work, the Emperor is not in the list |
-| Cyber-Stein, Summoner of Illusions, Metamorphosis, only the Emperor there | cannot be used |
-| Computer with the Emperor in its Fusion Deck | plays on normally |
-| Older duels, old patch against new | every logged step the same |
-
-Known faults: Solemn Judgment, Horn of Heaven and Bottomless Trap Hole cannot answer the
-summon properly, because the effect is queued before the opponent may answer. Details,
-all results and the proposed fix: `../CONVERGENCE_TEST_REPORT.md`. Not tested: a phone.
+All results: [../CONVERGENCE_TEST_REPORT.md](../CONVERGENCE_TEST_REPORT.md).
 
 ## Limits
 * The computer never Convergence Summons.

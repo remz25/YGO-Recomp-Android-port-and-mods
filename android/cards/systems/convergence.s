@@ -19,6 +19,7 @@
         .set M_ID,       0              @   u16 Konami ID, 0 = end of the table
         .set M_COUNT,    2              @   u8 number of materials
         .set M_ATTRS,    3              @   u8 x 3 their Attributes, in any order
+                                        @   u8 Attribute Resonance, see arrival.s
         .set M_PROMPT,   8              @   text
         .set M_SIZE,     96
 
@@ -31,6 +32,8 @@
         .set FUSION_DECK, 0xE24         @ from PLAYER, 8 bytes per card
         .set ZONES,      0x0201BFD0
         .set ZONE_SIZE,  0x98
+        .set Z_ARRIVED,  0x97           @ bits 2-7 are free; the game clears them with the zone
+        .set ARRIVED,    0x80           @   ours: Arrival Effect still to come
         .set TURN_COUNT, 0x0201E780
         .set TURN_FLAGS, 0x0201E782     @ bit 1 player, bits 2-4 phase
         .set MENU,       0x0201E7A0     @ DUEL + 0x27F0: menu; +4 step; +7 place
@@ -67,9 +70,8 @@
         .set COMMAND,    0x080311A5
         .set SPECIAL_SUMMON, 0x080717B5 @ (player, card entry, 1, 1)
         .set QUEUE_TRIGGER, 0x0803203D
-        .set DAMAGE,     0x0802CF69     @ (player, amount)
 
-@ Entered from: the game's jump tables (0-2), jumps (3-5, 7, 8), the effect table (6).
+@ Entered from: the game's jump tables (0-2) and jumps (3-8).
         b       fusion_deck_pressed
         nop
         b       fusion_deck_actions
@@ -82,11 +84,11 @@
         nop
         b       list_same_level
         nop
-        b       resolve_damage
-        nop
         b       cyber_stein_allowed
         nop
         b       monster_arrived
+        nop
+        b       answers_over
         nop
 
 @ A on a Fusion Deck, r5 = whose. The game opens the list of cards at once.
@@ -184,7 +186,7 @@ convergence:
         ldrh    r0, [r2, #4]
         lsls    r0, r0, #22
         lsrs    r0, r0, #24
-        cmp     r0, #8
+        cmp     r0, #7
         bhs     finish
         lsls    r0, r0, #1
         adr     r1, steps
@@ -194,7 +196,7 @@ convergence:
         bx      r0
         .align  2
 steps:  .short  start - steps, open_list - steps, picked - steps, choose - steps
-        .short  answered - steps, leave_deck - steps, summon - steps, summoned - steps
+        .short  answered - steps, leave_deck - steps, summon - steps
 
 next:
         ldr     r2, =MENU
@@ -371,15 +373,19 @@ answered:
         ldrh    r0, [r0]
         cmp     r0, #0
         bne     1f
-        strb    r0, [r7, #W_CHOSEN]
+4:      strb    r0, [r7, #W_CHOSEN]
         ldr     r2, =MENU               @ choose again
         ldrh    r0, [r2, #4]
         subs    r0, #4
         strh    r0, [r2, #4]
         b       done
 1:      bl      materials_match
-        beq     no_match
-        movs    r4, #0
+        bne     1f
+        adr     r3, text_no_match
+        bl      message
+        movs    r0, #0
+        b       4b
+1:      movs    r4, #0
 2:      ldrb    r0, [r7, #W_CHOSEN]
         lsrs    r0, r4
         lsls    r0, r0, #31
@@ -421,10 +427,6 @@ summon:
         ldr     r4, =SPECIAL_SUMMON
         bl      call_r4
         b       next
-
-@ 7: the summon and all answers to it are over
-summoned:
-        b       finish
 
         .pool
 
@@ -494,13 +496,8 @@ mismatch:
 
 @ r0 = zone of player r6; r0 = card number and "ne" if a face-up monster is there.
 may_be_tributed:
-        movs    r1, #ZONE_SIZE
-        muls    r0, r1, r0
-        ldr     r1, =PLAYER_SIZE
-        muls    r1, r6, r1
-        adds    r0, r0, r1
-        ldr     r1, =ZONES
-        adds    r1, r1, r0
+        push    {lr}
+        bl      zone_of
         ldrb    r0, [r1, #0xA]
         lsls    r0, r0, #30
         lsrs    r0, r0, #31
@@ -508,7 +505,20 @@ may_be_tributed:
         ldrh    r0, [r1]
         lsls    r0, r0, #17
         lsrs    r0, r0, #17
-1:      bx      lr
+1:      cmp     r0, #0
+        pop     {r1}
+        bx      r1
+
+@ r0 = zone of player r6; r1 = its data. Changes r0.
+zone_of:
+        movs    r1, #ZONE_SIZE
+        muls    r0, r1, r0
+        ldr     r1, =PLAYER_SIZE
+        muls    r1, r6, r1
+        adds    r0, r0, r1
+        ldr     r1, =ZONES
+        adds    r1, r1, r0
+        bx      lr
 
 count_chosen:
         ldrb    r1, [r7, #W_CHOSEN]
@@ -651,8 +661,10 @@ cyber_stein_allowed:
         bx      r3
 
 @ Jumped to from 0x08070FB8 for every summon in the game: the monster is on the field,
-@ the players have not been given the chance to answer yet. This is where the game
-@ itself queues Byser Shock's effect. A summon that was stopped never gets here.
+@ the players have not been given the chance to answer yet. From here on this turn's
+@ Convergence Summon is used, whatever they answer. The monster's zone keeps the mark for
+@ its Arrival Effect: if an answer removes the monster, the mark goes with it. The effect
+@ is not queued yet; then Solemn Judgment and others could not answer the summon any more.
 @ sb = card number, r8 = 1 if face-up, r5 = event number.
 monster_arrived:
         push    {r4, r5, r6}
@@ -663,8 +675,6 @@ monster_arrived:
         tst     r0, r1
         beq     1f
         bics    r2, r1
-        movs    r3, r5                  @ kind of summon, as the game's event number
-        push    {r3}
         strh    r2, [r4, #SUMMON_FLAGS]
         ldrb    r5, [r4]
         lsls    r6, r5, #31
@@ -674,19 +684,12 @@ monster_arrived:
         strb    r0, [r1, #P_USED]       @ the one of this turn is used
         lsls    r0, r5, #26
         lsrs    r0, r0, #27             @ zone
-        lsls    r0, r0, #16
-        lsls    r1, r5, #31
-        orrs    r0, r1
-        mov     r1, sb
-        orrs    r0, r1
-        ldr     r1, =2 << 21            @ on the field
-        orrs    r0, r1
-        pop     {r1}                    @ so that cards which answer a summon still can
-        lsls    r1, r1, #25
-        orrs    r0, r1
-        movs    r1, #0
-        ldr     r3, =QUEUE_TRIGGER
-        bl      call_r3
+        bl      zone_of
+        movs    r0, #ARRIVED
+        adds    r1, #Z_ARRIVED
+        ldrb    r2, [r1]
+        orrs    r0, r2
+        strb    r0, [r1]
 1:      pop     {r4, r5, r6}
         mov     r2, r8                  @ the replaced instructions
         cmp     r2, #0
@@ -697,22 +700,63 @@ monster_arrived:
 2:      ldr     r3, =0x08070FCB
         bx      r3
 
-@ ---------------------------------------------------------------- the damage
-
-@ Crimson Flame Emperor: 500 damage to the opponent. r0 = own chain entry.
-resolve_damage:
-        push    {lr}
-        ldrb    r1, [r0, #4]            @ negated
-        lsls    r1, r1, #29
-        bmi     1f
-        ldrb    r1, [r0, #2]
-        movs    r0, #1
-        bics    r0, r1                  @ the opponent
-        ldr     r1, =500
-        ldr     r3, =DAMAGE
+@ Jumped to from 0x080342E0 in the duel's main loop: nothing is being carried out, no chain
+@ is left and nobody has an answer left. Monsters still marked were summoned successfully:
+@ queue their Arrival Effects (arrival.s). The summon's own menu step cannot do this: a card
+@ used in answer takes over the menu.
+answers_over:
+        push    {r4-r7}
+        ldr     r0, =MENU
+        ldrb    r0, [r0]
+        lsls    r0, r0, #30
+        bmi     3f                      @ the player's action is not finished
+        movs    r7, #0                  @ found one?
+        movs    r6, #1
+1:      movs    r4, #4
+2:      movs    r0, r4
+        bl      zone_of
+        movs    r5, r1
+        adds    r5, #Z_ARRIVED
+        ldrb    r0, [r5]
+        cmp     r0, #ARRIVED
+        blo     4f
+        lsls    r0, r0, #25             @ take the mark away
+        lsrs    r0, r0, #25
+        strb    r0, [r5]
+        movs    r0, r4
+        bl      may_be_tributed
+        beq     4f
+        movs    r5, r0
+        bl      find_monster
+        beq     4f
+        movs    r0, r5
+        lsls    r1, r4, #16
+        orrs    r0, r1
+        lsls    r1, r6, #31
+        orrs    r0, r1
+        ldr     r1, =(2 << 21) | (0x22 << 25)
+        orrs    r0, r1
+        movs    r1, #0
+        ldr     r3, =QUEUE_TRIGGER
         bl      call_r3
-1:      movs    r0, #0
-        pop     {r3}
+        movs    r7, #1
+4:      subs    r4, #1
+        bpl     2b
+        subs    r6, #1
+        bpl     1b
+        cmp     r7, #0
+        beq     3f
+        pop     {r4-r7}
+        ldr     r3, =0x08034421         @ the loop's end for "busy"
+        bx      r3
+3:      pop     {r4-r7}
+        ldr     r0, =0x020154F0         @ the replaced instructions
+        ldrb    r0, [r0]
+        cmp     r0, #6
+        bgt     5f
+        ldr     r3, =0x080342E9
+        bx      r3
+5:      ldr     r3, =0x080343C5
         bx      r3
 
 @ ---------------------------------------------------------------- small helpers

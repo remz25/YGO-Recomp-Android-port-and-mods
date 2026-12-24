@@ -173,7 +173,8 @@ from +0x0E, their kinds from +0x4E (1 = equipped, seen).
 
 Zone byte +0x97, bits 2-7: no code uses them, and they stayed 0 in 430 samples of
 play. `0x080177F4` clears the zone when a card is placed, `0x08018088` when it
-leaves. Abyssal Collector uses them.
+leaves. Abyssal Collector and Guardian of the Last Light use them; bit 7 marks a
+Convergence Monster whose Arrival Effect is still to come.
 
 ## Effect table
 
@@ -183,6 +184,16 @@ player, +4 bit 2 negated) and returns 0 when finished. A card without a record
 does nothing when its trigger resolves. The length is fixed in many places, but
 149 records belong to cards that are not in this game; `make_patch.py` uses some
 that no code mentions.
+
+## Steps and the main loop
+
+A resolve routine is called every frame; the number it returns is its next step (u8 at
+`0x0201AA44`: 0x80 at the first call, usually down to 0x7C, 0 = done). The main loop calls
+the summon (`0x08070D18`), the chain (`0x08033944`), then the answers (`0x0805A394`). It
+reaches `0x080342E0` only when all three have nothing left to do (seen running).
+
+`0x0801C72C` is inside the ATK routine, after Milus Radiant and similar cards were added.
+No card in this game switches off a monster's continuous effect.
 
 ## Saving
 

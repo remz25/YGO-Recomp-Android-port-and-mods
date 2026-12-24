@@ -45,9 +45,14 @@ SYSTEM = [(0x62DB0, bytes.fromhex("242f0608"), 0), (0x62BB4, bytes.fromhex("f42c
           (0x307C8, bytes.fromhex("aa080308"), 2), (0x2FE30, bytes.fromhex("70b50004204a800b"), 3),
           (0x5C0EC, bytes.fromhex("00229046124a0120"), 4),
           (0x5E058, bytes.fromhex("002290461e4a0120"), 5),
-          (0x3E9A0, bytes.fromhex("70b5041c06482288"), 7),
-          (0x70FB8, bytes.fromhex("4246002a05d01948"), 8)]
-SYSTEM_DAMAGE, MONSTERS_AT = 6, struct.pack("<I", 0x4B1D4B1E)
+          (0x3E9A0, bytes.fromhex("70b5041c06482288"), 6),
+          (0x70FB8, bytes.fromhex("4246002a05d01948"), 7),
+          (0x342E0, bytes.fromhex("0948007806286ddc"), 8)]
+# The Convergence Monsters' own effects, systems/arrival.s: the same, and the entry of each effect.
+ARRIVAL_SYSTEM = [(0x1C72C, bytes.fromhex("009f1f4839180420"), 0)]
+ARRIVAL = {"arrival_destroy": 1, "arrival_recover": 2, "arrival_from_deck": 3, "arrival_return": 4,
+           "arrival_life": 5}
+MONSTERS_AT = struct.pack("<I", 0x4B1D4B1E)
 # What Polymerization can make: u16 Konami IDs of the monster and its 2 (or 3) materials.
 RECIPES = [(0xC42EF0, 59), (0xC430C8, 4)]
 
@@ -101,30 +106,34 @@ def materials_text(names):
 
 
 def convergence(rom, monsters, at):
-    """The code for ROM offset `at`, the records that make the game use it, and the damage routine."""
-    code = bytearray((HERE / "systems/convergence.bin").read_bytes())
-    code += b"\0" * (-len(code) % 4)
-    assert code.count(MONSTERS_AT) >= 1 and at % 4 == 0
+    """The code for ROM offset `at`, the records that make the game use it, and the effects' routines."""
+    code, records, start = bytearray(), [], {}
+    for name, hooks in (("convergence", SYSTEM), ("arrival", ARRIVAL_SYSTEM)):
+        start[name] = at + len(code)
+        code += (HERE / "systems" / f"{name}.bin").read_bytes()
+        code += b"\0" * (-len(code) % 4)
+        for hook, before, entry in hooks:
+            if rom[hook:hook + len(before)] != before:
+                sys.exit(f"Convergence: the game's code is not as expected at {hook:#x}")
+            to = ROM_BUS + start[name] + 4 * entry
+            records.append((hook, jump(to) if len(before) == 8 else struct.pack("<I", to)))
+    assert code.count(MONSTERS_AT) >= 2 and at % 4 == 0
     code = code.replace(MONSTERS_AT, struct.pack("<I", ROM_BUS + at + len(code)))
-    for konami_id, materials in monsters:
+    for konami_id, card in monsters:
+        materials = card["materials"]
         if not 2 <= len(materials) <= 3:
             sys.exit(f"materials {materials}: name the Attributes of 2 or 3 monsters")
         text = materials_text(materials).encode("cp1252")
         assert len(text) < 88
-        code += struct.pack("<HB3sxx88s", konami_id, len(materials),
-                            bytes(ATTRIBUTES[m] for m in materials), text)
+        code += struct.pack("<HB3sBx88s", konami_id, len(materials), bytes(ATTRIBUTES[m] for m in materials),
+                            ATTRIBUTES[card["attribute"]] if card.get("resonance") else 0, text)
     code += b"\0" * 4
-    records = []
-    for hook, before, entry in SYSTEM:
-        if rom[hook:hook + len(before)] != before:
-            sys.exit(f"Convergence: the game's code is not as expected at {hook:#x}")
-        to = ROM_BUS + at + 4 * entry
-        records.append((hook, jump(to) if len(before) == 8 else struct.pack("<I", to)))
-    for start, count in RECIPES:                                        # not by Polymerization
-        for recipe in range(start, start + 8 * count, 8):
+    for first, count in RECIPES:                                        # not by Polymerization
+        for recipe in range(first, first + 8 * count, 8):
             if struct.unpack_from("<H", rom, recipe)[0] in [m[0] for m in monsters]:
                 records.append((recipe, b"\0\0"))
-    return bytes(code), records, ROM_BUS + at + 4 * SYSTEM_DAMAGE | 1
+    return bytes(code), records, {konami_id: ROM_BUS + start["arrival"] + 4 * ARRIVAL[card["effect"]] | 1
+                                  for konami_id, card in monsters if "effect" in card}
 
 
 def effect_table(rom, resolves):
@@ -173,7 +182,7 @@ def main():
     for i in range(CARDS):
         index.setdefault(card_name(rom, i), i)
 
-    monsters, burners = [], []                                      # Convergence Monsters, and those with damage
+    monsters = []                                                   # Convergence Monsters
     records, free, used, resolves = [], bytearray(), set(), {}      # free = new data for the empty end of the ROM
     for card in tomllib.loads((HERE / "cards.toml").read_text("utf-8"))["card"]:
         i = index.get(card["replaces"])
@@ -190,9 +199,7 @@ def main():
             free += b"\0" * (-len(free) % 4)
         konami_id = struct.unpack_from("<H", rom, KONAMI_IDS + 2 * i)[0]
         if "materials" in card:
-            monsters.append((konami_id, card["materials"]))
-            if card.get("effect") == "convergence_damage":
-                burners.append(konami_id)
+            monsters.append((konami_id, card))
         elif "effect" in card:
             code, hook, resolve = effect(rom, card, konami_id, FREE + len(free))
             if resolve:
@@ -204,10 +211,10 @@ def main():
         records += [(PALETTES + 128 * i, palette), (PICTURES + PICTURE_SIZE * i, pixels)]
         print(f"No. {i + 1:4} {card['replaces']} -> {card['name']}")
     if monsters:
-        code, hooks, damage = convergence(rom, monsters, FREE + len(free))
+        code, hooks, routines = convergence(rom, monsters, FREE + len(free))
         free += code
         records += hooks
-        resolves |= {konami_id: damage for konami_id in burners}
+        resolves |= routines
     assert FREE + len(free) <= FREE_END and not any(rom[FREE:FREE + len(free)])
     records.append((FREE, bytes(free)))
     if resolves:

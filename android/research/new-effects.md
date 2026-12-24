@@ -11,7 +11,7 @@
 | Crimson Avenger | Corroding Shark (no. 523) | Verified | not yet |
 | Abyssal Collector | The Illusory Gentleman (no. 894) | Verified | not yet |
 | Guardian of the Last Light | Sorcerer of the Doomed (no. 780) | Verified | not yet |
-| Crimson Flame Emperor | Charubin the Fire Knight (no. 131) | Verified, see [convergence.md](convergence.md) | not yet |
+| Crimson Flame Emperor and the five other Sovereigns | nos. 131, 225, 473, 266, 481, 30 | Verified, see [the report](../CONVERGENCE_TEST_REPORT.md) | not yet |
 | Temporal Reversal | | Not implemented | |
 
 The ROM file is never changed. To get an original card back, remove its entry

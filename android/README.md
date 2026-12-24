@@ -25,8 +25,12 @@ A card with an `effect` line also gets new game code from `cards/effects/`
 Last Light so far; status in [research/new-effects.md](research/new-effects.md)).
 A card with a `materials` line is a Convergence Monster: it waits in the Fusion Deck
 and is summoned by Tributing monsters of the right Attributes, without a Spell Card
-(Crimson Flame Emperor so far). Rules, tests and how to add more:
-[research/convergence.md](research/convergence.md).
+(Crimson Flame Emperor and five more Convergence Sovereigns so far). Rules and how to add
+more: [research/convergence.md](research/convergence.md). Tests:
+[CONVERGENCE_TEST_REPORT.md](CONVERGENCE_TEST_REPORT.md).
+
+[research/balance/](research/balance/) holds proposals for rebalancing the monsters of all
+Levels. They are not part of the game yet.
 Save states only load with the card set they were made with; the game's own
 save is not affected.
 

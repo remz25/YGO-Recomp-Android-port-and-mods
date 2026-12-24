@@ -454,6 +454,182 @@ def emperor():
     save(im, "crimson_flame_emperor.png")
 
 
+BOTH = (lambda p: p, mirror)
+
+
+def rays(im, x, y, n, width, colour, blur=8, power=1.0):
+    return glow(im, lambda d, c: [d.polygon(P([(x, y), (x + 95 * math.cos(a - width), y + 95 * math.sin(a - width)),
+                                               (x + 95 * math.cos(a + width), y + 95 * math.sin(a + width))]), fill=c)
+                                  for a in (math.tau * k / n + .13 for k in range(n))], colour, blur, power)
+
+
+def sparks(im, seed, n, colours, big=.8):
+    rnd, d = random.Random(seed), ImageDraw.Draw(im)
+    for _ in range(n): dot(d, rnd.uniform(0, 72), rnd.uniform(0, 80), rnd.uniform(.2, big), rnd.choice(colours))
+
+
+def slit_eyes(im, left, colour, core=(255, 255, 240)):
+    for m in BOTH:
+        im = glow(im, lambda d, c: d.polygon(P(m(left)), fill=c), colour, 9, 1.8)
+        ImageDraw.Draw(im).polygon(P(m(left)), fill=core)
+    return im
+
+
+def tidal():
+    im = radial(36, 24, 62, (120, 220, 240), (6, 24, 80)); edge = (4, 20, 58)
+    im = rays(im, 36, 4, 18, .05, (60, 120, 130))
+    body, low, lt, belly = (40, 130, 215), (12, 40, 125), (190, 245, 255), (185, 235, 235)
+    path = [(66 - 58 * (.5 - .5 * math.cos(t * math.pi)) * (1 - t * .1), 76 - 10 * math.sin(t * math.pi * 1.0)) for t in (k / 40 for k in range(41))]
+    path += [(13.8 + 27 * math.sin(t * math.pi * .5) ** 1.6, 76 - 34 * t) for t in (k / 40 for k in range(41))]
+    d = ImageDraw.Draw(im)
+    for i, (x, y) in enumerate(path):                                                                      # fins on the back
+        if i % 6 == 0 and 4 < i < 76:
+            ax, ay = path[i - 3]; bx, by = path[min(i + 3, 80)]; dx, dy = bx - ax, by - ay; n = math.hypot(dx, dy) or 1
+            ox, oy = dy / n, -dx / n
+            if i > 40: ox, oy = -abs(ox), -abs(oy) * .3
+            d.polygon(P([(ax, ay), (x + ox * 19, y + oy * 19), (bx, by)]), fill=(120, 230, 230), outline=edge)
+    for x, y in path: dot(d, x, y, 11.6, edge)
+    for k, c in ((1, low), (.86, body), (.6, (80, 175, 240)), (.3, (150, 220, 250))):
+        for x, y in path: dot(d, x - (1 - k) * 3, y - (1 - k) * 4, 10.8 * k, c)
+    for i, (x, y) in enumerate(path):
+        if i % 5 == 2: d.arc(P([(x - 9, y - 9), (x + 9, y + 9)]), 20, 120, fill=low, width=6)
+    for x, w, h in ((8, 30, 16), (30, 30, 12), (54, 34, 18), (70, 22, 13)):                                 # waves
+        shape(im, [(x - w / 2, 82), (x - w * .3, 80 - h * .5), (x, 80 - h), (x + w * .24, 80 - h * .8), (x + w * .1, 80 - h * .5), (x + w / 2, 82)], (170, 240, 250), (30, 110, 190), edge, (255, 255, 255))
+    for m in BOTH:                                                                                         # frill
+        for a, b, c in (((28, 34), (6, 12), (20, 40)), ((26, 38), (2, 30), (22, 46)), ((28, 42), (8, 48), (28, 50))):
+            shape(im, m([a, b, c]), (150, 245, 235), (30, 130, 180), edge, curve=False)
+    shape(im, [(36, 12), (48, 18), (51, 30), (46, 40), (43, 52), (36, 57), (29, 52), (26, 40), (21, 30), (24, 18)], body, low, edge, lt)
+    shape(im, [(36, 32), (42, 40), (41, 51), (36, 55), (31, 51), (30, 40)], belly, (90, 160, 200), edge, line=3)
+    for m in BOTH:
+        shape(im, m([(25, 20), (33, 26), (32, 30), (22, 27)]), (25, 90, 180), low, edge, line=3)
+        dot(ImageDraw.Draw(im), *m([(33.6, 48)])[0], .9, edge)
+        shape(im, m([(28, 51), (31, 53), (29, 60)]), (255, 255, 250), (190, 220, 235), edge, curve=False, line=3)
+    im = slit_eyes(im, [(24, 27), (32, 31), (30, 33.5), (26, 32)], (255, 220, 90))
+    gold, dgold = (255, 224, 130), (185, 115, 40)
+    shape(im, [(25, 18), (22, 4), (30, 11), (36, 0), (42, 11), (50, 4), (47, 18), (36, 21)], gold, dgold, edge, curve=False)     # crown
+    im = glow(im, lambda d, c: dot(d, 36, 14, 3, c), (60, 220, 255), 9, 1.5); d = ImageDraw.Draw(im); dot(d, 36, 14, 2.4, edge); dot(d, 36, 14, 1.8, (130, 240, 255))
+    sparks(im, 31, 40, ((230, 255, 255), (150, 225, 255)))
+    save(im, "tidal_sovereign.png")
+
+
+def verdant():
+    im = radial(36, 30, 62, (225, 235, 130), (20, 52, 30)); edge = (24, 28, 12)
+    im = rays(im, 36, 20, 14, .06, (110, 110, 30)); rnd = random.Random(12)
+    for _ in range(60):
+        x, y = rnd.uniform(-2, 74), rnd.uniform(-2, 82)
+        if abs(x - 36) > 20: shape(im, [(x - 5, y), (x, y - 3), (x + 5, y + 1), (x, y + 3)], (70, 140, 50), (30, 80, 40), (18, 50, 26), line=2)
+    im = im.filter(ImageFilter.GaussianBlur(6))
+    body, low, lt = (120, 150, 60), (48, 66, 30), (235, 245, 170); wood, dwood = (170, 120, 70), (80, 48, 26)
+    shape(im, [(20, 50), (52, 50), (66, 86), (6, 86)], body, low, edge, lt)                                  # neck
+    for k in range(5): shape(im, [(27 - k, 56 + 7 * k), (45 + k, 56 + 7 * k), (47 + k, 63 + 7 * k), (36, 66 + 7 * k), (25 - k, 63 + 7 * k)], (215, 200, 130), (140, 115, 60), edge, curve=False, line=3)
+    for m in BOTH:
+        for a, b, c in (((26, 26), (13, 10), (30, 18)), ((18, 17), (3, 14), (17, 12)), ((14, 12), (12, -2), (20, 14)), ((9, 15.5), (1, 5), (12, 13.5))): shape(im, m([a, b, c]), wood, dwood, edge, curve=False)   # antlers
+        for x, y, w in ((17, 40, 13), (14, 50, 14), (16, 60, 13), (12, 70, 15)): shape(im, m([(x + w * .6, y - 3), (x - w * .2, y - 8), (x - w, y + 3), (x + w * .5, y + 5)]), (110, 185, 70), (40, 100, 45), edge, lt)   # mane of leaves
+    shape(im, [(36, 14), (48, 19), (54, 31), (48, 42), (46, 56), (36, 66), (26, 56), (24, 42), (18, 31), (24, 19)], body, low, edge, lt)
+    shape(im, [(36, 16), (41, 28), (39, 46), (36, 50), (33, 46), (31, 28)], (175, 195, 95), (95, 115, 50), edge, lt, line=3)
+    for m in BOTH:
+        shape(im, m([(19, 25), (33, 33), (31, 37), (18, 31)]), (85, 110, 45), low, edge, lt, line=4)
+        shape(im, m([(33, 52), (29, 49), (27, 54), (31, 56)]), (50, 60, 28), (25, 30, 14), edge, line=3)
+        shape(im, m([(26, 56), (30, 60), (27, 68)]), (255, 252, 225), (205, 190, 140), edge, curve=False, line=3)
+    ImageDraw.Draw(im).line(P([(26, 57), (31, 61), (36, 62.5), (41, 61), (46, 57)]), fill=edge, width=9, joint="curve")
+    im = slit_eyes(im, [(21, 33), (31, 37), (28, 40.5), (23, 38)], (255, 190, 40), (255, 245, 160))
+    d = ImageDraw.Draw(im)
+    for x in (25.6, 45): d.ellipse(P([(x, 34.6), (x + 1.4, 40)]), fill=(50, 30, 0))
+    im = glow(im, lambda d, c: dot(d, 36, 25, 3, c), (120, 255, 120), 10, 1.5); d = ImageDraw.Draw(im)
+    dot(d, 36, 25, 2.8, edge); dot(d, 36, 25, 2.1, (120, 240, 120)); dot(d, 35.3, 24.2, .8, (240, 255, 230))
+    sparks(im, 9, 40, ((240, 255, 170), (170, 240, 120)))
+    save(im, "ancient_verdant_dragon.png")
+
+
+def tempest():
+    im = radial(36, 30, 62, (170, 235, 225), (28, 40, 84)); edge = (18, 34, 58); rnd = random.Random(4)
+    for k in range(9): im = glow(im, lambda d, c: d.arc(P([(36 - 9 * k - 6, 40 - 6 * k - 4), (36 + 9 * k + 6, 40 + 6 * k + 4)]), 40 * k, 40 * k + 210, fill=c, width=22), (55, 95, 100), 9)
+    for x in (8, 64): bolt(im, (x, 0), (x + (14 if x < 36 else -14), 58), rnd, 6, (150, 230, 255))
+    feather, low, lt, gold, dgold = (70, 190, 165), (22, 74, 104), (225, 255, 245), (250, 214, 110), (165, 100, 34)
+    for m in BOTH:
+        for k in range(7): shape(im, m([(30, 38 + 1.5 * k), (17, 28 + 4 * k), (2 + .5 * k, 4 + 10 * k), (-2 + 1.6 * k, 14 + 10 * k), (12, 40 + 5 * k), (28, 48 + 2 * k)]), (225, 250, 240) if k % 2 else feather, low, edge, lt)
+        shape(im, m([(31, 33), (18, 27), (9, 36), (17, 45), (29, 46)]), gold, dgold, edge)
+        shape(im, m([(29, 35), (19, 31), (13, 36), (19, 41), (28, 42)]), feather, low, edge, lt, line=3)
+    for x in (-1, 0, 1): shape(im, [(36 + 7 * x, 58), (40 + 10 * x, 86), (32 + 10 * x, 86)], feather, low, edge, lt, curve=False)
+    shape(im, [(26, 36), (46, 36), (47, 50), (43, 64), (36, 70), (29, 64), (25, 50)], (235, 250, 245), (110, 165, 175), edge, lt)
+    for y in (46, 52, 58): ImageDraw.Draw(im).line(P([(29, y), (32.5, y + 3), (36, y), (39.5, y + 3), (43, y)]), fill=(70, 130, 150), width=5, joint="curve")
+    for m in BOTH: shape(im, m([(31, 64), (27, 72), (24, 79), (29, 76), (31, 82), (33, 75), (35, 66)]), gold, dgold, edge, curve=False, line=4)
+    for a, b in ((-13, -1), (-7, -5), (0, -7), (7, -5), (13, -1)): shape(im, [(33 + a * .3, 14), (36 + a, b + 2), (39 + a * .3, 14)], gold if a % 2 else feather, low, edge, curve=False, line=4)
+    shape(im, [(36, 8), (46, 13), (48, 24), (44, 35), (36, 39), (28, 35), (24, 24), (26, 13)], (240, 252, 248), (120, 180, 185), edge, lt)
+    for m in BOTH: shape(im, m([(24, 17), (35, 24), (34, 27), (25, 25)]), feather, low, edge, lt, line=4)
+    shape(im, [(31, 26), (36, 23), (41, 26), (39, 33), (36, 42), (33, 33)], gold, dgold, edge, (255, 250, 210), curve=False)
+    ImageDraw.Draw(im).line(P([(31.5, 28), (36, 32), (40.5, 28)]), fill=edge, width=4)
+    im = slit_eyes(im, [(26, 23.5), (32.5, 26.5), (31, 28.5), (27.5, 27.5)], (120, 230, 255))
+    im = glow(im, lambda d, c: dot(d, 36, 15, 2.6, c), (120, 255, 220), 9, 1.5); d = ImageDraw.Draw(im); dot(d, 36, 15, 2.3, edge); dot(d, 36, 15, 1.7, (140, 255, 225))
+    sparks(im, 8, 30, ((235, 255, 255), (170, 240, 240)), .6)
+    save(im, "tempest_sky_sovereign.png")
+
+
+def radiance():
+    im = radial(36, 30, 60, (255, 252, 220), (236, 150, 70)); edge = (110, 66, 40)
+    im = rays(im, 36, 30, 24, .035, (120, 110, 60), 6)
+    white, wlow, gold, dgold = (255, 255, 250), (225, 185, 140), (255, 218, 110), (190, 120, 40)
+    for r in (33, 25): im = glow(im, lambda d, c: d.ellipse(P([(36 - r, 30 - r), (36 + r, 30 + r)]), outline=c, width=12), (255, 230, 150), 8, 1.1); ImageDraw.Draw(im).ellipse(P([(36 - r, 30 - r), (36 + r, 30 + r)]), outline=(255, 252, 225), width=7)
+    for m in BOTH:                                                                                         # three pairs of wings
+        for y, tip in ((44, (4, 78)), (38, (-2, 44)), (32, (6, 6))):
+            for k in range(4):
+                q = k * .2; tx, ty = tip[0] + (32 - tip[0]) * q, tip[1] + (y + 4 - tip[1]) * q * .6 + 3 * k
+                shape(im, m([(32, y), (20, (y + ty) / 2 - 5), (tx, ty), (20, (y + ty) / 2 + 4), (32, y + 6)]), white, wlow, edge, (255, 255, 255), line=3)
+    shape(im, [(30, 32), (42, 32), (45, 52), (55, 86), (17, 86), (27, 52)], white, (240, 195, 135), edge)
+    for x in (-10, -4, 4, 10): ImageDraw.Draw(im).line(P([(36 + x * .35, 54), (36 + x, 84)]), fill=(214, 160, 105), width=4)
+    shape(im, [(27, 33), (36, 37), (45, 33), (46, 42), (36, 52), (26, 42)], gold, dgold, edge)
+    shape(im, [(28, 51), (44, 51), (45, 55), (27, 55)], gold, dgold, edge, curve=False, line=4)
+    for m in BOTH:
+        shape(im, m([(28, 32), (21, 36), (19, 46), (26, 53), (33, 47), (31, 43), (26, 46), (25, 42), (30, 38)]), white, wlow, edge)
+        shape(im, m([(30, 29), (21, 29), (15, 34), (22, 39), (29, 37)]), gold, dgold, edge)
+    im = glow(im, lambda d, c: dot(d, 36, 45, 5, c), (255, 250, 190), 22, 1.9)                             # the light in the hands
+    ImageDraw.Draw(im).polygon(P([(36 + (9 if n % 4 == 0 else 5 if n % 2 == 0 else 1.8) * math.sin(math.pi * n / 8), 45 - (9 if n % 4 == 0 else 5 if n % 2 == 0 else 1.8) * math.cos(math.pi * n / 8)) for n in range(16)]), fill=(255, 255, 245))
+    shape(im, [(36, 7), (46, 12), (49, 26), (45, 38), (41, 32), (31, 32), (27, 38), (23, 26), (26, 12)], (255, 240, 175), (225, 150, 70), edge)
+    shape(im, [(36, 13), (42, 17), (42, 25), (36, 31.5), (30, 25), (30, 17)], (255, 240, 226), (235, 190, 165), edge, line=4)
+    d = ImageDraw.Draw(im)
+    for x in (32.8, 39.2): d.arc(P([(x - 1.9, 20), (x + 1.9, 23.6)]), 10, 170, fill=(120, 60, 40), width=5)
+    d.line(P([(34.8, 27.6), (37.2, 27.6)]), fill=(190, 90, 80), width=4)
+    shape(im, [(27, 17), (28, 9), (32, 12), (36, 3), (40, 12), (44, 9), (45, 17), (36, 14)], gold, dgold, edge, curve=False)
+    dot(d, 36, 11.5, 1.8, edge); dot(d, 36, 11.5, 1.3, (255, 250, 210))
+    sparks(im, 17, 45, ((255, 255, 255), (255, 245, 190)))
+    save(im, "celestial_radiance.png")
+
+
+def overlord():
+    im = radial(36, 28, 60, (170, 50, 170), (12, 4, 30)); edge = (14, 4, 24); rnd = random.Random(66)
+    im = rays(im, 36, 22, 12, .07, (80, 10, 60))
+    for x, h in ((4, 60), (20, 44), (52, 44), (68, 60)):
+        for k, c in ((1, (70, 16, 130)), (.7, (130, 40, 190)), (.38, (215, 130, 250))): shape(im, [(x - 13 * k, 86), (x - 11 * k, 80 - h * k * .45), (x - 3, 80 - h * k), (x + 4 * k, 80 - h * k * .55), (x + 12 * k, 86)], c, c, c, line=0, shine=0)
+    im = im.filter(ImageFilter.GaussianBlur(8))
+    skin, low, lt, steel, dsteel = (104, 62, 140), (36, 16, 66), (225, 180, 255), (92, 84, 124), (26, 20, 48)
+    for m in BOTH:
+        shape(im, m([(30, 36), (20, 20), (4, 4), (-3, 22), (3, 24), (0, 40), (7, 40), (6, 58), (14, 54), (24, 56)]), (96, 24, 92), (30, 6, 44), edge, lt, curve=False)       # wings
+        ImageDraw.Draw(im).line(P(m([(24, 34), (4, 5)])), fill=edge, width=9)
+        for q in ((1, 24), (4, 41), (11, 55)): ImageDraw.Draw(im).line(P(m([(20, 27), q])), fill=(50, 10, 60), width=5)
+        shape(im, m([(18, 44), (28, 46), (26, 58), (32, 66), (27, 72), (16, 62), (14, 52)]), skin, low, edge, lt)
+    shape(im, [(25, 60), (47, 60), (56, 86), (16, 86)], (60, 14, 66), (18, 4, 32), edge, lt, curve=False)
+    shape(im, [(22, 40), (36, 35), (50, 40), (49, 54), (44, 64), (28, 64), (23, 54)], steel, dsteel, edge, lt)
+    for m in BOTH:
+        shape(im, m([(30, 36), (17, 32), (7, 39), (10, 48), (22, 49), (30, 45)]), steel, dsteel, edge, lt)
+        for a in (0, 6): shape(im, m([(11 + a, 38 - a * .7), (7 + a, 25 - a * .3), (16 + a, 35 - a * .4)]), (235, 215, 200), (140, 100, 110), edge, curve=False, line=4)
+    im = glow(im, lambda d, c: dot(d, 36, 50, 5, c), (230, 40, 150), 16, 1.7); d = ImageDraw.Draw(im)
+    dot(d, 36, 50, 5, edge); dot(d, 36, 50, 4.1, (190, 20, 110)); d.ellipse(P([(34.9, 46.6), (37.1, 53.4)]), fill=(255, 220, 240))
+    for m in BOTH:
+        shape(im, m([(28, 17), (17, 14), (12, 4), (17, -4), (17, 4), (22, 9), (31, 11)]), (225, 200, 190), (110, 70, 95), edge, (255, 250, 240))                              # horns
+        shape(im, m([(26, 22), (15, 20), (25, 28)]), skin, low, edge, lt, curve=False)
+        shape(im, m([(23, 65), (27, 62), (33, 63), (33, 68), (27, 70)]), skin, low, edge, lt)
+    shape(im, [(36, 8), (46, 13), (47, 24), (42, 34), (36, 40), (30, 34), (25, 24), (26, 13)], skin, low, edge, lt)
+    shape(im, [(27, 14), (31, 6), (34, 11), (36, 3), (38, 11), (41, 6), (45, 14), (36, 18)], (150, 140, 190), (50, 40, 90), edge, lt, curve=False)
+    for m in BOTH: shape(im, m([(26, 19), (35, 24), (34, 26.5), (27, 23)]), (60, 28, 92), low, edge, line=3)
+    shape(im, [(30, 31), (36, 32.5), (42, 31), (39, 36), (33, 36)], (40, 4, 26), (40, 4, 26), edge, curve=False, line=2, shine=0); d = ImageDraw.Draw(im)
+    for x in (31.4, 34.3, 37.7, 40.6): d.polygon(P([(x - 1, 31.8), (x + 1, 31.8), (x, 35)]), fill=(255, 245, 235))
+    im = slit_eyes(im, [(27, 23.5), (34, 26.6), (32, 28.4), (28.6, 27)], (255, 40, 90), (255, 225, 200))
+    dot(ImageDraw.Draw(im), 36, 13.5, 1.7, edge); dot(ImageDraw.Draw(im), 36, 13.5, 1.2, (255, 60, 130))
+    sparks(im, 13, 45, ((240, 180, 255), (200, 90, 230)))
+    save(im, "abyssal_overlord.png")
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for draw in (fox, jelly, golem, manta, owl, serpent, suppressor, avenger, collector, guardian, emperor): draw()
+    for draw in (fox, jelly, golem, manta, owl, serpent, suppressor, avenger, collector, guardian, emperor,
+                 tidal, verdant, tempest, radiance, overlord): draw()

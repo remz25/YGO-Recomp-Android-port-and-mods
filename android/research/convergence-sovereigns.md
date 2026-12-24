@@ -1,7 +1,12 @@
 # Convergence Sovereigns: what the engine allows
 
-Investigation only. Nothing is built, no slot is taken. "Read" means found by reading
-the game's code, not tried in a duel.
+**Status: all six are built and tested on the desktop build (0.11.0).** This is the study
+written before that. Results: [../CONVERGENCE_TEST_REPORT.md](../CONVERGENCE_TEST_REPORT.md).
+
+What was decided: the slots below were taken (no opponent's deck uses those cards). Tempest
+may return itself and must if it is the only face-up card. A Convergence or Fusion Monster
+returned to the hand goes to the Fusion Deck; Tidal and Abyssal do not offer them. The
+Emperor must destroy your own Spell or Trap if only yours are there.
 
 ## Result
 All six cards can be made as designed. The base stats, two materials, Attributes and
