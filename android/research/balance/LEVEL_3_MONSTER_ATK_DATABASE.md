@@ -152,12 +152,12 @@ Recruiter targets of Level 3:
 | 108 | 1014 | Hero of the East | EARTH | Warrior | 1100 | **1600** | 1000 | 1000 | CHANGE | rank 87 of 110 by original strength; order kept | - | 14 |
 | 111 | 1017 | Dark Gray | EARTH | Beast | 800 | **1400** | 900 | 900 | CHANGE | rank 18 of 110 by original strength; order kept | - | 1 |
 | 114 | 101A | Nightmare Scorpion | EARTH | Insect | 900 | **1500** | 800 | 800 | CHANGE | rank 41 of 110 by original strength; order kept | - | 14 |
-| 116 | 101C | Supporter in the Shadows | EARTH | Warrior | 1000 | **1550** | 1000 | 1000 | CHANGE | rank 69 of 110 by original strength; order kept | - | 14 |
+| 116 | 101C | Supporter in the Shadows | EARTH | Warrior | 1000 | **1500** | 1000 | 1000 | CHANGE | rank 69 of 110 by original strength; order kept | - | 14 |
 | 127 | 1027 | Nemuriko | DARK | Spellcaster | 800 | **1300** | 700 | 700 | CHANGE | rank 13 of 110 by original strength; order kept | - | 1 |
 | 130 | 102A | The 13th Grave | DARK | Zombie | 1200 | **1600** | 900 | 900 | CHANGE | rank 97 of 110 by original strength; order kept | - | 1R, 16 |
 | 136 | 1030 | Dragon Statue | EARTH | Warrior | 1100 | **1600** | 900 | 900 | CHANGE | rank 85 of 110 by original strength; order kept | - | 13 |
 | 137 | 1031 | Blue-Eyed Silver Zombie | DARK | Zombie | 900 | **1500** | 700 | 700 | CHANGE | rank 35 of 110 by original strength; order kept | - | 13 |
-| 138 | 1032 | Toad Master | WATER | Aqua | 1000 | **1550** | 1000 | 1000 | CHANGE | rank 70 of 110 by original strength; order kept | - | 13 |
+| 138 | 1032 | Toad Master | WATER | Aqua | 1000 | **1500** | 1000 | 1000 | CHANGE | rank 70 of 110 by original strength; order kept | - | 13 |
 | 139 | 1033 | Spiked Snail | DARK | Insect | 700 | **1100** | 1300 | 1300 | CHANGE | leans to defence: stays at the lower end | - | 13 |
 | 140 | 1034 | Flame Manipulator | FIRE | Spellcaster | 900 | **1500** | 1000 | 1000 | CHANGE | rank 48 of 110 by original strength; order kept | Flame Swordsman | 1, 16 |
 | 141 | 1035 | Necrolancer the Timelord | DARK | Spellcaster | 800 | **1400** | 900 | 900 | CHANGE | rank 19 of 110 by original strength; order kept | - | 13 |
@@ -174,10 +174,10 @@ Recruiter targets of Level 3:
 | 168 | 1052 | Armaill | EARTH | Warrior | 700 | **1100** | 1300 | 1300 | CHANGE | leans to defence: stays at the lower end | Dragoness the Wicked Knight | 2 |
 | 169 | 1053 | Dark Prisoner | DARK | Fiend | 600 | **1000** | 1000 | 1000 | CHANGE | leans to defence: stays at the lower end | - | 13 |
 | 171 | 1055 | Ancient Brain | DARK | Fiend | 1000 | **1500** | 700 | 700 | CHANGE | rank 62 of 110 by original strength; order kept | Skull Knight | 4 |
-| 173 | 1057 | Monsturtle | WATER | Aqua | 800 | **1450** | 1000 | 1000 | CHANGE | rank 23 of 110 by original strength; order kept | - | 13 |
+| 173 | 1057 | Monsturtle | WATER | Aqua | 800 | **1400** | 1000 | 1000 | CHANGE | rank 23 of 110 by original strength; order kept | - | 13 |
 | 174 | 1058 | Claw Reacher | DARK | Fiend | 1000 | **1500** | 800 | 800 | CHANGE | rank 63 of 110 by original strength; order kept | - | 13 |
-| 176 | 105A | Arlownay | EARTH | Plant | 800 | **1450** | 1000 | 1000 | CHANGE | rank 24 of 110 by original strength; order kept | - | 13 |
-| 177 | 105B | Dark Shade | WIND | Fiend | 1000 | **1550** | 1000 | 1000 | CHANGE | rank 71 of 110 by original strength; order kept | - | 13 |
+| 176 | 105A | Arlownay | EARTH | Plant | 800 | **1400** | 1000 | 1000 | CHANGE | rank 24 of 110 by original strength; order kept | - | 13 |
+| 177 | 105B | Dark Shade | WIND | Fiend | 1000 | **1500** | 1000 | 1000 | CHANGE | rank 71 of 110 by original strength; order kept | - | 13 |
 | 180 | 105E | Genin | LIGHT | Spellcaster | 600 | **1200** | 900 | 900 | CHANGE | rank 2 of 110 by original strength; order kept | - | 13 |
 | 183 | 1061 | Gate Deeg | DARK | Beast | 700 | **1200** | 800 | 800 | CHANGE | rank 5 of 110 by original strength; order kept | - | 13 |
 | 184 | 1062 | Synchar | EARTH | Beast | 800 | **1400** | 900 | 900 | CHANGE | rank 20 of 110 by original strength; order kept | - | 13 |
@@ -186,7 +186,7 @@ Recruiter targets of Level 3:
 | 202 | 1074 | Twin Long Rods #1 | WATER | Aqua | 900 | **1500** | 700 | 700 | CHANGE | rank 36 of 110 by original strength; order kept | - | 13 |
 | 204 | 1076 | Petit Angel | LIGHT | Fairy | 600 | **1200** | 900 | 900 | CHANGE | rank 3 of 110 by original strength; order kept | Fusionist | 1 |
 | 214 | 1080 | Two-Mouth Darkruler | EARTH | Dinosaur | 900 | **1500** | 700 | 700 | CHANGE | rank 37 of 110 by original strength; order kept | - | 1, 16 |
-| 215 | 1081 | Solitude | EARTH | Beast-Warrior | 1050 | **1550** | 1000 | 1000 | CHANGE | rank 76 of 110 by original strength; order kept | - | 13 |
+| 215 | 1081 | Solitude | EARTH | Beast-Warrior | 1050 | **1500** | 1000 | 1000 | CHANGE | rank 76 of 110 by original strength; order kept | - | 13 |
 | 217 | 1083 | Kumootoko | EARTH | Insect | 700 | **1100** | 1400 | 1400 | CHANGE | leans to defence: stays at the lower end | - | 2 |
 | 221 | 1088 | Skull Stalker | DARK | Warrior | 900 | **1500** | 800 | 800 | CHANGE | rank 43 of 110 by original strength; order kept | - | 13 |
 | 223 | 108A | Wood Remains | DARK | Zombie | 1000 | **1500** | 900 | 900 | CHANGE | rank 66 of 110 by original strength; order kept | - | 13 |
@@ -199,77 +199,77 @@ Recruiter targets of Level 3:
 | 245 | 10A0 | Hyo | WATER | Warrior | 800 | **1200** | 1200 | 1200 | CHANGE | leans to defence: stays at the lower end | - | 13 |
 | 246 | 10A1 | Enchanting Mermaid | WATER | Fish | 1200 | **1600** | 900 | 900 | CHANGE | rank 98 of 110 by original strength; order kept | Rare Fish (recipe removed by our mod) | 2, 16 |
 | 247 | 10A2 | Nekogal #1 | EARTH | Beast | 1100 | **1600** | 900 | 900 | CHANGE | rank 86 of 110 by original strength; order kept | - | 13 |
-| 248 | 10A3 | Fairywitch | DARK | Spellcaster | 800 | **1450** | 1000 | 1000 | CHANGE | rank 25 of 110 by original strength; order kept | - | 13 |
+| 248 | 10A3 | Fairywitch | DARK | Spellcaster | 800 | **1400** | 1000 | 1000 | CHANGE | rank 25 of 110 by original strength; order kept | - | 13 |
 | 251 | 10A7 | Stone Armadiller | EARTH | Rock | 800 | **1200** | 1200 | 1200 | CHANGE | leans to defence: stays at the lower end | - | 13 |
 | 254 | 10AA | Lunar Queen Elzaim | LIGHT | Fairy | 750 | **1300** | 1100 | 1100 | CHANGE | rank 12 of 110 by original strength; order kept | - | 13 |
 | 257 | 10AD | Rock Ogre Grotto #2 | EARTH | Rock | 700 | **1100** | 1400 | 1400 | CHANGE | leans to defence: stays at the lower end | - | 13 |
 | 258 | 10AE | Wing Egg Elf | LIGHT | Fairy | 500 | **1000** | 1300 | 1300 | CHANGE | leans to defence: stays at the lower end | - | 13 |
 | 259 | 10AF | The Furious Sea King | WATER | Aqua | 800 | **1400** | 700 | 700 | CHANGE | rank 15 of 110 by original strength; order kept | - | 1 |
 | 261 | 10B1 | Unknown Warrior of Fiend | DARK | Warrior | 1000 | **1500** | 500 | 500 | CHANGE | rank 61 of 110 by original strength; order kept | - | 13 |
-| 264 | 10B4 | Wetha | WATER | Aqua | 1000 | **1550** | 900 | 900 | CHANGE | rank 67 of 110 by original strength; order kept | - | 13 |
+| 264 | 10B4 | Wetha | WATER | Aqua | 1000 | **1500** | 900 | 900 | CHANGE | rank 67 of 110 by original strength; order kept | - | 13 |
 | 265 | 10B5 | Megirus Light | DARK | Fiend | 900 | **1500** | 600 | 600 | CHANGE | rank 34 of 110 by original strength; order kept | - | 13 |
 | 267 | 10B7 | Ancient Tree of Enlightenment | EARTH | Plant | 600 | 600 | 1500 | 1500 | MANUAL | defensive specialist | - | 13 |
 | 268 | 10B8 | Green Phantom King | EARTH | Plant | 500 | 500 | 1600 | 1600 | MANUAL | defensive specialist | - | 1 |
-| 270 | 10BA | Ray & Temperature | LIGHT | Fairy | 1000 | **1550** | 1000 | 1000 | CHANGE | rank 72 of 110 by original strength; order kept | - | 1, 16 |
+| 270 | 10BA | Ray & Temperature | LIGHT | Fairy | 1000 | **1500** | 1000 | 1000 | CHANGE | rank 72 of 110 by original strength; order kept | - | 1, 16 |
 | 271 | 10BB | Gorgon Egg | DARK | Fiend | 300 | 300 | 1300 | 1300 | MANUAL | defensive specialist | - | 13 |
-| 273 | 10BD | King Fog | DARK | Fiend | 1000 | **1550** | 900 | 900 | CHANGE | rank 68 of 110 by original strength; order kept | - | 1, 16 |
-| 276 | 10C0 | Mystical Sheep #2 | EARTH | Beast | 800 | **1450** | 1000 | 1000 | CHANGE | rank 26 of 110 by original strength; order kept | Fusionist | 1 |
-| 277 | 10C1 | Holograh | EARTH | Machine | 1100 | **1550** | 700 | 700 | CHANGE | rank 78 of 110 by original strength; order kept | - | 13 |
+| 273 | 10BD | King Fog | DARK | Fiend | 1000 | **1500** | 900 | 900 | CHANGE | rank 68 of 110 by original strength; order kept | - | 1, 16 |
+| 276 | 10C0 | Mystical Sheep #2 | EARTH | Beast | 800 | **1400** | 1000 | 1000 | CHANGE | rank 26 of 110 by original strength; order kept | Fusionist | 1 |
+| 277 | 10C1 | Holograh | EARTH | Machine | 1100 | **1500** | 700 | 700 | CHANGE | rank 78 of 110 by original strength; order kept | - | 13 |
 | 278 | 10C2 | Tao the Chanter | EARTH | Spellcaster | 1200 | **1600** | 900 | 900 | CHANGE | rank 99 of 110 by original strength; order kept | - | 13 |
 | 288 | 10CD | Bio Plant | DARK | Fiend | 600 | **1000** | 1300 | 1300 | CHANGE | leans to defence: stays at the lower end | - | 13 |
 | 289 | 10CE | One-Eyed Shield Dragon | WIND | Dragon | 700 | **1100** | 1300 | 1300 | CHANGE | leans to defence: stays at the lower end | Dragoness the Wicked Knight | 2 |
 | 291 | 10D0 | Wicked Dragon with the Ersatz Head | WIND | Dragon | 900 | **1500** | 900 | 900 | CHANGE | rank 47 of 110 by original strength; order kept | - | 13 |
-| 292 | 10D1 | Sonic Maid | EARTH | Warrior | 1200 | **1650** | 900 | 900 | CHANGE | rank 100 of 110 by original strength; order kept | Warrior of Tradition | 13 |
+| 292 | 10D1 | Sonic Maid | EARTH | Warrior | 1200 | **1600** | 900 | 900 | CHANGE | rank 100 of 110 by original strength; order kept | Warrior of Tradition | 13 |
 | 293 | 10D2 | Kurama | WIND | Winged Beast | 800 | **1400** | 800 | 800 | CHANGE | rank 16 of 110 by original strength; order kept | - | 1 |
-| 343 | 1108 | Stuffed Animal | EARTH | Warrior | 1200 | **1650** | 900 | 900 | CHANGE | rank 101 of 110 by original strength; order kept | - | 13 |
-| 348 | 110D | Three-Legged Zombies | DARK | Zombie | 1100 | **1550** | 800 | 800 | CHANGE | rank 81 of 110 by original strength; order kept | - | 13 |
+| 343 | 1108 | Stuffed Animal | EARTH | Warrior | 1200 | **1600** | 900 | 900 | CHANGE | rank 101 of 110 by original strength; order kept | - | 13 |
+| 348 | 110D | Three-Legged Zombies | DARK | Zombie | 1100 | **1500** | 800 | 800 | CHANGE | rank 81 of 110 by original strength; order kept | - | 13 |
 | 401 | 1144 | Shovel Crusher | EARTH | Machine | 900 | **1500** | 1200 | 1200 | CHANGE | rank 52 of 110 by original strength; order kept | - | 12 |
 | 417 | 1155 | Ice Water | WATER | Aqua | 1150 | **1600** | 900 | 900 | CHANGE | rank 89 of 110 by original strength; order kept | - | 12 |
-| 418 | 1156 | Waterdragon Fairy | WATER | Aqua | 1100 | **1550** | 700 | 700 | CHANGE | rank 79 of 110 by original strength; order kept | - | 12 |
-| 432 | 1164 | Aqua Snake | WATER | Aqua | 1050 | **1550** | 900 | 900 | CHANGE | rank 75 of 110 by original strength; order kept | - | 12 |
-| 436 | 1168 | Kappa Avenger | WATER | Aqua | 1200 | **1650** | 900 | 900 | CHANGE | rank 102 of 110 by original strength; order kept | - | 12 |
+| 418 | 1156 | Waterdragon Fairy | WATER | Aqua | 1100 | **1500** | 700 | 700 | CHANGE | rank 79 of 110 by original strength; order kept | - | 12 |
+| 432 | 1164 | Aqua Snake | WATER | Aqua | 1050 | **1500** | 900 | 900 | CHANGE | rank 75 of 110 by original strength; order kept | - | 12 |
+| 436 | 1168 | Kappa Avenger | WATER | Aqua | 1200 | **1600** | 900 | 900 | CHANGE | rank 102 of 110 by original strength; order kept | - | 12 |
 | 437 | 1169 | Kanikabuto | WATER | Aqua | 650 | **1200** | 900 | 900 | CHANGE | rank 4 of 110 by original strength; order kept | - | 12 |
-| 447 | 1173 | Bolt Penguin | WATER | Thunder | 1100 | **1550** | 800 | 800 | CHANGE | rank 82 of 110 by original strength; order kept | - | 12 |
+| 447 | 1173 | Bolt Penguin | WATER | Thunder | 1100 | **1500** | 800 | 800 | CHANGE | rank 82 of 110 by original strength; order kept | - | 12 |
 | 463 | 1183 | Alinsection | EARTH | Insect | 950 | **1500** | 700 | 700 | CHANGE | rank 53 of 110 by original strength; order kept | - | 12 |
-| 467 | 1187 | Burglar | EARTH | Beast | 850 | **1450** | 800 | 800 | CHANGE | rank 31 of 110 by original strength; order kept | - | 12 |
-| 475 | 118F | Barrel Lily | EARTH | Plant | 1100 | **1550** | 600 | 600 | CHANGE | rank 77 of 110 by original strength; order kept | - | 12 |
+| 467 | 1187 | Burglar | EARTH | Beast | 850 | **1400** | 800 | 800 | CHANGE | rank 31 of 110 by original strength; order kept | - | 12 |
+| 475 | 118F | Barrel Lily | EARTH | Plant | 1100 | **1500** | 600 | 600 | CHANGE | rank 77 of 110 by original strength; order kept | - | 12 |
 | 488 | 119D | Turtle Raccoon | WATER | Aqua | 700 | **1300** | 900 | 900 | CHANGE | rank 9 of 110 by original strength; order kept | - | 12 |
-| 490 | 119F | Prisman | LIGHT | Rock | 800 | **1450** | 1000 | 1000 | CHANGE | rank 27 of 110 by original strength; order kept | - | 12 |
+| 490 | 119F | Prisman | LIGHT | Rock | 800 | **1400** | 1000 | 1000 | CHANGE | rank 27 of 110 by original strength; order kept | - | 12 |
 | 514 | 11B8 | Eldeen | LIGHT | Spellcaster | 950 | **1500** | 1000 | 1000 | CHANGE | rank 55 of 110 by original strength; order kept | - | 12 |
 | 522 | 11C0 | Niwatori | EARTH | Winged Beast | 900 | **1500** | 800 | 800 | CHANGE | rank 45 of 110 by original strength; order kept | Punished Eagle | 4 |
-| 543 | 11D5 | Oscillo Hero | EARTH | Warrior | 1250 | **1650** | 700 | 700 | CHANGE | rank 105 of 110 by original strength; order kept | - | 12 |
-| 550 | 11DC | Yormungarde | EARTH | Reptile | 1200 | **1650** | 900 | 900 | CHANGE | rank 103 of 110 by original strength; order kept | - | 12 |
-| 551 | 11DD | Darkworld Thorns | EARTH | Plant | 1200 | **1650** | 900 | 900 | CHANGE | rank 104 of 110 by original strength; order kept | Flower Wolf (recipe removed by our mod) | 2 |
+| 543 | 11D5 | Oscillo Hero | EARTH | Warrior | 1250 | **1600** | 700 | 700 | CHANGE | rank 105 of 110 by original strength; order kept | - | 12 |
+| 550 | 11DC | Yormungarde | EARTH | Reptile | 1200 | **1600** | 900 | 900 | CHANGE | rank 103 of 110 by original strength; order kept | - | 12 |
+| 551 | 11DD | Darkworld Thorns | EARTH | Plant | 1200 | **1600** | 900 | 900 | CHANGE | rank 104 of 110 by original strength; order kept | Flower Wolf (recipe removed by our mod) | 2 |
 | 552 | 11DE | Anthrosaurus | EARTH | Dinosaur | 1000 | **1500** | 850 | 850 | CHANGE | rank 65 of 110 by original strength; order kept | - | 12 |
 | 553 | 11DF | Drooling Lizard | EARTH | Reptile | 900 | **1500** | 800 | 800 | CHANGE | rank 46 of 110 by original strength; order kept | - | 2 |
-| 554 | 11E0 | Trakadon | EARTH | Dinosaur | 1300 | **1650** | 800 | 800 | CHANGE | rank 108 of 110 by original strength; order kept | Pragtical | 12 |
-| 557 | 11E3 | Little D | EARTH | Dinosaur | 1100 | **1550** | 700 | 700 | CHANGE | rank 80 of 110 by original strength; order kept | - | 12 |
+| 554 | 11E0 | Trakadon | EARTH | Dinosaur | 1300 | **1600** | 800 | 800 | CHANGE | rank 108 of 110 by original strength; order kept | Pragtical | 12 |
+| 557 | 11E3 | Little D | EARTH | Dinosaur | 1100 | **1500** | 700 | 700 | CHANGE | rank 80 of 110 by original strength; order kept | - | 12 |
 | 560 | 11E6 | Giant Scorpion of the Tundra | EARTH | Insect | 1100 | **1600** | 1000 | 1000 | CHANGE | rank 88 of 110 by original strength; order kept | - | 11 |
-| 568 | 11EE | Binding Chain | LIGHT | Fairy | 1000 | **1550** | 1100 | 1100 | CHANGE | rank 74 of 110 by original strength; order kept | - | 11 |
-| 569 | 11EF | Mechanical Snail | DARK | Machine | 800 | **1450** | 1000 | 1000 | CHANGE | rank 28 of 110 by original strength; order kept | - | 6 |
+| 568 | 11EE | Binding Chain | LIGHT | Fairy | 1000 | **1500** | 1100 | 1100 | CHANGE | rank 74 of 110 by original strength; order kept | - | 11 |
+| 569 | 11EF | Mechanical Snail | DARK | Machine | 800 | **1400** | 1000 | 1000 | CHANGE | rank 28 of 110 by original strength; order kept | - | 6 |
 | 572 | 11F2 | Living Vase | EARTH | Plant | 900 | **1500** | 1100 | 1100 | CHANGE | rank 50 of 110 by original strength; order kept | - | 11 |
 | 574 | 11F4 | Beaked Snake | EARTH | Reptile | 800 | **1400** | 900 | 900 | CHANGE | rank 21 of 110 by original strength; order kept | - | 11 |
 | 576 | 11F6 | Muse-A | LIGHT | Fairy | 850 | **1500** | 900 | 900 | CHANGE | rank 32 of 110 by original strength; order kept | - | 11 |
 | 585 | 11FF | Tenderness | LIGHT | Fairy | 700 | **1100** | 1400 | 1400 | CHANGE | leans to defence: stays at the lower end | - | 11 |
 | 588 | 1202 | Obese Marmot of Nefariousness | EARTH | Beast | 750 | **1300** | 800 | 800 | CHANGE | rank 11 of 110 by original strength; order kept | - | 11 |
 | 589 | 1203 | Liquid Beast | WATER | Aqua | 950 | **1500** | 800 | 800 | CHANGE | rank 54 of 110 by original strength; order kept | - | 6 |
-| 590 | 1204 | Twin Long Rods #2 | WATER | Aqua | 850 | **1450** | 700 | 700 | CHANGE | rank 30 of 110 by original strength; order kept | - | 7 |
-| 596 | 120A | Lady of Faith | LIGHT | Spellcaster | 1100 | **1550** | 800 | 800 | CHANGE | rank 83 of 110 by original strength; order kept | Musician King (recipe removed by our mod) | 4, 18 |
+| 590 | 1204 | Twin Long Rods #2 | WATER | Aqua | 850 | **1400** | 700 | 700 | CHANGE | rank 30 of 110 by original strength; order kept | - | 7 |
+| 596 | 120A | Lady of Faith | LIGHT | Spellcaster | 1100 | **1500** | 800 | 800 | CHANGE | rank 83 of 110 by original strength; order kept | Musician King (recipe removed by our mod) | 4, 18 |
 | 613 | 121B | Armored Rat | EARTH | Beast | 950 | **1500** | 1100 | 1100 | CHANGE | rank 56 of 110 by original strength; order kept | - | 11 |
 | 624 | 1226 | Acid Crawler | EARTH | Insect | 900 | **1500** | 700 | 700 | CHANGE | rank 40 of 110 by original strength; order kept | - | 11 |
-| 630 | 122C | Gruesome Goo | WATER | Aqua | 1300 | **1650** | 700 | 700 | CHANGE | rank 107 of 110 by original strength; order kept | Man-eating Black Shark | 11 |
+| 630 | 122C | Gruesome Goo | WATER | Aqua | 1300 | **1600** | 700 | 700 | CHANGE | rank 107 of 110 by original strength; order kept | Man-eating Black Shark | 11 |
 | 703 | 1297 | Swordsman of Landstar | EARTH | Warrior | 500 | **1000** | 1200 | 1200 | CHANGE | leans to defence: stays at the lower end | - | 10, 17 |
-| 868 | 1372 | Dark Bat | WIND | Winged Beast | 1000 | **1550** | 1000 | 1000 | CHANGE | rank 73 of 110 by original strength; order kept | - | 9 |
-| 909 | 13B6 | Boneheimer | WATER | Aqua | 850 | **1450** | 400 | 400 | CHANGE | rank 29 of 110 by original strength; order kept | - | 11 |
+| 868 | 1372 | Dark Bat | WIND | Winged Beast | 1000 | **1500** | 1000 | 1000 | CHANGE | rank 73 of 110 by original strength; order kept | - | 9 |
+| 909 | 13B6 | Boneheimer | WATER | Aqua | 850 | **1400** | 400 | 400 | CHANGE | rank 29 of 110 by original strength; order kept | - | 11 |
 | 918 | 13D0 | Robolady | EARTH | Machine | 450 | **1000** | 900 | 900 | CHANGE | leans to defence: stays at the lower end | - | 13 |
 | 919 | 13D1 | Roboyarou | EARTH | Machine | 900 | **1500** | 450 | 450 | CHANGE | rank 33 of 110 by original strength; order kept | - | 13 |
 | 920 | 13D7 | Lightning Conger | WATER | Thunder | 350 | **1000** | 750 | 750 | CHANGE | leans to defence: stays at the lower end | - | 11 |
 | 921 | 13DE | Spherous Lady | EARTH | Rock | 400 | 400 | 1400 | 1400 | MANUAL | defensive specialist | - | 11 |
-| 963 | 1418 | The All-Seeing White Tiger | WIND | Beast | 1300 | **1650** | 500 | 500 | CHANGE | rank 106 of 110 by original strength; order kept | - | 9 |
+| 963 | 1418 | The All-Seeing White Tiger | WIND | Beast | 1300 | **1600** | 500 | 500 | CHANGE | rank 106 of 110 by original strength; order kept | - | 9 |
 | 967 | 141C | Science Soldier | DARK | Warrior | 800 | **1400** | 800 | 800 | CHANGE | rank 17 of 110 by original strength; order kept | - | 9 |
 | 969 | 141E | Dokuroyaiba | FIRE | Fiend | 1000 | **1500** | 400 | 400 | CHANGE | rank 57 of 110 by original strength; order kept | - | 9 |
 | 989 | 1456 | Bio-Mage | LIGHT | Fairy | 1150 | **1600** | 1000 | 1000 | CHANGE | rank 90 of 110 by original strength; order kept | - | 10 |
-| 1060 | 14D9 | Lizard Soldier | WIND | Dragon | 1100 | **1550** | 800 | 800 | CHANGE | rank 84 of 110 by original strength; order kept | - | 12 |
+| 1060 | 14D9 | Lizard Soldier | WIND | Dragon | 1100 | **1500** | 800 | 800 | CHANGE | rank 84 of 110 by original strength; order kept | - | 12 |
 
 ### Level 3 Effect Monsters (53)
 

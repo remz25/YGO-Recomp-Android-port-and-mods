@@ -210,172 +210,172 @@ Recruiter targets of Level 4:
 | No. | ID | Name | Attr. | Type | ATK now | ATK new | DEF now | DEF new | Class | Reason | Fusion | Packs |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 2 | 0FA8 | Mystical Elf | LIGHT | Spellcaster | 800 | 800 | 2000 | 2000 | MANUAL | defensive specialist | Kamionwizard | 2R, 16 |
-| 3 | 0FA9 | Hitotsu-Me Giant | EARTH | Beast-Warrior | 1200 | **1640** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 1, 16 |
-| 6 | 0FAC | Feral Imp | DARK | Fiend | 1300 | **1640** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Rose Spectre of Dunn | 3, 16 |
-| 7 | 0FAD | Winged Dragon, Guardian of the Fortress #1 | WIND | Dragon | 1400 | **1650** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Kaiser Dragon | 3, 16 |
-| 10 | 0FB0 | Blackland Fire Dragon | DARK | Dragon | 1500 | **1670** | 800 | 800 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Skelgon | 4, 18 |
-| 13 | 0FB3 | Tyhone | WIND | Winged Beast | 1200 | **1630** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Mavelus (recipe removed by our mod) | 2, 16 |
-| 25 | 0FBF | Horn Imp | DARK | Fiend | 1300 | **1650** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 14 |
+| 3 | 0FA9 | Hitotsu-Me Giant | EARTH | Beast-Warrior | 1200 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 1, 16 |
+| 6 | 0FAC | Feral Imp | DARK | Fiend | 1300 | **1600** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Rose Spectre of Dunn | 3, 16 |
+| 7 | 0FAD | Winged Dragon, Guardian of the Fortress #1 | WIND | Dragon | 1400 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Kaiser Dragon | 3, 16 |
+| 10 | 0FB0 | Blackland Fire Dragon | DARK | Dragon | 1500 | **1600** | 800 | 800 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Skelgon | 4, 18 |
+| 13 | 0FB3 | Tyhone | WIND | Winged Beast | 1200 | **1600** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Mavelus (recipe removed by our mod) | 2, 16 |
+| 25 | 0FBF | Horn Imp | DARK | Fiend | 1300 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 14 |
 | 26 | 0FC0 | Battle Ox | EARTH | Beast-Warrior | 1700 | 1700 | 1000 | 1000 | KEEP | already 1600-1900 | Rabid Horseman | 14 |
-| 27 | 0FC1 | Beaver Warrior | EARTH | Beast-Warrior | 1200 | **1630** | 1500 | 1500 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 2, 16 |
-| 31 | 0FC5 | Koumori Dragon | DARK | Dragon | 1500 | **1660** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 14 |
+| 27 | 0FC1 | Beaver Warrior | EARTH | Beast-Warrior | 1200 | **1600** | 1500 | 1500 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 2, 16 |
+| 31 | 0FC5 | Koumori Dragon | DARK | Dragon | 1500 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 14 |
 | 32 | 0FC6 | Two-Headed King Rex | EARTH | Dinosaur | 1600 | **1700** | 1200 | 1200 | CHANGE | keeps its lead over the raised cards | Cyber Saurus, Bracchio-raidus | 18 |
-| 36 | 0FCA | The Snake Hair | DARK | Zombie | 1500 | **1660** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Skelgon, Great Mammoth of Goldfine | 14 |
-| 41 | 0FCF | Celtic Guardian | EARTH | Warrior | 1400 | **1650** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 1R, 16 |
-| 46 | 0FD4 | Griffore | EARTH | Beast | 1200 | **1630** | 1500 | 1500 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 14 |
-| 49 | 0FD7 | Big Insect | EARTH | Insect | 1200 | **1630** | 1500 | 1500 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 14 |
-| 51 | 0FD9 | Armored Lizard | EARTH | Reptile | 1500 | **1660** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 3, 16 |
-| 53 | 0FDB | Killer Needle | WIND | Insect | 1200 | **1640** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 3, 16 |
-| 54 | 0FDC | Gokibore | EARTH | Insect | 1200 | **1630** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 14 |
+| 36 | 0FCA | The Snake Hair | DARK | Zombie | 1500 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Skelgon, Great Mammoth of Goldfine | 14 |
+| 41 | 0FCF | Celtic Guardian | EARTH | Warrior | 1400 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 1R, 16 |
+| 46 | 0FD4 | Griffore | EARTH | Beast | 1200 | **1600** | 1500 | 1500 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 14 |
+| 49 | 0FD7 | Big Insect | EARTH | Insect | 1200 | **1600** | 1500 | 1500 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 14 |
+| 51 | 0FD9 | Armored Lizard | EARTH | Reptile | 1500 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 3, 16 |
+| 53 | 0FDB | Killer Needle | WIND | Insect | 1200 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 3, 16 |
+| 54 | 0FDC | Gokibore | EARTH | Insect | 1200 | **1600** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 14 |
 | 60 | 0FE2 | Great White | WATER | Fish | 1600 | **1700** | 800 | 800 | CHANGE | keeps its lead over the raised cards | - | 14 |
-| 62 | 0FE4 | Harpie Lady | WIND | Winged Beast | 1300 | **1640** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 3, 16 |
-| 64 | 0FE6 | Tiger Axe | EARTH | Beast-Warrior | 1300 | **1640** | 1100 | 1100 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 18 |
-| 66 | 0FE8 | Kojikocy | EARTH | Warrior | 1500 | **1660** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 3, 16 |
-| 70 | 0FEC | Fiend Kraken | WATER | Aqua | 1200 | **1630** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 14 |
-| 71 | 0FED | Jellyfish | WATER | Aqua | 1200 | **1630** | 1500 | 1500 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 4, 18 |
-| 76 | 0FF2 | Krokodilus | WATER | Reptile | 1100 | **1620** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 14 |
+| 62 | 0FE4 | Harpie Lady | WIND | Winged Beast | 1300 | **1600** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 3, 16 |
+| 64 | 0FE6 | Tiger Axe | EARTH | Beast-Warrior | 1300 | **1600** | 1100 | 1100 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 18 |
+| 66 | 0FE8 | Kojikocy | EARTH | Warrior | 1500 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 3, 16 |
+| 70 | 0FEC | Fiend Kraken | WATER | Aqua | 1200 | **1600** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 14 |
+| 71 | 0FED | Jellyfish | WATER | Aqua | 1200 | **1600** | 1500 | 1500 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 4, 18 |
+| 76 | 0FF2 | Krokodilus | WATER | Reptile | 1100 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 14 |
 | 78 | 0FF4 | Axe Raider | EARTH | Warrior | 1700 | 1700 | 1150 | 1150 | KEEP | already 1600-1900 | - | 18 |
-| 80 | 0FF6 | Uraby | EARTH | Dinosaur | 1500 | **1670** | 800 | 800 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 2, 16 |
+| 80 | 0FF6 | Uraby | EARTH | Dinosaur | 1500 | **1600** | 800 | 800 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 2, 16 |
 | 81 | 0FF7 | Crawling Dragon #2 | EARTH | Dinosaur | 1600 | **1700** | 1200 | 1200 | CHANGE | keeps its lead over the raised cards | Bracchio-raidus | 14 |
-| 90 | 1001 | Mystic Horseman | EARTH | Beast | 1300 | **1640** | 1550 | 1550 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Rabid Horseman | 4, 18 |
-| 110 | 1016 | That Which Feeds on Life | DARK | Fiend | 1200 | **1640** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 14 |
-| 115 | 101B | Spirit of the Books | WIND | Winged Beast | 1400 | **1650** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 14 |
-| 117 | 101D | Trial of Nightmare | DARK | Fiend | 1300 | **1650** | 900 | 900 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 1R, 16 |
+| 90 | 1001 | Mystic Horseman | EARTH | Beast | 1300 | **1600** | 1550 | 1550 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Rabid Horseman | 4, 18 |
+| 110 | 1016 | That Which Feeds on Life | DARK | Fiend | 1200 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 14 |
+| 115 | 101B | Spirit of the Books | WIND | Winged Beast | 1400 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 14 |
+| 117 | 101D | Trial of Nightmare | DARK | Fiend | 1300 | **1600** | 900 | 900 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 1R, 16 |
 | 119 | 101F | Sleeping Lion | EARTH | Beast | 700 | 700 | 1700 | 1700 | MANUAL | defensive specialist | - | 14 |
-| 123 | 1023 | Faith Bird | WIND | Winged Beast | 1500 | **1660** | 1100 | 1100 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Crimson Sunbird | 14 |
+| 123 | 1023 | Faith Bird | WIND | Winged Beast | 1500 | **1600** | 1100 | 1100 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Crimson Sunbird | 14 |
 | 144 | 1038 | Temple of Skulls | DARK | Zombie | 900 | 900 | 1300 | 1300 | MANUAL | defensive specialist | Skullbird | 13 |
-| 147 | 103B | Lord of the Lamp | DARK | Fiend | 1400 | **1650** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Soul Hunter | 18 |
-| 149 | 103D | Rhaimundos of the Red Sword | EARTH | Warrior | 1200 | **1630** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Vermillion Sparrow | 13 |
-| 161 | 1049 | Lisark | EARTH | Beast | 1300 | **1640** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
-| 162 | 104A | Lord of Zemia | DARK | Fiend | 1300 | **1650** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
+| 147 | 103B | Lord of the Lamp | DARK | Fiend | 1400 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Soul Hunter | 18 |
+| 149 | 103D | Rhaimundos of the Red Sword | EARTH | Warrior | 1200 | **1600** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Vermillion Sparrow | 13 |
+| 161 | 1049 | Lisark | EARTH | Beast | 1300 | **1600** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
+| 162 | 104A | Lord of Zemia | DARK | Fiend | 1300 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
 | 167 | 1050 | Spirit of the Harp | LIGHT | Fairy | 800 | 800 | 2000 | 2000 | MANUAL | defensive specialist | - | 2, 16 |
-| 182 | 1060 | Fiend Reflection #2 | LIGHT | Winged Beast | 1100 | **1620** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 1, 16 |
-| 189 | 1067 | Turtle Tiger | WATER | Aqua | 1000 | **1610** | 1500 | 1500 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 1R |
-| 190 | 1068 | Terra the Terrible | DARK | Fiend | 1200 | **1630** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 2, 16 |
-| 192 | 106A | Arma Knight | WATER | Aqua | 1000 | **1620** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
-| 197 | 106F | Frenzied Panda | EARTH | Beast | 1200 | **1640** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Barox | 2 |
+| 182 | 1060 | Fiend Reflection #2 | LIGHT | Winged Beast | 1100 | **1600** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 1, 16 |
+| 189 | 1067 | Turtle Tiger | WATER | Aqua | 1000 | **1600** | 1500 | 1500 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 1R |
+| 190 | 1068 | Terra the Terrible | DARK | Fiend | 1200 | **1600** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 2, 16 |
+| 192 | 106A | Arma Knight | WATER | Aqua | 1000 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
+| 197 | 106F | Frenzied Panda | EARTH | Beast | 1200 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Barox | 2 |
 | 209 | 107B | Aqua Madoor | WATER | Spellcaster | 1200 | 1200 | 2000 | 2000 | MANUAL | defensive specialist | - | 1R, 16R |
-| 212 | 107E | Dryad | EARTH | Spellcaster | 1200 | **1630** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
-| 220 | 1087 | Fiend Sword | DARK | Warrior | 1400 | **1660** | 800 | 800 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
-| 228 | 108F | Dark Titan of Terror | DARK | Fiend | 1300 | **1640** | 1100 | 1100 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
+| 212 | 107E | Dryad | EARTH | Spellcaster | 1200 | **1600** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
+| 220 | 1087 | Fiend Sword | DARK | Warrior | 1400 | **1600** | 800 | 800 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
+| 228 | 108F | Dark Titan of Terror | DARK | Fiend | 1300 | **1600** | 1100 | 1100 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
 | 229 | 1090 | Beautiful Headhuntress | EARTH | Warrior | 1600 | **1700** | 800 | 800 | CHANGE | keeps its lead over the raised cards | Warrior of Tradition | 13 |
-| 231 | 1092 | Guardian of the Labyrinth | EARTH | Warrior | 1000 | **1620** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Giltia the D. Knight | 4 |
-| 236 | 1097 | Dark Assailant | DARK | Zombie | 1200 | **1630** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
-| 241 | 109C | One Who Hunts Souls | EARTH | Beast-Warrior | 1100 | **1630** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
-| 243 | 109E | Master & Expert | EARTH | Beast | 1200 | **1640** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
-| 244 | 109F | Water Omotics | WATER | Aqua | 1400 | **1650** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 3, 16 |
+| 231 | 1092 | Guardian of the Labyrinth | EARTH | Warrior | 1000 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Giltia the D. Knight | 4 |
+| 236 | 1097 | Dark Assailant | DARK | Zombie | 1200 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
+| 241 | 109C | One Who Hunts Souls | EARTH | Beast-Warrior | 1100 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
+| 243 | 109E | Master & Expert | EARTH | Beast | 1200 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
+| 244 | 109F | Water Omotics | WATER | Aqua | 1400 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 3, 16 |
 | 250 | 10A5 | Prevent Rat | EARTH | Beast | 500 | 500 | 2000 | 2000 | MANUAL | defensive specialist | - | 4 |
-| 253 | 10A9 | Ancient Sorcerer | DARK | Spellcaster | 1000 | **1610** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
-| 269 | 10B9 | Ground Attacker Bugroth | EARTH | Machine | 1500 | **1670** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Amphibious Bugroth | 3, 16 |
+| 253 | 10A9 | Ancient Sorcerer | DARK | Spellcaster | 1000 | **1600** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
+| 269 | 10B9 | Ground Attacker Bugroth | EARTH | Machine | 1500 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Amphibious Bugroth | 3, 16 |
 | 274 | 10BE | Protector of the Throne | EARTH | Warrior | 800 | 800 | 1500 | 1500 | MANUAL | defensive specialist | Giltia the D. Knight | 4 |
-| 275 | 10BF | Mystic Clown | DARK | Fiend | 1500 | **1670** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
-| 281 | 10C5 | Ogre of the Black Shadow | EARTH | Beast-Warrior | 1200 | **1630** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
-| 283 | 10C8 | Moon Envoy | LIGHT | Warrior | 1100 | **1630** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
-| 284 | 10C9 | Fireyarou | FIRE | Pyro | 1300 | **1650** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Vermillion Sparrow | 2, 16 |
-| 286 | 10CB | Masaki the Legendary Swordsman | EARTH | Warrior | 1100 | **1630** | 1100 | 1100 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Flame Swordsman | 1, 16 |
-| 290 | 10CF | Cyber Soldier of Darkworld | DARK | Machine | 1400 | **1650** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
-| 340 | 1105 | Yaranzo | DARK | Zombie | 1300 | **1640** | 1500 | 1500 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
-| 341 | 1106 | Kanan the Swordmistress | EARTH | Warrior | 1400 | **1650** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
-| 342 | 1107 | Takriminos | WATER | Sea Serpent | 1500 | **1660** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
-| 350 | 110F | Flying Penguin | WATER | Aqua | 1200 | **1640** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
-| 352 | 1111 | Fairy's Gift | LIGHT | Spellcaster | 1400 | **1660** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
+| 275 | 10BF | Mystic Clown | DARK | Fiend | 1500 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
+| 281 | 10C5 | Ogre of the Black Shadow | EARTH | Beast-Warrior | 1200 | **1600** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
+| 283 | 10C8 | Moon Envoy | LIGHT | Warrior | 1100 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
+| 284 | 10C9 | Fireyarou | FIRE | Pyro | 1300 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Vermillion Sparrow | 2, 16 |
+| 286 | 10CB | Masaki the Legendary Swordsman | EARTH | Warrior | 1100 | **1600** | 1100 | 1100 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Flame Swordsman | 1, 16 |
+| 290 | 10CF | Cyber Soldier of Darkworld | DARK | Machine | 1400 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
+| 340 | 1105 | Yaranzo | DARK | Zombie | 1300 | **1600** | 1500 | 1500 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
+| 341 | 1106 | Kanan the Swordmistress | EARTH | Warrior | 1400 | **1600** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
+| 342 | 1107 | Takriminos | WATER | Sea Serpent | 1500 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
+| 350 | 110F | Flying Penguin | WATER | Aqua | 1200 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
+| 352 | 1111 | Fairy's Gift | LIGHT | Spellcaster | 1400 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 13 |
 | 366 | 111F | Ryu-Kishin Powered | DARK | Fiend | 1600 | **1700** | 1200 | 1200 | CHANGE | keeps its lead over the raised cards | - | 4, 18 |
 | 368 | 1121 | La Jinn the Mystical Genie of the Lamp | DARK | Fiend | 1800 | 1800 | 1000 | 1000 | KEEP | already 1600-1900 | - | 3R |
 | 370 | 1123 | Toon Alligator | WATER | Reptile | 800 | 800 | 1600 | 1600 | MANUAL | defensive specialist | - | 12 |
-| 373 | 1126 | Dark Rabbit | DARK | Beast | 1100 | **1620** | 1500 | 1500 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
-| 394 | 113C | Yaiba Robo | DARK | Machine | 1000 | **1610** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
-| 399 | 1142 | Giga-Tech Wolf | FIRE | Machine | 1200 | **1630** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Labyrinth Tank | 4, 18 |
+| 373 | 1126 | Dark Rabbit | DARK | Beast | 1100 | **1600** | 1500 | 1500 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
+| 394 | 113C | Yaiba Robo | DARK | Machine | 1000 | **1600** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
+| 399 | 1142 | Giga-Tech Wolf | FIRE | Machine | 1200 | **1600** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Labyrinth Tank | 4, 18 |
 | 402 | 1145 | Mechanicalchaser | DARK | Machine | 1850 | **1900** | 800 | 800 | CHANGE | one of the best Level 4 cards; already in a late pack | - | 18 |
 | 403 | 1146 | Blocker | DARK | Machine | 850 | 850 | 1800 | 1800 | MANUAL | defensive specialist | - | 12 |
 | 405 | 1148 | Golgoil | EARTH | Machine | 900 | 900 | 1600 | 1600 | MANUAL | defensive specialist | - | 12 |
-| 416 | 1154 | Water Magician | WATER | Aqua | 1400 | **1660** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Marine Beast | 12 |
-| 419 | 1157 | Ancient Elf | LIGHT | Spellcaster | 1450 | **1660** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Mystical Sand | 3 |
-| 421 | 1159 | Water Girl | WATER | Aqua | 1250 | **1640** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
+| 416 | 1154 | Water Magician | WATER | Aqua | 1400 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Marine Beast | 12 |
+| 419 | 1157 | Ancient Elf | LIGHT | Spellcaster | 1450 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Mystical Sand | 3 |
+| 421 | 1159 | Water Girl | WATER | Aqua | 1250 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
 | 426 | 115E | 7 Colored Fish | WATER | Fish | 1800 | 1800 | 800 | 800 | KEEP | already 1600-1900 | - | 4, 18 |
-| 431 | 1163 | Guardian of the Sea | WATER | Aqua | 1300 | **1650** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Amphibious Bugroth | 12 |
+| 431 | 1163 | Guardian of the Sea | WATER | Aqua | 1300 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Amphibious Bugroth | 12 |
 | 433 | 1165 | Giant Red Seasnake | WATER | Aqua | 1800 | 1800 | 800 | 800 | KEEP | already 1600-1900 | - | 18 |
-| 440 | 116C | Destroyer Golem | EARTH | Rock | 1500 | **1670** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 3, 16 |
-| 441 | 116D | Barrel Rock | EARTH | Rock | 1000 | **1610** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
-| 442 | 116E | Minomushi Warrior | EARTH | Rock | 1300 | **1640** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
-| 443 | 116F | Stone Ghost | EARTH | Rock | 1200 | **1640** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
-| 445 | 1171 | Tripwire Beast | EARTH | Thunder | 1200 | **1630** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 2 |
-| 452 | 1178 | Skull Red Bird | WIND | Winged Beast | 1550 | **1670** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Crimson Sunbird | 2, 16 |
-| 456 | 117C | Magical Ghost | DARK | Zombie | 1300 | **1640** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
-| 460 | 1180 | Sea Kamen | WATER | Aqua | 1100 | **1620** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Man-eating Black Shark | 12 |
-| 466 | 1186 | Kuwagata Alpha | EARTH | Insect | 1250 | **1640** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Kwagar Hercules | 12 |
-| 482 | 1196 | Wilmee | EARTH | Beast | 1000 | **1620** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
-| 487 | 119C | D. Human | EARTH | Warrior | 1300 | **1640** | 1100 | 1100 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
+| 440 | 116C | Destroyer Golem | EARTH | Rock | 1500 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 3, 16 |
+| 441 | 116D | Barrel Rock | EARTH | Rock | 1000 | **1600** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
+| 442 | 116E | Minomushi Warrior | EARTH | Rock | 1300 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
+| 443 | 116F | Stone Ghost | EARTH | Rock | 1200 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
+| 445 | 1171 | Tripwire Beast | EARTH | Thunder | 1200 | **1600** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 2 |
+| 452 | 1178 | Skull Red Bird | WIND | Winged Beast | 1550 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Crimson Sunbird | 2, 16 |
+| 456 | 117C | Magical Ghost | DARK | Zombie | 1300 | **1600** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
+| 460 | 1180 | Sea Kamen | WATER | Aqua | 1100 | **1600** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Man-eating Black Shark | 12 |
+| 466 | 1186 | Kuwagata Alpha | EARTH | Insect | 1250 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Kwagar Hercules | 12 |
+| 482 | 1196 | Wilmee | EARTH | Beast | 1000 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
+| 487 | 119C | D. Human | EARTH | Warrior | 1300 | **1600** | 1100 | 1100 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
 | 491 | 11A1 | Crazy Fish | WATER | Fish | 1600 | **1700** | 1200 | 1200 | CHANGE | keeps its lead over the raised cards | - | 12 |
-| 495 | 11A5 | Bean Soldier | EARTH | Plant | 1400 | **1650** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
+| 495 | 11A5 | Bean Soldier | EARTH | Plant | 1400 | **1600** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
 | 497 | 11A7 | Guardian of the Throne Room | LIGHT | Machine | 1650 | 1650 | 1600 | 1600 | KEEP | already 1600-1900 | - | 6, 15 |
-| 498 | 11A8 | Brave Scizzar | DARK | Machine | 1300 | **1650** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
-| 499 | 11A9 | The Statue of Easter Island | EARTH | Rock | 1100 | **1620** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 18 |
+| 498 | 11A8 | Brave Scizzar | DARK | Machine | 1300 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
+| 499 | 11A9 | The Statue of Easter Island | EARTH | Rock | 1100 | **1600** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 18 |
 | 503 | 11AD | Fire Kraken | FIRE | Aqua | 1600 | 1600 | 1500 | 1500 | KEEP | already 1600-1900 | - | 6 |
 | 516 | 11BA | Gemini Elf | EARTH | Spellcaster | 1900 | 1900 | 900 | 900 | KEEP | already 1600-1900 | - | 18R |
-| 519 | 11BD | Kamakiriman | EARTH | Insect | 1150 | **1630** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
-| 527 | 11C5 | Tongyo | WATER | Fish | 1350 | **1660** | 800 | 800 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Deepsea Shark | 3 |
-| 530 | 11C8 | Wow Warrior | WATER | Fish | 1250 | **1640** | 900 | 900 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
-| 534 | 11CC | Behegon | WATER | Aqua | 1350 | **1650** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Marine Beast | 12 |
-| 536 | 11CE | Winged Dragon, Guardian of the Fortress #2 | WIND | Winged Beast | 1200 | **1640** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
-| 544 | 11D6 | Invader from Another Dimension | DARK | Fiend | 950 | **1610** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Soul Hunter | 12 |
-| 545 | 11D7 | Lesser Dragon | WIND | Dragon | 1200 | **1640** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Metal Dragon | 2, 16 |
-| 565 | 11EB | Takuhee | WIND | Winged Beast | 1450 | **1660** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Skullbird | 18 |
-| 571 | 11F1 | Mon Larvas | EARTH | Beast | 1300 | **1640** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 11 |
-| 579 | 11F9 | Fiend Reflection #1 | WIND | Winged Beast | 1300 | **1640** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 11 |
+| 519 | 11BD | Kamakiriman | EARTH | Insect | 1150 | **1600** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
+| 527 | 11C5 | Tongyo | WATER | Fish | 1350 | **1600** | 800 | 800 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Deepsea Shark | 3 |
+| 530 | 11C8 | Wow Warrior | WATER | Fish | 1250 | **1600** | 900 | 900 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
+| 534 | 11CC | Behegon | WATER | Aqua | 1350 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Marine Beast | 12 |
+| 536 | 11CE | Winged Dragon, Guardian of the Fortress #2 | WIND | Winged Beast | 1200 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 12 |
+| 544 | 11D6 | Invader from Another Dimension | DARK | Fiend | 950 | **1600** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Soul Hunter | 12 |
+| 545 | 11D7 | Lesser Dragon | WIND | Dragon | 1200 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Metal Dragon | 2, 16 |
+| 565 | 11EB | Takuhee | WIND | Winged Beast | 1450 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Skullbird | 18 |
+| 571 | 11F1 | Mon Larvas | EARTH | Beast | 1300 | **1600** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 11 |
+| 579 | 11F9 | Fiend Reflection #1 | WIND | Winged Beast | 1300 | **1600** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 11 |
 | 580 | 11FA | Ghoul with an Appetite | DARK | Zombie | 1600 | **1700** | 1200 | 1200 | CHANGE | keeps its lead over the raised cards | - | 11 |
-| 581 | 11FB | Pale Beast | EARTH | Beast | 1500 | **1660** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 3, 16 |
-| 583 | 11FD | Violent Rain | WATER | Aqua | 1550 | **1670** | 800 | 800 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 11 |
-| 584 | 11FE | Key Mace #2 | DARK | Fiend | 1050 | **1620** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 11 |
-| 587 | 1201 | Fairy Dragon | WIND | Dragon | 1100 | **1620** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Kaiser Dragon, Aqua Dragon | 11 |
-| 591 | 1205 | Great Bill | EARTH | Beast | 1250 | **1640** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 11 |
-| 592 | 1206 | Shining Friendship | LIGHT | Fairy | 1300 | **1640** | 1100 | 1100 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 18 |
+| 581 | 11FB | Pale Beast | EARTH | Beast | 1500 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 3, 16 |
+| 583 | 11FD | Violent Rain | WATER | Aqua | 1550 | **1600** | 800 | 800 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 11 |
+| 584 | 11FE | Key Mace #2 | DARK | Fiend | 1050 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 11 |
+| 587 | 1201 | Fairy Dragon | WIND | Dragon | 1100 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Kaiser Dragon, Aqua Dragon | 11 |
+| 591 | 1205 | Great Bill | EARTH | Beast | 1250 | **1600** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 11 |
+| 592 | 1206 | Shining Friendship | LIGHT | Fairy | 1300 | **1600** | 1100 | 1100 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 18 |
 | 599 | 120D | Armored Starfish | WATER | Aqua | 850 | 850 | 1400 | 1400 | MANUAL | defensive specialist | - | 2 |
-| 604 | 1212 | Snakeyashi | EARTH | Plant | 1000 | **1620** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Rose Spectre of Dunn | 11 |
-| 607 | 1215 | The Thing That Hides in the Mud | EARTH | Rock | 1200 | **1630** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 11 |
+| 604 | 1212 | Snakeyashi | EARTH | Plant | 1000 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Rose Spectre of Dunn | 11 |
+| 607 | 1215 | The Thing That Hides in the Mud | EARTH | Rock | 1200 | **1600** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 11 |
 | 608 | 1216 | High Tide Gyojin | WATER | Aqua | 1650 | **1700** | 1300 | 1300 | CHANGE | keeps its lead over the raised cards | - | 6, 15 |
 | 609 | 1217 | Fairy of the Fountain | WATER | Aqua | 1600 | **1700** | 1100 | 1100 | CHANGE | keeps its lead over the raised cards | - | 18 |
-| 610 | 1218 | Amazon of the Seas | WATER | Fish | 1300 | **1640** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Aqua Dragon, Man-eating Black Shark | 11 |
-| 614 | 121C | Ancient Lizard Warrior | EARTH | Reptile | 1400 | **1650** | 1100 | 1100 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 3, 16 |
-| 615 | 121D | Maiden of the Moonlight | LIGHT | Spellcaster | 1500 | **1660** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 18 |
-| 618 | 1220 | Night Lizard | WATER | Aqua | 1150 | **1630** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 11 |
+| 610 | 1218 | Amazon of the Seas | WATER | Fish | 1300 | **1600** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Aqua Dragon, Man-eating Black Shark | 11 |
+| 614 | 121C | Ancient Lizard Warrior | EARTH | Reptile | 1400 | **1600** | 1100 | 1100 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 3, 16 |
+| 615 | 121D | Maiden of the Moonlight | LIGHT | Spellcaster | 1500 | **1600** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 18 |
+| 618 | 1220 | Night Lizard | WATER | Aqua | 1150 | **1600** | 1300 | 1300 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 11 |
 | 620 | 1222 | Blue-Winged Crown | WIND | Winged Beast | 1600 | **1700** | 1200 | 1200 | CHANGE | keeps its lead over the raised cards | Punished Eagle | 4 |
-| 627 | 1229 | Disk Magician | DARK | Machine | 1350 | **1650** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 3 |
-| 631 | 122D | Hyosube | WATER | Aqua | 1500 | **1670** | 900 | 900 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Roaring Ocean Snake | 3, 16 |
-| 633 | 122F | Hibikime | EARTH | Warrior | 1450 | **1660** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Empress Judge | 3 |
+| 627 | 1229 | Disk Magician | DARK | Machine | 1350 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 3 |
+| 631 | 122D | Hyosube | WATER | Aqua | 1500 | **1600** | 900 | 900 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Roaring Ocean Snake | 3, 16 |
+| 633 | 122F | Hibikime | EARTH | Warrior | 1450 | **1600** | 1000 | 1000 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Empress Judge | 3 |
 | 634 | 1230 | Whiptail Crow | DARK | Fiend | 1650 | 1650 | 1600 | 1600 | KEEP | already 1600-1900 | - | 6 |
-| 685 | 127B | Red Archery Girl | WATER | Aqua | 1400 | **1650** | 1500 | 1500 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 6, 15 |
+| 685 | 127B | Red Archery Girl | WATER | Aqua | 1400 | **1600** | 1500 | 1500 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 6, 15 |
 | 696 | 1288 | Alpha The Magnet Warrior | EARTH | Rock | 1400 | 1400 | 1700 | 1700 | MANUAL | defensive specialist | - | 6R |
-| 700 | 1290 | Three-Headed Geedo | DARK | Fiend | 1200 | **1630** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 8, 15 |
-| 701 | 1291 | Gazelle the King of Mythical Beasts | EARTH | Beast | 1500 | **1660** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 4R, 18 |
+| 700 | 1290 | Three-Headed Geedo | DARK | Fiend | 1200 | **1600** | 1400 | 1400 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 8, 15 |
+| 701 | 1291 | Gazelle the King of Mythical Beasts | EARTH | Beast | 1500 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 4R, 18 |
 | 705 | 129B | Beta The Magnet Warrior | EARTH | Rock | 1700 | 1700 | 1600 | 1600 | KEEP | already 1600-1900 | - | 6R |
-| 708 | 129F | Alligator's Sword | EARTH | Beast | 1500 | **1660** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Alligator's Sword Dragon | 7 |
+| 708 | 129F | Alligator's Sword | EARTH | Beast | 1500 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Alligator's Sword Dragon | 7 |
 | 717 | 12B2 | Dunames Dark Witch | LIGHT | Fairy | 1800 | 1800 | 1050 | 1050 | KEEP | already 1600-1900 | - | 7R |
 | 721 | 12B8 | Gamma The Magnet Warrior | EARTH | Rock | 1500 | 1500 | 1800 | 1800 | MANUAL | defensive specialist | - | 6R |
 | 777 | 1311 | Neo the Magic Swordsman | LIGHT | Spellcaster | 1700 | 1700 | 1000 | 1000 | KEEP | already 1600-1900 | - | 10 |
-| 778 | 1312 | Baron of the Fiend Sword | DARK | Fiend | 1550 | **1670** | 800 | 800 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 10 |
+| 778 | 1312 | Baron of the Fiend Sword | DARK | Fiend | 1550 | **1600** | 800 | 800 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 10 |
 | 779 | 1313 | Man-Eating Treasure Chest | DARK | Fiend | 1600 | **1700** | 1000 | 1000 | CHANGE | keeps its lead over the raised cards | - | 11 |
 | 863 | 136D | Darkfire Soldier #1 | FIRE | Pyro | 1700 | 1700 | 1150 | 1150 | KEEP | already 1600-1900 | - | 8 |
 | 865 | 136F | Darkfire Soldier #2 | FIRE | Pyro | 1700 | 1700 | 1100 | 1100 | KEEP | already 1600-1900 | - | 8, 15 |
-| 867 | 1371 | Cyber Falcon | WIND | Machine | 1400 | **1650** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 8, 15 |
-| 869 | 1373 | Flying Kamakiri #2 | WIND | Insect | 1500 | **1670** | 800 | 800 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 8, 15 |
+| 867 | 1371 | Cyber Falcon | WIND | Machine | 1400 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 8, 15 |
+| 869 | 1373 | Flying Kamakiri #2 | WIND | Insect | 1500 | **1600** | 800 | 800 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 8, 15 |
 | 870 | 1374 | Harpie's Brother | WIND | Winged Beast | 1800 | 1800 | 600 | 600 | KEEP | already 1600-1900 | - | 8, 15 |
 | 871 | 1375 | Oni Tank T-34 | EARTH | Machine | 1400 | 1400 | 1700 | 1700 | MANUAL | defensive specialist | - | 9 |
 | 872 | 1376 | Overdrive | EARTH | Machine | 1600 | 1600 | 1500 | 1500 | KEEP | already 1600-1900 | - | 9 |
 | 886 | 138C | Vorse Raider | DARK | Beast-Warrior | 1900 | 1900 | 1200 | 1200 | KEEP | already 1600-1900 | - | 12R |
 | 893 | 139A | Wolf Axwielder | EARTH | Beast-Warrior | 1650 | **1700** | 1000 | 1000 | CHANGE | keeps its lead over the raised cards | - | 13 |
 | 900 | 13A3 | Robotic Knight | FIRE | Machine | 1600 | 1600 | 1800 | 1800 | MANUAL | defensive specialist | - | 13 |
-| 905 | 13AC | Souleater | EARTH | Fish | 1200 | **1660** | 0 | 0 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 14 |
+| 905 | 13AC | Souleater | EARTH | Fish | 1200 | **1600** | 0 | 0 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 14 |
 | 911 | 13C4 | Humanoid Slime | WATER | Aqua | 800 | 800 | 2000 | 2000 | MANUAL | defensive specialist | Humanoid Worm Drake | 10, 17 |
-| 912 | 13C5 | Worm Drake | EARTH | Reptile | 1400 | **1650** | 1500 | 1500 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Humanoid Worm Drake | 10, 17 |
+| 912 | 13C5 | Worm Drake | EARTH | Reptile | 1400 | **1600** | 1500 | 1500 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | Humanoid Worm Drake | 10, 17 |
 | 915 | 13C9 | Flying Fish | WIND | Fish | 800 | 800 | 500 | 500 | MANUAL | very low on purpose (support card target) | - | 10 |
 | 922 | 13E2 | Shining Abyss | LIGHT | Fairy | 1600 | 1600 | 1800 | 1800 | MANUAL | defensive specialist | - | 10, 17 |
-| 925 | 13E5 | Grand Tiki Elder | DARK | Fiend | 1500 | **1670** | 800 | 800 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 10R, 17 |
-| 927 | 13E7 | Melchid the Four-Face Beast | DARK | Fiend | 1500 | **1660** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 10, 17 |
+| 925 | 13E5 | Grand Tiki Elder | DARK | Fiend | 1500 | **1600** | 800 | 800 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 10R, 17 |
+| 927 | 13E7 | Melchid the Four-Face Beast | DARK | Fiend | 1500 | **1600** | 1200 | 1200 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 10, 17 |
 | 955 | 1410 | Girochin Kuwagata | WIND | Insect | 1700 | 1700 | 1000 | 1000 | KEEP | already 1600-1900 | - | 9 |
-| 959 | 1414 | Gradius | LIGHT | Machine | 1200 | **1640** | 800 | 800 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 9, 17R |
+| 959 | 1414 | Gradius | LIGHT | Machine | 1200 | **1600** | 800 | 800 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 9, 17R |
 | 962 | 1417 | Skull Mariner | WATER | Warrior | 1600 | **1700** | 900 | 900 | CHANGE | keeps its lead over the raised cards | - | 9 |
 | 965 | 141A | Island Turtle | WATER | Aqua | 1100 | 1100 | 2000 | 2000 | MANUAL | defensive specialist | - | 9 |
-| 999 | 1463 | The Portrait's Secret | EARTH | Fiend | 1200 | **1630** | 1500 | 1500 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 11, 17 |
+| 999 | 1463 | The Portrait's Secret | EARTH | Fiend | 1200 | **1600** | 1500 | 1500 | CHANGE | to the 1600 floor; spread by original ATK and low DEF | - | 11, 17 |
 | 1000 | 1464 | The Gross Ghost of Fled Dreams | DARK | Fiend | 1300 | 1300 | 1800 | 1800 | MANUAL | defensive specialist | - | 11, 17 |
 | 1001 | 1465 | Headless Knight | EARTH | Fiend | 1450 | 1450 | 1700 | 1700 | MANUAL | defensive specialist | - | 11, 17 |
 | 1005 | 146A | Earthbound Spirit | EARTH | Fiend | 500 | 500 | 2000 | 2000 | MANUAL | defensive specialist | - | 11R, 17 |
