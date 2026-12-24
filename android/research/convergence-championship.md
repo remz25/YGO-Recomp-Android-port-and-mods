@@ -122,3 +122,31 @@ On a desktop build with the European ROM, unless noted.
 4. **Updating the app during a duel:** snapshots do not load after a patch update, so it counts as a loss.
    Finish the duel first.
 5. The list is in order of opponent number, not of the draw.
+
+## Phase 3: rounds, results, standings
+
+The Championship now opens with a page of both groups. A goes to the next opponent, B back. The
+opponent list shows only the one whose turn it is.
+
+* **Two groups of four.** You are in group A with the first three drawn. Three rounds, in order of the draw.
+* **3 points for a win, 1 for a draw.** Equal points: result between those duelists, then wins, then an
+  order drawn once with the tournament. So there is always one clear order.
+* **The other three matches of a round** are decided by chance in the moment your duel ends, and written to the save
+  together with your result. Leaving or restarting cannot change them.
+* **Strengths** of the duelists and the share of draws are in `cards/championship.toml`. They are our own
+  judgement; change them freely and run `make_patch.py`.
+* Only the 12 results are saved. The tables are worked out from them each time.
+* Save block version 2. A block of version 1 (never released) is replaced by a new draw.
+
+| Check | Result |
+|---|---|
+| All 11,664 complete tables (729 outcomes x 2 groups x 8 tie orders) against a second implementation | PASS |
+| 900 random incomplete tables | PASS |
+| 3,000 group stages: fixtures, records, nothing decided early or changed later | PASS |
+| Simulated draws: 5.7-6.6%, set to 6%; the weakest win about 27%, the strongest about 67% | PASS |
+| In the game: win-draw-win and three losses, tables on the screen | PASS |
+| Duel left: a loss in the table, only once | PASS |
+| Campaign save the same after every match; campaign win as in 0.12.0 | PASS |
+| Two logged duels against 0.12.0 | PASS, identical |
+
+Tests: `cards/tests/championship_draw.py` and `championship_league.py`.

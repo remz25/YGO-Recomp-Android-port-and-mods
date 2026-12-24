@@ -70,6 +70,8 @@ SERVANT_SYSTEM = [(0x5EEB8, bytes.fromhex("70b5051c09041348"), 0, 0x4B1D4B20),
 # The Convergence Championship, systems/championship.s, with the draw of championship.toml.
 CHAMPIONSHIP_DRAW, OPPONENTS, PLACES = struct.pack("<I", 0x4B1D4B23), 28, 7
 CHAMPIONSHIP_MODE = struct.pack("<I", 0x4B1D4B24)
+CHAMPIONSHIP_STRENGTHS = struct.pack("<I", 0x4B1D4B25)
+CHAMPIONSHIP_LAUNCH = struct.pack("<I", 0x4B1D4B26)
 CHAMPIONSHIP_SYSTEM = [(0x876C4, bytes.fromhex("5b480021fbf79ef9"), 4), (0xC501E4, bytes.fromhex("c17d0808"), 5),
                        (0x87A84, bytes.fromhex("38bc9846a146aa46"), 6), (0x8A350, bytes.fromhex("70b50004040c0849"), 7),
                        (0x88F94, bytes.fromhex("151c2435161d2b78"), 8), (0x8AB20, bytes.fromhex("c00e01381c2800d9"), 9),
@@ -219,18 +221,23 @@ def championship(rom, at):
     for name, (first, last) in bands.items():
         if not 1 <= first <= last <= OPPONENTS or last - first + 1 < PLACES:     # so the draw always ends
             sys.exit(f"championship.toml: band '{name}' must lie in 1-{OPPONENTS} and hold {PLACES} opponents or more")
+    strengths = [settings["matches"]["draws"], *settings["matches"]["strengths"]]
+    if len(strengths) != OPPONENTS + 1 or not 0 <= strengths[0] <= 100 or not all(1 <= s <= 100 for s in strengths[1:]):
+        sys.exit(f"championship.toml: `draws` must be 0-100, `strengths` {OPPONENTS} numbers from 1 to 100")
     code = (HERE / "systems/championship.bin").read_bytes()
     code += b"\0" * (-len(code) % 4)
-    assert code.count(CHAMPIONSHIP_DRAW) == 1 and at % 4 == 0
-    code = code.replace(CHAMPIONSHIP_DRAW, struct.pack("<I", ROM_BUS + at + len(code)))
-    code = code.replace(CHAMPIONSHIP_MODE, struct.pack("<I", ROM_BUS + at + 4 * 2 | 1))
+    draw = b"".join(struct.pack("BB", bands[n][0], bands[n][1] - bands[n][0] + 1) for n in places)
+    address = lambda entry: ROM_BUS + at + u32(code, 4 * entry) | 1
+    for placeholder, value in ((CHAMPIONSHIP_DRAW, ROM_BUS + at + len(code)), (CHAMPIONSHIP_STRENGTHS, ROM_BUS + at + len(code) + len(draw)),
+                               (CHAMPIONSHIP_MODE, address(2)), (CHAMPIONSHIP_LAUNCH, address(3))):
+        assert placeholder in code and at % 4 == 0
+        code = code.replace(placeholder, struct.pack("<I", value))
     records = {}
     for hook, before, entry in CHAMPIONSHIP_SYSTEM:
         if rom[hook:hook + len(before)] != before:
             sys.exit(f"Championship: the game is not as expected at {hook:#x}")
-        target = ROM_BUS + at + 4 * entry
-        records[hook] = jump(target) if len(before) == 8 else struct.pack("<I", target | 1)
-    return code + b"".join(struct.pack("BB", bands[n][0], bands[n][1] - bands[n][0] + 1) for n in places), records
+        records[hook] = jump(address(entry) & ~1) if len(before) == 8 else struct.pack("<I", address(entry))
+    return code + draw + bytes(strengths), records
 
 
 def effect_table(rom, resolves):

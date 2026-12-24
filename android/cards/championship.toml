@@ -11,3 +11,17 @@ hard = [20, 28]     # tiers 4-5: Ishizu ... Yami Yugi
 # The first three share the player's group, the other four make up the second group.
 [draw]
 places = ["easy", "medium", "hard", "easy", "medium", "medium", "hard"]
+
+# The matches between two opponents are not played but decided by chance: a duelist wins with
+# strength / (sum of both strengths). `draws` is the share of drawn group matches, in 100.
+# Strengths are our own judgement (1-100), from the tier, the deck's average ATK and what the deck does.
+[matches]
+draws = 6
+strengths = [
+    20, 22, 24, 20, 28,                 # Tea, Tristan, Bakura, Trusdale, Yugi
+    32, 32, 30, 36, 38,                 # Rex, Roba, Weevil, Bonz, Mako
+    46, 50, 48, 50,                     # Mai, Keith, Joey, Pegasus
+    52, 40, 54, 52, 50,                 # Arkana, Rare Hunter, Umbra & Lumis, Strings, Odion
+    64, 66, 76, 70,                     # Ishizu, Marik, Kaiba, Shadi
+    66, 72, 74, 82, 86,                 # Simon, Yami Bakura, Yami Marik, Duel Computer, Yami Yugi
+]
