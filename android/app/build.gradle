@@ -10,8 +10,8 @@ def recompUiRoot = pick("recompUiRoot", "RECOMP_UI_ROOT", new File(workspace, "r
 
 ext.gbaGame = [
     applicationId : "fan.ygorecomp.wct2004",
-    versionCode   : 4,
-    versionName   : "0.4.0",
+    versionCode   : 5,
+    versionName   : "0.5.0",
     title         : "WCT 2004 Recomp",
     romLabel      : "Yu-Gi-Oh! World Championship Tournament 2004 (Europe or USA) ROM",
     romSha1       : ["97a2e7cf6613538216dc807ae5ed92eaa4b9d7a8",   // Europe

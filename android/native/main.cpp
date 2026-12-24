@@ -1,3 +1,4 @@
+#include "card_art.h"
 #include "card_effects.h"
 #include "game_entry.h"
 #include "game_speed.h"
@@ -34,6 +35,7 @@ int interpret_guest_code(std::uint32_t pc, int) {
         if (!game_speed::on_frame_wait()) runtime_idle_backedge(pc);
     }
     card_effects::on_instruction(pc);
+    card_art::on_instruction(pc);
     return pc >= 0x4000u;
 }
 
@@ -67,7 +69,7 @@ int select_release(std::vector<std::string>& args, gbarecomp::RunOptions& opts, 
     if (const Release* release = find_release(rom.data(), rom.size())) {
         const auto loop = std::search(rom.begin(), rom.end(), std::begin(kFrameWaitLoop), std::end(kFrameWaitLoop));
         if (loop != rom.end()) frame_wait_pc = 0x08000000u + static_cast<std::uint32_t>(loop - rom.begin());
-        if (std::string_view(release->code) == "BYWP") card_effects::enable_for_europe();
+        if (std::string_view(release->code) == "BYWP") { card_effects::enable_for_europe(); card_art::enable_for_europe(); }
         opts.builtin_rom_sha1 = release->sha1;
         opts.launcher_region = release->region;
         args.insert(args.end(), {"--rom-sha1", release->sha1});

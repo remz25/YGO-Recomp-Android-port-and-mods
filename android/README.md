@@ -37,6 +37,13 @@ starts, and holds the duel until the animation has played: Raigeki, Dark Hole,
 Heavy Storm and Monster Reborn. The addresses are the European ROM's, so the
 USA ROM plays unanimated.
 
+## Card pictures
+
+The game draws every small card in a duel with the same dark box where its
+picture should be. The app fills that box with a small version of the card's own
+picture, made from the ROM while it runs, so new cards get theirs too
+(`native/card_art.cpp`). Face-down cards keep their backs. European ROM only.
+
 ## Game speed
 `native/game_speed.cpp` runs the game's main loop a second time in some frames.
 Music and the picture rate stay normal. Pick Original, 1.25x (the default),
