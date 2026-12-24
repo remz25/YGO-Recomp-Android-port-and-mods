@@ -35,9 +35,9 @@ _Static_assert(sizeof(Recipe) == 192, "size");
 #define LOOK_MARK 0x4B4F4F4C                                    // "LOOK"
 #define LOOK_AT(copy) (SAVE_AT + 0x2200 + 0x100 * (copy))
 
-typedef struct { u32 mark; u32 counter; u8 field, mat, champion, rest[1]; u32 spare[4]; u32 sum; } Look;
+typedef struct { u32 mark; u32 counter; u8 field, mat, champion, back; u32 spare[4]; u32 sum; } Look;
 
-enum { HUB, LIST, ACTIONS, FROM_DECK, TO_DECK, CHECK, VIEW, RENAME, DELETE, NOTE, FIELDS };
+enum { HUB, LIST, ACTIONS, FROM_DECK, TO_DECK, CHECK, VIEW, RENAME, DELETE, NOTE, FIELDS, BACKS };             // from FIELDS on: with a picture at the right
 
 typedef struct {
     Recipe recipe[RECIPES];
@@ -109,6 +109,7 @@ static void look_load(Look *l) {
     if (look_good(&other) && (!first || other.counter > l->counter)) memcpy(l, &other, sizeof other);
     else if (!first) memset(l, 0, sizeof *l);
     if (l->field > sizeof fields / sizeof *fields) l->field = 0;
+    if (l->back > sizeof backs / sizeof *backs) l->back = 0;
 }
 
 static void look_store(void) {
@@ -155,7 +156,7 @@ static void size(u32 x, u32 y, u32 style, const u16 *card, u32 count) {
     say(x, y, style, t);
 }
 
-static const char *const hub[] = { "Convergence Championship", "Deck Recipes", "Duel Field" };
+static const char *const hub[] = { "Convergence Championship", "Deck Recipes", "Duel Field", "Card Back" };
 static const char *const actions[] = { "Load into a deck", "Look at the cards", "Rename", "Save one of my decks here", "Copy", "Delete" };
 static const char *const keys[] = { "ABCDEFGHIJKLM", "NOPQRSTUVWXYZ", "abcdefghijklm", "nopqrstuvwxyz", "0123456789-&'" };
 static const char *const ideas[] = { "Dragon Deck", "Spellcasters", "Warriors", "Fiends", "Zombies", "Machines", "Ritual Deck", "Fusion Deck",
@@ -181,13 +182,16 @@ static void card_line(u32 y, u32 i, u32 missing) {
     say(32, y, bad ? RED : WHITE, card_name(room->line[i].card, SAVE[4] & 0x7F));
 }
 
-static const char *field_name(u32 f) { return f ? fields[f - 1].name : "As in the campaign"; }
+// Fields and card backs: 0 is the original look, the others open with the victories named in fields.toml.
+static const Choice *choice(u32 page, u32 n) { return page == FIELDS ? &fields[n - 1].choice : &backs[n - 1].choice; }
+static u32 choices(u32 page) { return 1 + (page == FIELDS ? COUNT(fields) : COUNT(backs)); }
+static u8 *chosen(u32 page) { return page == FIELDS ? &room->look.field : &room->look.back; }
+static const char *choice_name(u32 page, u32 n) { return n ? choice(page, n)->name : page == FIELDS ? "As in the campaign" : "Original"; }
 
-// Which victories open it: see fields.toml.
 static u32 beaten(u32 opponent) { return SAVE[0x1412 + 4 * opponent + 1]; }
-static u32 field_open(u32 f) {
-    if (!f) return 1;
-    const Field *x = &fields[f - 1];
+static u32 is_open(u32 page, u32 n) {
+    if (!n) return 1;
+    const Choice *x = choice(page, n);
     if (x->champion) return room->look.champion;
     for (u32 i = 0; i < 2; i++)
         if (x->first[i]) for (u32 o = x->first[i]; o <= x->last[i]; o++) if (!beaten(o)) return 0;
@@ -203,7 +207,8 @@ static void draw(void) {
     case HUB:
         title("Championship & Customise");
         for (u32 i = 0; i < COUNT(hub); i++) row(1 + 2 * i, c == i, hub[i]);
-        say(24, TOP + ROW * 6, WHITE, field_name(room->look.field));
+        say(24, TOP + ROW * 6, WHITE, choice_name(FIELDS, room->look.field));
+        say(24, TOP + ROW * 8, WHITE, choice_name(BACKS, room->look.back));
         help("A Choose   B Back");
         break;
     case LIST:
@@ -286,16 +291,16 @@ static void draw(void) {
         if (room->note2) say(16, 71, WHITE, room->note2);
         help("A Continue");
         break;
-    case FIELDS:
-        title("Duel Field");
-        for (u32 i = 0; i < 10 && room->top[FIELDS] + i <= COUNT(fields); i++) {
-            u32 n = room->top[FIELDS] + i, open = field_open(n);
+    case FIELDS: case BACKS:
+        title(hub[room->page == FIELDS ? 2 : 3]);
+        for (u32 i = 0; i < 10 && room->top[room->page] + i < choices(room->page); i++) {
+            u32 n = room->top[room->page] + i, open = is_open(room->page, n);
             if (n == c) say(8, TOP + ROW * i, YELLOW, ">");
-            say(16, TOP + ROW * i, n == c ? YELLOW : WHITE, open ? field_name(n) : "? ? ?");
-            if (n == room->look.field) say(118, TOP + ROW * i, YELLOW, "chosen");
+            say(16, TOP + ROW * i, n == c ? YELLOW : WHITE, open ? choice_name(room->page, n) : "? ? ?");
+            if (n == *chosen(room->page)) say(118, TOP + ROW * i, YELLOW, "chosen");
         }
-        if (field_open(c)) help("A Choose   B Back");
-        else { say(16, 133, WHITE, "To open it:"); help(fields[c - 1].how); }
+        if (is_open(room->page, c)) help("A Choose   B Back");
+        else { say(16, 133, WHITE, "To open it:"); help(choice(room->page, c)->how); }
         break;
     }
     sheet_show(0x06010800, 0);
@@ -431,11 +436,11 @@ static void keys_now(void) {
     if (!k) return;
     Recipe *r = &room->recipe[room->now];
     if (room->page == RENAME) { rename_keys(k); return; }
-    static const u8 parent[] = { [LIST] = HUB, [ACTIONS] = LIST, [FROM_DECK] = LIST, [TO_DECK] = CHECK, [CHECK] = ACTIONS, [VIEW] = ACTIONS, [DELETE] = ACTIONS, [FIELDS] = HUB };
+    static const u8 parent[] = { [LIST] = HUB, [ACTIONS] = LIST, [FROM_DECK] = LIST, [TO_DECK] = CHECK, [CHECK] = ACTIONS, [VIEW] = ACTIONS, [DELETE] = ACTIONS };
     if (k & B && room->page != NOTE) {
         sound(2);
         if (room->page == HUB) room->leave = 1;
-        else if (room->page == FIELDS) room->leave = 3;                         // the scene's own background comes back
+        else if (room->page >= FIELDS) room->next = HUB, room->leave = 3;       // the scene's own background comes back
         else go(room->page == FROM_DECK && r->cards ? ACTIONS : parent[room->page]);
         return;
     }
@@ -447,7 +452,11 @@ static void keys_now(void) {
             if (deck_bad(DECK_USED) & 0xFF) { note("Your deck is not ready:", "40 to 60 cards, 20 in the Fusion Deck.", HUB); sound(3); return; }
             room->leave = 2;
         } else if (c == 1) go(LIST);
-        else room->cursor[FIELDS] = room->look.field, room->top[FIELDS] = room->look.field > 9 ? room->look.field - 9 : 0, room->leave = 4;
+        else {
+            u32 page = c == 2 ? FIELDS : BACKS, now = *chosen(page);
+            room->cursor[page] = now; room->top[page] = now > 9 ? now - 9 : 0;
+            room->next = page; room->leave = 3;
+        }
         sound(1);
         return;
     case LIST:
@@ -491,48 +500,106 @@ static void keys_now(void) {
     case NOTE:
         if (k & (A | B)) sound(1), go(room->back);
         return;
-    case FIELDS:
-        move(k, COUNT(fields) + 1, 10); c = room->cursor[FIELDS];
+    case FIELDS: case BACKS:
+        move(k, choices(room->page), 10); c = room->cursor[room->page];
         if (!(k & A)) return;
-        if (!field_open(c)) { sound(3); return; }
-        room->look.field = c; look_store(); sound(1); room->dirty = 1;
+        if (!is_open(room->page, c)) { sound(3); return; }
+        *chosen(room->page) = c; look_store(); sound(1); room->dirty = 1;
         return;
     }
 }
 
-// ---- the fields ----
+// ---- fields and card backs ----
 
 #define PALETTE ((volatile u16 *)0x05000000)
 
-// The chosen field fills the background of its page, in the place of the scene's own layers. Darker behind the names.
-static void preview(u32 f) {
-    volatile u16 *tiles = (volatile u16 *)0x06008000, *map = (volatile u16 *)0x06001800;
-    const u16 *p = f ? fields[f - 1].picture : ((const void *const *)0x08C4EA4C)[0];
-    const u16 *tile = p + 4 + p[0] + 4;                         // 4 words of size, colours, 4 of size, tiles, 4 of size, places
-    u32 count = tile[-4];
-    const u16 *place = tile + 16 * count + 4;
+// The page's picture takes the background, in the place of the scene's own layers. Darker behind the names.
+static void picture_show(const u16 *colour, u32 colours, u32 dark) {
     for (u32 i = 0; i < 16; i++) {
-        u32 c = field_open(f) && i < p[0] ? p[4 + i] : 0;
+        u32 c = i < colours ? colour[i] : 0;
         PALETTE[240 + i] = c;
-        PALETTE[224 + i] = c >> 1 & 0x3DEF;
+        PALETTE[224 + i] = c >> dark & (dark ? 0x3DEF : 0x7FFF);
     }
-    for (u32 i = 0; i < 16 * count; i++) tiles[i] = tile[i];
-    for (u32 i = place[-4]; i; i--, place += 2)
-        for (u32 y = place[0] >> 8; y < 32; y += 4)
-            for (u32 x = place[0] & 255; x < 32; x += 4) map[32 * y + x] = (x < 20 ? 0xE000 : 0xF000) | (place[1] & 0xFFF);
     *(volatile u16 *)0x0400000E = 0x030B;                       // tiles at 0x8000, map at 0x1800
     *(volatile u32 *)0x0400001C = 0;
     *(volatile u16 *)0x04000000 = (*(volatile u16 *)0x04000000 & 0xF0FF) | 0x0800;
 }
 
-// 0x0807A254: which picture lies behind the mat. `number`: what the game wants (by campaign Level).
+static void field_show(u32 f) {
+    volatile u16 *tiles = (volatile u16 *)0x06008000, *map = (volatile u16 *)0x06001800;
+    const u16 *p = f ? fields[f - 1].picture : ((const void *const *)0x08C4EA4C)[0];
+    const u16 *tile = p + 4 + p[0] + 4;                         // 4 words of size, colours, 4 of size, tiles, 4 of size, places
+    u32 count = tile[-4];
+    const u16 *place = tile + 16 * count + 4;
+    for (u32 i = 0; i < 16 * count; i++) tiles[i] = tile[i];
+    for (u32 i = place[-4]; i; i--, place += 2)
+        for (u32 y = place[0] >> 8; y < 32; y += 4)
+            for (u32 x = place[0] & 255; x < 32; x += 4) map[32 * y + x] = (x < 20 ? 0xE000 : 0xF000) | (place[1] & 0xFFF);
+    picture_show(p + 4, is_open(FIELDS, f) ? p[0] : 0, 1);
+}
+
+// Some cards face down: the game's own picture of 32x32 pixels, in the colours of the back.
+#define BACK_TILES ((const u16 *)0x086783CC)
+#define BACK_COLOURS ((const u16 *)0x0867838C)
+#define BACK_FIRST 5                                            // colours 5 to 11 are the pattern's alone; card frames use the others
+static void back_show(u32 b) {
+    volatile u16 *tiles = (volatile u16 *)0x06008000, *map = (volatile u16 *)0x06001800;
+    u16 colour[16];
+    for (u32 i = 0; i < 16; i++) colour[i] = BACK_COLOURS[i];
+    if (b) for (u32 i = 0; i < 7; i++) colour[BACK_FIRST + i] = backs[b - 1].colour[i];
+    colour[12] = 0x2442;
+    for (u32 i = 0; i < 16 * 16; i++) {                         // around the card, 0 lets the backdrop through: 12 instead
+        u32 t = BACK_TILES[i];
+        for (u32 k = 0; k < 16; k += 4) if (!(t >> k & 15)) t |= 12 << k;
+        tiles[i] = t;
+    }
+    for (u32 i = 0; i < 16; i++) tiles[256 + i] = 0xCCCC;
+    for (u32 y = 0; y < 32; y++)
+        for (u32 x = 0; x < 32; x++)
+            map[32 * y + x] = 0xF000 | (x >= 21 && x < 29 && y >= 2 && y < 18 && is_open(BACKS, b) ? (y - 2) % 4 * 4 + (x - 21) % 4 : 16);
+    picture_show(colour, 16, 0);
+}
+
+static void preview(void) {
+    if (room->page == FIELDS) field_show(room->cursor[FIELDS]);
+    if (room->page == BACKS) back_show(room->cursor[BACKS]);
+}
+
+// 0x0807A254, whenever the duel's screen is set up: colours the card backs, and says which picture lies behind the mat.
+// `number`: what the game wants (by campaign Level).
 const void *field_picture(u32 number) {
     Look look; look_load(&look);
+    if (look.back) for (u32 i = 0; i < 7; i++)                 // on the field, and in the hands
+        PALETTE[16 + BACK_FIRST + i] = PALETTE[256 + BACK_FIRST + i] = backs[look.back - 1].colour[i];
     u32 f = look.field;
     if (!f) return ((const void *const *)0x08C4EA4C)[number];
     const u16 *mat = fields[f - 1].mat;
     if (mat) for (u32 i = 0; i < 16; i++) PALETTE[80 + i] = mat[i];
     return fields[f - 1].picture;
+}
+
+// The sprites' colours, 16 = full brightness. 0x0802743C: the opponent's hand comes out of the dark;
+// 0x0807A3DC: back from a card's own page.
+void back_fade(const u16 *from, u32 bright) {
+    Look look; look_load(&look);
+    u16 colour[16];
+    for (u32 i = 0; i < 16; i++) colour[i] = look.back && i >= BACK_FIRST && i < BACK_FIRST + 7 ? backs[look.back - 1].colour[i - BACK_FIRST] : from[i];
+    dimmed(colour, 0, bright);
+}
+
+// ---- the first deck of a new campaign ----
+
+static const struct { u32 mark; u16 card[RECIPE_CARDS]; } starter = { 0x4B1D4B29, { 0 } };      // make_patch.py: starter_deck.toml
+
+// Instead of the first deck that the game has just drawn: its cards leave the trunk again, these come.
+void starter_deck(void) {
+    const volatile u16 *card = starter.card;                    // filled in after compiling
+    u16 *deck = DECK(0);
+    if (!card[0]) return;
+    for (u32 i = 0; i < DECK_SIZE(0); i++) { OWNED[deck[i]]--; deck[i] = 0; }
+    u32 n = 0;
+    for (; n < RECIPE_CARDS && card[n]; n++) { deck[n] = card[n]; OWNED[card[n]]++; }
+    DECK_SIZE(0) = n;
 }
 
 // ---- the mode ----
@@ -557,20 +624,20 @@ u32 mode(void) {
         break;
     case 1:                                                     // the picture is dark
         scene();
-        if (room->page == FIELDS) preview(room->cursor[FIELDS]);
+        preview();
         draw(); room->dirty = 0; room->leave = 0;
         MODE_STEP = 2;
         break;
     case 2:
-        if (room->page != FIELDS) scene_back();
+        if (room->page < FIELDS) scene_back();
         scene_text();
         if (fade_in(4) & 0xFFFF) MODE_STEP = 3;
         break;
     case 3:
-        if (room->page != FIELDS) scene_back();
+        if (room->page < FIELDS) scene_back();
         scene_text();
         keys_now();
-        if (room->dirty) { if (room->page == FIELDS) preview(room->cursor[FIELDS]); draw(); room->dirty = 0; }
+        if (room->dirty) { preview(); draw(); room->dirty = 0; }
         if (room->leave) MODE_STEP = 4;
         break;
     case 4:
@@ -578,7 +645,7 @@ u32 mode(void) {
         scene_end();
         if (room->leave == 1) to_options();
         else if (room->leave == 2) switch_mode(champion_mode);
-        else { room->page = room->leave == 3 ? HUB : FIELDS; MODE_STEP = 1; }
+        else { room->page = room->next; MODE_STEP = 1; }
         break;
     }
     return 0;

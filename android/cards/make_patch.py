@@ -84,7 +84,10 @@ CHAMPIONSHIP_STRENGTHS = struct.pack("<I", 0x4B1D4B25)
 CHAMPIONSHIP_LAUNCH = struct.pack("<I", 0x4B1D4B26)
 # custom/custom.bin: the menu behind the options' last row, deck recipes and duel fields. Linked for this place (custom.ld).
 CUSTOM_AT, CUSTOM_MODE = 0xD00000, struct.pack("<I", 0x4B1D4B28)
-CUSTOM_SYSTEM = [(0x7A254, bytes.fromhex("5849a00040180368"), 2)]                     # (routine, its bytes, entry)
+CUSTOM_SYSTEM = [(0x7A254, bytes.fromhex("5849a00040180368"), 2), (0x2743C, bytes.fromhex("0021221c69f068f9"), 4),
+                 (0x7A3DC, bytes.fromhex("3249202208f0f2ff"), 5),
+                 (0x8074C, bytes.fromhex("38bc9846a146aa46"), 6)]
+STARTER_DECK = struct.pack("<I", 0x4B1D4B29)       # followed by 80 card numbers in custom.bin      # (routine, its bytes, entry)
 CHAMPIONSHIP_DECKS = struct.pack("<I", 0x4B1D4B27)
 DECK_TABLE = 0xC483EC                           # by opponent: u32 address of the Konami IDs, u16 count, u32 notes
 CHAMPIONSHIP_SYSTEM = [(0x74798, bytes.fromhex("f0b54f464646c0b4"), 16), (0x7CFF4, bytes.fromhex("0a480b4c0b494318"), 15), (0x876C4, bytes.fromhex("5b480021fbf79ef9"), 4), (0xC501E4, bytes.fromhex("c17d0808"), 5),
@@ -293,24 +296,37 @@ def campaign_decks(rom, at, konami_ids):
         entry = DECK_TABLE + 12 * number
         if not 1 <= number <= OPPONENTS or entry in records:
             sys.exit(f"{name}: no such opponent, or listed twice")
-        cards = []
-        for group in ("monsters", "spells", "traps", "fusion"):
-            for card, count in deck.get(group, {}).items():
-                if card not in konami_ids or not 1 <= count <= 3:
-                    sys.exit(f"{name}: {count} x '{card}': no such card, or not 1 to 3 of it")
-                cards += [konami_ids[card]] * count
-        main = len(cards) - sum(deck.get("fusion", {}).values())
-        if not 40 <= main <= 60:
-            sys.exit(f"{name}: {main} cards, allowed are 40 to 60")
+        cards = deck_list(name, deck, konami_ids)
         records[entry] = struct.pack("<IH", ROM_BUS + at + len(lists), len(cards))      # the notes behind it stay
         lists += struct.pack(f"<{len(cards)}H", *cards)
     return bytes(lists), records
 
 
-def custom(rom, championship_mode):
+def deck_list(name, deck, konami_ids):
+    """The Konami IDs of a deck, all named cards and nothing else."""
+    cards = []
+    for group in ("monsters", "spells", "traps", "fusion"):
+        for card, count in deck.get(group, {}).items():
+            if card not in konami_ids or not 1 <= count <= 3:
+                sys.exit(f"{name}: {count} x '{card}': no such card, or not 1 to 3 of it")
+            cards += [konami_ids[card]] * count
+    main = len(cards) - sum(deck.get("fusion", {}).values())
+    if not 40 <= main <= 60:
+        sys.exit(f"{name}: {main} cards, allowed are 40 to 60")
+    return cards
+
+
+def custom(rom, championship_mode, konami_ids):
     code, hooks = (HERE / "custom/custom.bin").read_bytes(), {}
-    assert code.count(CUSTOM_MODE) == 1
+    assert code.count(CUSTOM_MODE) == 1 and code.count(STARTER_DECK) == 1
     code = code.replace(CUSTOM_MODE, struct.pack("<I", championship_mode))
+    if (HERE / "starter_deck.toml").exists():
+        ids = deck_list("starter_deck.toml", tomllib.loads((HERE / "starter_deck.toml").read_text("utf-8")), konami_ids)
+        numbers = {struct.unpack_from("<H", rom, 0x99A64 + 2 * n)[0]: n for n in range(1, 1139)}
+        cards = [numbers[i] for i in ids]
+        at = code.index(STARTER_DECK) + 4
+        assert len(cards) <= 80 and not any(code[at:at + 160])
+        code = code[:at] + struct.pack(f"<{len(cards)}H", *cards) + code[at + 2 * len(cards):]
     for hook, before, entry in CUSTOM_SYSTEM:
         if rom[hook:hook + len(before)] != before:
             sys.exit(f"Customisation: the game's code is not as expected at {hook:#x}")
@@ -534,7 +550,7 @@ def main():
     lists, more = campaign_decks(rom, FREE + len(free), ids | second)
     free += lists
     hooks |= more
-    look, more = custom(rom, mode)
+    look, more = custom(rom, mode, ids)
     hooks |= more
     assert not hooks.keys() & {at for at, _ in records}
     records += list(hooks.items())

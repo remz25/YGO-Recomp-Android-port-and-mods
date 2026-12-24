@@ -15,6 +15,7 @@ void save_game(void);
 u32 deck_bad(u32 deck);                                         // 8 bits, not 0 = not allowed
 u32 same_card(u32 card);                                        // 16 bits: another picture of the card, or 0
 u32 unpack(u32 map, u32 palette, u32 tile, const void *picture);
+void dimmed(const u16 *colours, u32 palette, u32 bright);      // to a palette of the sprites; 16 = as they are
 extern const u32 champion_mode;
 
 #define CARDS 1138

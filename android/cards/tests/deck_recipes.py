@@ -1,4 +1,4 @@
-"""Test of the deck recipes and duel fields (custom/custom.c): its menu is used with keys, its texts are read.
+"""Test of the deck recipes, duel fields, card backs and the starter deck (custom/custom.c): its menu is used with keys, its texts are read.
 
     pip install unicorn
     python3 cards/tests/deck_recipes.py path/to/your_rom.gba
@@ -221,6 +221,70 @@ def test_fields():
         for a, b in f.get("after", [])[:1]:
             g.w(SAVE + 0x1412 + 4 * a + 1, [0])
             g.open().keys("DOWN DOWN A").sees("To open it:")
+
+
+def test_backs():
+    backs = tomllib.loads((HERE / "custom/fields.toml").read_text("utf-8"))["back"]
+    from_rom, seen = struct.unpack_from("<16H", ROM, 0x67838C), set()
+
+    def shown(g):
+        """The two palettes of cards face down once the duel's screen is set up."""
+        g.w(0x5000020, struct.pack("<16H", *from_rom)), g.w(0x5000200, struct.pack("<16H", *from_rom))
+        g.u.reg_write(UC_ARM_REG_R4, 2), g.u.reg_write(UC_ARM_REG_SP, 0x3007E00)
+        h = g.u.hook_add(UC_HOOK_CODE, lambda u, *_: u.emu_stop(), None, 0x807A25C, 0x807A25C)
+        g.u.emu_start(FIELD, 0, count=200000), g.u.hook_del(h)
+        a, b = (struct.unpack("<16H", g.r(at, 32)) for at in (0x5000020, 0x5000200))
+        assert a == b
+        return a
+
+    assert shown(Game()) == from_rom
+    for i, b in enumerate(backs):
+        g = Game().open().keys("DOWN DOWN DOWN A", *["DOWN"] * (i + 1)).sees(b["how"]).keys("A")
+        assert shown(g) == from_rom
+        g = Game()
+        for first, last in b.get("after", []):
+            for o in range(first, last + 1): g.w(SAVE + 0x1412 + 4 * o + 1, [1])
+        if b.get("champion"):
+            x = bytearray(b"CVCH") + bytes(60); x[58] = 1; h = 0x1505
+            for c in x[:60]: h = (h * 33 + c) & 0xFFFFFFFF
+            x[60:] = struct.pack("<I", h); g.w(SRAM + 0x2100, x)
+        g.open().keys("DOWN DOWN DOWN A", *["DOWN"] * (i + 1), "A").sees(b["name"], "chosen").keys("B").sees(b["name"], "Card Back")
+        p = shown(g)
+        assert p[:5] == from_rom[:5] and p[12:] == from_rom[12:] and p[5:12] != from_rom[5:12]      # frames of cards use the others
+        seen.add(p[5:12])
+    assert len(seen) == len(backs)
+
+
+def test_starter_deck():
+    """The end of the game's routine that draws the decks of a new campaign: only the first is another one."""
+    want = tomllib.loads((HERE / "starter_deck.toml").read_text("utf-8"))
+    name = lambda c: (at := 0x56E00C + struct.unpack_from("<I", ROM, 0x58ACF4 + 24 * (c - 1) + 4)[0], ROM[at:ROM.index(0, at)].decode("latin1"))[1]
+    for size in (40, 45):
+        drawn = [MAIN[7 * i % 60 + 100 * d] for d in range(3) for i in range(size)]
+        save = bytearray(0x14B0); save[4] = 1
+        for i, c in enumerate(drawn):
+            save[6 + c] += 1
+            struct.pack_into("<H", save, 0x100A + 256 * (i // size) + 2 * (i % size), c)
+        struct.pack_into("<3H", save, 0x140A, size, size, size)
+        g = Game(save=save)
+        stack = 0x3007D00; g.w(stack, struct.pack("<8I", *range(8, 16)))
+        g.u.reg_write(UC_ARM_REG_SP, stack)
+        stop = g.u.hook_add(UC_HOOK_CODE, lambda u, *_: u.emu_stop(), None, 0x8080754, 0x8080754)
+        g.u.emu_start(0x808074C | 1, 0, count=200000), g.u.hook_del(stop)
+        assert g.u.reg_read(UC_ARM_REG_PC) & ~1 == 0x8080754 and g.u.reg_read(UC_ARM_REG_SP) == stack + 12
+        assert [g.u.reg_read(r) for r in (UC_ARM_REG_R8, UC_ARM_REG_R9, UC_ARM_REG_R10)] == [8, 9, 10]
+        now = g.r(SAVE, 0x14B0)
+        n = struct.unpack_from("<H", now, 0x140A)[0]
+        cards = struct.unpack_from("<128H", now, 0x100A)
+        assert not any(cards[n:]) and now[0x110A:0x130A] == bytes(save[0x110A:0x130A]) and now[0x140C:] == bytes(save[0x140C:])
+        found = {}
+        for c in cards[:n]: found[name(c)] = found.get(name(c), 0) + 1
+        assert found == {k: v for group in ("monsters", "spells", "traps", "fusion") for k, v in want[group].items()}
+        own = [0] * 0x800
+        for c in list(cards[:n]) + drawn[size:]: own[c] += 1
+        assert list(now[6:0x806]) == own
+        g.w(SAVE + 0x806, b"\x03" * 0x800)
+        assert g.call(0x8085758, 0) & 0xFF == 0                       # the game itself accepts the deck
 
 
 def test_view():

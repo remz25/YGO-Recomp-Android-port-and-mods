@@ -1,4 +1,4 @@
-# The fields behind the duel mat, in the order of the menu (Options > Championship & Customise > Duel Field).
+# Duel fields and card backs. First the fields behind the duel mat, in the order of the menu (Options > Championship & Customise > Duel Field).
 # picture: a number = one of the game's own seven, else a 32x32 PNG in fields/ (up to 15 colours).
 # mat: colour the grey parts of the mat take; without it they stay grey.
 # after: opponents that must have been beaten once, as [first, last]; champion: a won Convergence Championship.
@@ -97,5 +97,57 @@ how = "Win the Convergence Championship"
 name = "Convergence Arena"
 picture = "convergence"
 mat = "c83c50"
+champion = true
+how = "Win the Convergence Championship"
+
+# Card backs (Options > Championship & Customise > Card Back): the pattern's colours from its darkest to its lightest.
+# The golden edge stays, because the frames of the cards use the same colours.
+
+[[back]]
+name = "Sapphire"
+light = "5a9cf6"
+dark = "00001c"
+after = [[1, 5]]
+how = "Beat all Level 1 duelists"
+
+[[back]]
+name = "Emerald"
+light = "3cc45a"
+dark = "001408"
+after = [[6, 10]]
+how = "Beat all Level 2 duelists"
+
+[[back]]
+name = "Amethyst"
+light = "b464f0"
+dark = "120020"
+after = [[11, 14]]
+how = "Beat all Level 3 duelists"
+
+[[back]]
+name = "Silver"
+light = "c8ccd8"
+dark = "0c0c14"
+after = [[15, 19]]
+how = "Beat all Level 4 duelists"
+
+[[back]]
+name = "Turquoise"
+light = "3cc8c8"
+dark = "001418"
+after = [[20, 23]]
+how = "Beat all Level 5 duelists"
+
+[[back]]
+name = "Rose"
+light = "f078a8"
+dark = "20000e"
+after = [[24, 28]]
+how = "Beat all Level 6 duelists"
+
+[[back]]
+name = "Convergence"
+light = "e0203c"
+dark = "000000"
 champion = true
 how = "Win the Convergence Championship"

@@ -1,4 +1,4 @@
-"""Turns fields.toml and fields/*.png into fields.h for custom.c. Called by build.sh."""
+"""Turns fields.toml (duel fields and card backs) and fields/*.png into fields.h for custom.c. Called by build.sh."""
 import struct
 import tomllib
 from pathlib import Path
@@ -21,6 +21,24 @@ def tinted(colour):
     return out
 
 
+# The seven colours of the card back's pattern (0x08678396), in the order of the palette.
+BACK = ((74, 49, 0), (189, 98, 0), (148, 74, 0), (131, 41, 0), (90, 16, 0), (49, 0, 0), (16, 0, 0))
+
+
+def back(light, dark):
+    """The pattern in other colours, from `dark` to `light`."""
+    light, dark = bytes.fromhex(light), bytes.fromhex(dark)
+    return [bgr([round(d + (l - d) * min(1, max(c) / 189)) for l, d in zip(light, dark)]) for c in BACK]
+
+
+def choice(c):
+    if len(c["name"]) > 24 or len(c.get("how", "")) > 38:
+        raise SystemExit(f"fields.toml: {c['name']}: too long")
+    after = (c.get("after", []) + [[0, 0], [0, 0]])[:2]
+    return (f'{{ "{c["name"]}", "{c.get("how", "")}", {int(c.get("champion", False))}, '
+            f'{{{after[0][0]},{after[1][0]}}}, {{{after[0][1]},{after[1][1]}}} }}')
+
+
 def picture(path):
     """As the game keeps them: size, palette, size, 16 tiles, 16 places."""
     image = Image.open(path).convert("RGB")
@@ -41,14 +59,15 @@ def picture(path):
 
 
 def main():
-    fields = tomllib.loads((HERE / "fields.toml").read_text("utf-8"))["field"]
+    data = tomllib.loads((HERE / "fields.toml").read_text("utf-8"))
+    fields = data["field"]
     out = ["// Made by fields.py from fields.toml.",
-           "typedef struct { const char *name, *how; const void *picture; const u16 *mat; u8 champion, first[2], last[2]; } Field;"]
+           "typedef struct { const char *name, *how; u8 champion, first[2], last[2]; } Choice;",
+           "typedef struct { Choice choice; const void *picture; const u16 *mat; } Field;",
+           "typedef struct { Choice choice; u16 colour[7]; } Back;"]
     array = lambda name, data: out.append(f"static const u16 {name}[] = {{{','.join(map(hex, data))}}};")
     rows = []
     for i, f in enumerate(fields):
-        if len(f["name"]) > 24 or len(f.get("how", "")) > 38:
-            raise SystemExit(f"fields.toml: {f['name']}: too long")
         if isinstance(f["picture"], str):
             array(f"picture_{i}", picture(HERE / "fields" / (f["picture"] + ".png")))
             shown = f"picture_{i}"
@@ -56,10 +75,10 @@ def main():
             shown = f"(const void *){ORIGINAL[f['picture']]:#x}"
         if "mat" in f:
             array(f"mat_{i}", tinted(f["mat"]))
-        after = (f.get("after", []) + [[0, 0], [0, 0]])[:2]
-        rows.append(f'{{ "{f["name"]}", "{f.get("how", "")}", {shown}, {f"mat_{i}" if "mat" in f else 0}, {int(f.get("champion", False))}, '
-                    f'{{{after[0][0]},{after[1][0]}}}, {{{after[0][1]},{after[1][1]}}} }}')
+        rows.append(f'{{ {choice(f)}, {shown}, {f"mat_{i}" if "mat" in f else 0} }}')
     out.append("static const Field fields[] = {\n    " + ",\n    ".join(rows) + "\n};")
+    rows = [f"{{ {choice(b)}, {{{','.join(map(hex, back(b['light'], b['dark'])))}}} }}" for b in data["back"]]
+    out.append("static const Back backs[] = {\n    " + ",\n    ".join(rows) + "\n};")
     (HERE / "fields.h").write_text("\n".join(out) + "\n")
 
 

@@ -3,7 +3,7 @@
         .cpu arm7tdmi
         .thumb
         .section .start, "ax"
-        .word   mode, launch, field_hook, champion_mode
+        .word   mode, launch, field_hook, champion_mode, fade_hook, back_hook, starter_hook
 
 @ 0x0807A254, r4 = number of the field: r3 = its picture
         .thumb_func
@@ -12,6 +12,32 @@ field_hook:
         bl      field_picture
         movs    r3, r0
         ldr     r0, =0x0807A25C | 1
+        bx      r0
+
+@ 0x0802743C, r0 = the colours of the cards face down, r4 = how bright: they appear in the opponent's hand
+        .thumb_func
+fade_hook:
+        movs    r1, r4
+        bl      back_fade
+        ldr     r0, =0x08027444 | 1
+        bx      r0
+@ 0x0807A3DC: after a card's own page the sprites get their colours again
+        .thumb_func
+back_hook:
+        ldr     r0, =0x086B0714
+        movs    r1, #16
+        bl      back_fade
+        ldr     r0, =0x0807A3E4 | 1
+        bx      r0
+@ 0x0808074C, the end of the routine that draws the three decks of a new campaign
+        .thumb_func
+starter_hook:
+        bl      starter_deck
+        pop     {r3, r4, r5}
+        mov     r8, r3
+        mov     r9, r4
+        mov     r10, r5
+        ldr     r0, =0x08080754 | 1
         bx      r0
         .balign 4
         .global champion_mode
@@ -50,3 +76,4 @@ champion_mode:                          @ filled in by make_patch.py: address of
         game    deck_bad,    0x08085758
         game    same_card,   0x08016FE0
         game    unpack,      0x0807FC00
+        game    dimmed,      0x08090714
