@@ -74,6 +74,8 @@ def mirror(points, cx=36):
 
 
 def save(im, name):
+    if (OUT / name).exists():       # the Sovereigns have newer, generated art; delete a file to have it drawn again
+        return print("kept", name)
     im = im.resize((72, 80), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1, 70, 0))
     im.save(OUT / name)
 

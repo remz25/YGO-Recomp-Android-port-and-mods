@@ -23,7 +23,8 @@ from a card's own page (`0x0807A3DC`, from the copy at `0x086B0714`).
 the same way (8000 to 1000 Life Points, turn 7), so the effects do not touch the duel.
 
 Also PASS: five monsters destroyed one after another, a question about a chain in between, Short, and a state saved in the
-middle of an animation, loaded during it and long after.
+middle of an animation, loaded during it and long after. Random keys for 63,000 frames in three duels, one with
+each setting: 7 to 11 turns, no standstill.
 
 ## Plan, as it was before the work
 
