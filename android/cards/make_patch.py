@@ -82,6 +82,9 @@ CHAMPIONSHIP_DRAW, OPPONENTS, PLACES = struct.pack("<I", 0x4B1D4B23), 28, 7
 CHAMPIONSHIP_MODE = struct.pack("<I", 0x4B1D4B24)
 CHAMPIONSHIP_STRENGTHS = struct.pack("<I", 0x4B1D4B25)
 CHAMPIONSHIP_LAUNCH = struct.pack("<I", 0x4B1D4B26)
+# custom/custom.bin: the menu behind the options' last row, deck recipes and duel fields. Linked for this place (custom.ld).
+CUSTOM_AT, CUSTOM_MODE = 0xD00000, struct.pack("<I", 0x4B1D4B28)
+CUSTOM_SYSTEM = [(0x7A254, bytes.fromhex("5849a00040180368"), 2)]                     # (routine, its bytes, entry)
 CHAMPIONSHIP_DECKS = struct.pack("<I", 0x4B1D4B27)
 DECK_TABLE = 0xC483EC                           # by opponent: u32 address of the Konami IDs, u16 count, u32 notes
 CHAMPIONSHIP_SYSTEM = [(0x74798, bytes.fromhex("f0b54f464646c0b4"), 16), (0x7CFF4, bytes.fromhex("0a480b4c0b494318"), 15), (0x876C4, bytes.fromhex("5b480021fbf79ef9"), 4), (0xC501E4, bytes.fromhex("c17d0808"), 5),
@@ -304,6 +307,17 @@ def campaign_decks(rom, at, konami_ids):
     return bytes(lists), records
 
 
+def custom(rom, championship_mode):
+    code, hooks = (HERE / "custom/custom.bin").read_bytes(), {}
+    assert code.count(CUSTOM_MODE) == 1
+    code = code.replace(CUSTOM_MODE, struct.pack("<I", championship_mode))
+    for hook, before, entry in CUSTOM_SYSTEM:
+        if rom[hook:hook + len(before)] != before:
+            sys.exit(f"Customisation: the game's code is not as expected at {hook:#x}")
+        hooks[hook] = jump(u32(code, 4 * entry))
+    return code, hooks
+
+
 def championship(rom, at, konami_ids):
     """The code for ROM offset `at` with its tables, and its hooks."""
     settings = tomllib.loads((HERE / "championship.toml").read_text("utf-8"))
@@ -324,7 +338,7 @@ def championship(rom, at, konami_ids):
     decks = at + len(code) + len(tables)
     address = lambda entry: ROM_BUS + at + u32(code, 4 * entry) | 1
     for placeholder, value in ((CHAMPIONSHIP_DRAW, ROM_BUS + at + len(code)), (CHAMPIONSHIP_STRENGTHS, ROM_BUS + at + len(code) + len(draw)),
-                               (CHAMPIONSHIP_MODE, address(2)), (CHAMPIONSHIP_LAUNCH, address(3)), (CHAMPIONSHIP_DECKS, ROM_BUS + decks)):
+                               (CHAMPIONSHIP_MODE, address(2)), (CHAMPIONSHIP_LAUNCH, u32((HERE / "custom/custom.bin").read_bytes(), 4) | 1), (CHAMPIONSHIP_DECKS, ROM_BUS + decks)):
         assert placeholder in code and at % 4 == 0
         code = code.replace(placeholder, struct.pack("<I", value))
     records = {}
@@ -374,7 +388,7 @@ def balance(rom, index, written, free):
     """The records for balance.toml; adds texts to `free`. `written`: stats of our own cards by index."""
     settings = tomllib.loads((HERE / "balance.toml").read_text("utf-8"))
     words, records = dict(written), []
-    for level in range(3, 8):
+    for level in range(1, 8):
         for name, (atk, defence) in settings[f"level{level}"].items():
             i = index[name]
             old = u32(rom, STATS + 4 * i)
@@ -520,10 +534,13 @@ def main():
     lists, more = campaign_decks(rom, FREE + len(free), ids | second)
     free += lists
     hooks |= more
+    look, more = custom(rom, mode)
+    hooks |= more
     assert not hooks.keys() & {at for at, _ in records}
     records += list(hooks.items())
     assert FREE + len(free) <= FREE_END and not any(rom[FREE:FREE + len(free)])
-    records.append((FREE, bytes(free)))
+    assert FREE + len(free) <= CUSTOM_AT and CUSTOM_AT + len(look) <= FREE_END and not any(rom[CUSTOM_AT:CUSTOM_AT + len(look)])
+    records += [(FREE, bytes(free)), (CUSTOM_AT, look)]
     if resolves:
         new = effect_table(rom, resolves)
         for i in range(0, len(new), RECORD):                  # only the entries that change

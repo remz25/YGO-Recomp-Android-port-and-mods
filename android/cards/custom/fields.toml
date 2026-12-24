@@ -1,0 +1,101 @@
+# The fields behind the duel mat, in the order of the menu (Options > Championship & Customise > Duel Field).
+# picture: a number = one of the game's own seven, else a 32x32 PNG in fields/ (up to 15 colours).
+# mat: colour the grey parts of the mat take; without it they stay grey.
+# after: opponents that must have been beaten once, as [first, last]; champion: a won Convergence Championship.
+# how: what the menu says while it is closed, up to 36 letters.
+
+[[field]]
+name = "Hexagon Energy"
+picture = 6
+
+[[field]]
+name = "Blue Stone"
+picture = 0
+after = [[1, 5]]
+how = "Beat all Level 1 duelists"
+
+[[field]]
+name = "Barbed Wire"
+picture = 1
+after = [[6, 10]]
+how = "Beat all Level 2 duelists"
+
+[[field]]
+name = "Steel Mesh"
+picture = 2
+after = [[11, 14]]
+how = "Beat all Level 3 duelists"
+
+[[field]]
+name = "Green Eyes"
+picture = 3
+after = [[15, 19]]
+how = "Beat all Level 4 duelists"
+
+[[field]]
+name = "Hieroglyphs"
+picture = 4
+after = [[20, 23]]
+how = "Beat all Level 5 duelists"
+
+[[field]]
+name = "Golden Lights"
+picture = 5
+after = [[24, 28]]
+how = "Beat all Level 6 duelists"
+
+[[field]]
+name = "KaibaCorp Arena"
+picture = "kaibacorp"
+mat = "b4d2ff"
+after = [[22, 22]]
+how = "Beat Seto Kaiba"
+
+[[field]]
+name = "Egyptian Temple"
+picture = "egypt"
+mat = "f0d296"
+after = [[20, 20], [23, 23]]
+how = "Beat Ishizu Ishtar and Shadi"
+
+[[field]]
+name = "Dark Magical Arena"
+picture = "dark_magic"
+mat = "be9be6"
+after = [[28, 28]]
+how = "Beat Yami Yugi"
+
+[[field]]
+name = "Forest"
+picture = "forest"
+mat = "d6be8c"
+after = [[8, 8]]
+how = "Beat Weevil Underwood"
+
+[[field]]
+name = "Ocean"
+picture = "ocean"
+mat = "bee6ff"
+after = [[10, 10]]
+how = "Beat Mako Tsunami"
+
+[[field]]
+name = "Volcano"
+picture = "volcano"
+mat = "ffbe96"
+after = [[13, 13]]
+how = "Beat Joey Wheeler"
+
+[[field]]
+name = "Tournament Stadium"
+picture = "stadium"
+mat = "ffdc82"
+champion = true
+how = "Win the Convergence Championship"
+
+[[field]]
+name = "Convergence Arena"
+picture = "convergence"
+mat = "c83c50"
+champion = true
+how = "Win the Convergence Championship"

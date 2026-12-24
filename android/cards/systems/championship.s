@@ -37,13 +37,14 @@
         .set B_RECORDS,  24             @ 7 x {total, wins, losses, draws}, as the game keeps them
         .set B_GROUP,    52             @ u32, results of the 12 group matches, 2 bits each
         .set B_REWARD_SUM, 56           @ u16, checksum the campaign's save has once the cards are in it
+        .set B_WON,      58             @ u8, championships won so far; kept with each new draw, read by custom/custom.c
         .set B_SUM,      60             @ u32, checksum of all before
         .set PLACES,     7
 
         .set DRAW,       0x4B1D4B23     @ placeholder: PLACES x {first opponent, how many}
 
         .set MODE,       0x4B1D4B24     @ placeholder: address of mode, | 1
-        .set LAUNCH,     0x4B1D4B26     @ placeholder: address of launch, | 1
+        .set LAUNCH,     0x4B1D4B26     @ placeholder: address of launch in custom/custom.c, | 1
 
         .set STRENGTHS,  0x4B1D4B25     @ placeholder: draws in 100, then the strength of 1-28
 
@@ -66,7 +67,6 @@
         .set SWITCH,     0x08082ED0     @ to the mode r0
         .set FADE_OUT,   0x08083A10     @ speed -> not 0 when done
         .set SOUND,      0x080858AC     @ 0 move, 1 yes, 3 error
-        .set DECK_BAD,   0x08085758     @ deck number -> not 0 (8 bits) = not allowed
         .set TO_OPTIONS, 0x08088240
 
 .macro  entry   to                      @ a table for make_patch.py: where each routine is
@@ -84,7 +84,7 @@
 start:  entry   ensure                  @ 0
         entry   draw_new                @ 1
         entry   mode                    @ 2
-        entry   launch                  @ 3
+        entry   mode                    @ 3, unused
         entry   options_text            @ 4
         entry   options_input           @ 5
         entry   options_sprites         @ 6
@@ -635,14 +635,6 @@ is_next:
         pop     {r1}
         bx      r1
 
-@ Chosen in the options, after they have faded out.
-launch:
-        push    {lr}
-        ldr     r0, =MODE
-        call    SWITCH
-        movs    r0, #0
-        pop     {r1}
-        bx      r1
         .balign 4
         .ltorg
 
@@ -1130,6 +1122,13 @@ advance:
         bne     4f
         movs    r0, #1                  @ the player is champion
         strb    r0, [r4, #B_REWARD]
+        movs    r1, r4
+        adds    r1, #B_WON
+        ldrb    r0, [r1]
+        cmp     r0, #250
+        bhs     4f
+        adds    r0, #1
+        strb    r0, [r1]
 4:      pop     {r4, r5}
         pop     {r0}
         bx      r0
@@ -1669,10 +1668,10 @@ options_sprites:
 call_r5:
         bx      r5
         .balign 4
-name:   .asciz  "Convergence Championship"
+name:   .asciz  "Championship & Customise"
         .balign 4
 name_short:
-        .asciz  "Championship"
+        .asciz  "Customise"
         .balign 4
         .ltorg
 
@@ -1727,24 +1726,12 @@ options_input:
         bne     game
         lsls    r0, r6, #31
         beq     game
-        ldr     r0, =SAVE + 0x14A3
-        ldrb    r0, [r0]
-        call    DECK_BAD
-        lsls    r0, r0, #24
-        beq     4f
-        movs    r0, #0                  @ the game's message, then its deck screen
-        strb    r0, [r4, #7]
-        movs    r5, #3
-        b       5f
-4:      ldr     r0, =LAUNCH
+        ldr     r0, =LAUNCH             @ the menu of custom/custom.c, which leads to the Championship
         str     r0, [r4]
         movs    r5, #4
-5:      strb    r5, [r4, #5]
+        strb    r5, [r4, #5]
         movs    r0, #1
-        cmp     r5, #3
-        bne     6f
-        movs    r0, #3
-6:      call    SOUND
+        call    SOUND
         call    0x08087CF8
         call    0x08087918
         movs    r0, #1
@@ -1908,8 +1895,12 @@ draw_new:
         push    {r4-r7, lr}
         movs    r4, r0
         bl      load                    @ for its counter: the new block must win over both copies
+        movs    r7, #0
         cmp     r0, #0
         beq     1f
+        movs    r7, r4
+        adds    r7, #B_WON
+        ldrb    r7, [r7]
         ldr     r0, [r4, #B_COUNTER]
 1:      movs    r1, #0
         movs    r2, #0
@@ -1918,6 +1909,9 @@ draw_new:
         cmp     r2, #BLOCK
         bne     2b
         str     r0, [r4, #B_COUNTER]
+        movs    r0, r4
+        adds    r0, #B_WON
+        strb    r7, [r0]
         ldr     r0, =MAGIC
         str     r0, [r4, #B_MAGIC]
         movs    r0, #VERSION

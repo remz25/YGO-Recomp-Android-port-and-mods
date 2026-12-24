@@ -57,9 +57,24 @@ All 28 campaign opponents play complete decks around their theme ([cards/campaig
 [lists and tests](research/opponent-decks/README.md)), and the computer plays better in its main phase
 ([research/stronger-computer.md](research/stronger-computer.md)).
 
-**Convergence Championship** (Options > Convergence Championship): a tournament of eight with its own decks
+**Convergence Championship** (Options > Championship & Customise): a tournament of eight with its own decks
 ([cards/championship.toml](cards/championship.toml), [research/convergence-championship.md](research/convergence-championship.md)).
 Campaign records and unlocking stay separate from it.
+
+## Deck recipes and duel fields
+
+Options > Championship & Customise has two more entries:
+
+- **Deck Recipes:** 24 places for decks with a name of your own. Save a deck, load it into one of the game's
+  three decks, look at its cards, rename, copy or delete it. To edit one, load it, change the deck in the game's
+  editor and save it again. Before loading, the game lists cards that you lack or that the limitation list forbids;
+  it asks before it replaces a deck, and nothing is ever swapped for another card. Each recipe is kept twice, so
+  losing power while saving never costs the one before.
+- **Duel Field:** the seven fields of the original game and eight new ones, opened by victories. The default is
+  the original look, where the opponent's Level decides.
+
+Recipes, field and the Championship lie in a part of the save file that the original game leaves empty; the campaign's
+save stays as it was. Code: [cards/custom](cards/custom), test: `cards/tests/deck_recipes.py`.
 
 ## Card animations
 `native/card_effects.cpp` draws over the game when a card's effect routine
