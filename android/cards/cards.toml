@@ -1,0 +1,68 @@
+# Each new card takes the slot of an old, effect-free monster. All six of these
+# are in every new game's Basic Deck.
+
+[[card]]
+name = "Ember Fox"
+replaces = "Rogue Doll"
+attribute = "FIRE"
+type = "Beast"
+level = 4
+atk = 1800
+def = 1000
+art = "ember_fox.png"
+text = "A sly fox born from the last spark of a dying campfire. Where its tail brushes the grass, the night burns gold."
+
+[[card]]
+name = "Lantern Jelly"
+replaces = "Grappler"
+attribute = "WATER"
+type = "Aqua"
+level = 4
+atk = 1300
+def = 1900
+art = "lantern_jelly.png"
+text = "It drifts through the deepest trenches, lighting the way for lost ships - or luring them further down."
+
+[[card]]
+name = "Moss Golem"
+replaces = "Giant Flea"
+attribute = "EARTH"
+type = "Rock"
+level = 4
+atk = 1500
+def = 2000
+art = "moss_golem.png"
+text = "An ancient guardian that slept so long a forest grew on its shoulders. It does not like being woken."
+
+[[card]]
+name = "Volt Manta"
+replaces = "Witty Phantom"
+attribute = "WIND"
+type = "Thunder"
+level = 4
+atk = 1900
+def = 600
+art = "volt_manta.png"
+text = "It glides inside storm clouds and feeds on lightning. The thunder you hear is only its wings."
+
+[[card]]
+name = "Clockwork Owl"
+replaces = "Giganto"
+attribute = "LIGHT"
+type = "Machine"
+level = 5
+atk = 2200
+def = 1600
+art = "clockwork_owl.png"
+text = "A brass owl wound by a forgotten king. It has counted every second since, and it knows when yours run out."
+
+[[card]]
+name = "Void Serpent"
+replaces = "Cyber Soldier"
+attribute = "DARK"
+type = "Dragon"
+level = 6
+atk = 2500
+def = 1400
+art = "void_serpent.png"
+text = "A dragon coiled around a hole in the night sky. The stars it swallows still glimmer beneath its scales."

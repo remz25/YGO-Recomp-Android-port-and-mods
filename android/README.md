@@ -2,19 +2,34 @@
 
 ## Install
 1. Copy the APK to the phone and open it. Allow "install unknown apps" when asked.
-2. Open **WCT 2004 Recomp** and pick your own ROM dump: Yu-Gi-Oh! World
-   Championship Tournament 2004 (USA), 16 MB `.gba`,
-   SHA-1 `3a7fceffa1405640fe4606e006d272d1af542f2b`. Unzip it first.
-   Other regions and pre-patched ROMs are refused.
+2. Open **WCT 2004 Recomp** and pick your own 16 MB `.gba` dump of Yu-Gi-Oh!
+   World Championship Tournament 2004. Unzip it first. Accepted SHA-1s:
+   - Europe: `97a2e7cf6613538216dc807ae5ed92eaa4b9d7a8` (tested)
+   - USA: `3a7fceffa1405640fe4606e006d272d1af542f2b` (untested, no new cards yet)
+
+   Anything else, including a pre-patched ROM, is refused.
 3. The BIOS is optional; the engine has its own.
 4. On-screen buttons appear in game. A three-finger tap opens the menu.
 
 Needs Android 9 or later on a 64-bit ARM phone.
 
-## Card patches
-Put `.ips` files in `payload/mods/card-patches/`, raise `payloadVersion` in
-`app/build.gradle`, and rebuild. They are applied in memory at launch, in name
-order; your ROM file is not changed. Two patches may not touch the same bytes.
+## New cards
+`cards/cards.toml` lists the new cards and `cards/art/` holds their pictures
+(any size; shrunk to 72x80 and 64 colours). To change them:
+
+    pip install pillow
+    python3 cards/make_patch.py path/to/your_rom.gba
+
+then raise `payloadVersion` in `app/build.gradle` and rebuild. The game has a
+fixed 1,138 card slots, so each new card replaces an old monster, everywhere it
+appears: your deck, booster packs and opponents' decks. Only effect-free
+monsters can be replaced; effects are tied to the slot in the game's code.
+The game's sorted card lists still use the old cards' positions.
+
+The result is `payload/mods/card-patches/BYWP/new-cards.ips`. Every `.ips` in
+the folder for your ROM's game code (BYWP is Europe) is applied in memory at
+launch, in name order; your ROM file is not changed. Two patches may not touch
+the same bytes. Delete the file and rebuild to play without the new cards.
 
 ## Build
 Clone `mstan/gbarecomp` (with submodules) and `mstan/recomp-ui` beside this
