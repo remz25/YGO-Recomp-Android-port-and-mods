@@ -72,7 +72,9 @@ CHAMPIONSHIP_DRAW, OPPONENTS, PLACES = struct.pack("<I", 0x4B1D4B23), 28, 7
 CHAMPIONSHIP_MODE = struct.pack("<I", 0x4B1D4B24)
 CHAMPIONSHIP_STRENGTHS = struct.pack("<I", 0x4B1D4B25)
 CHAMPIONSHIP_LAUNCH = struct.pack("<I", 0x4B1D4B26)
-CHAMPIONSHIP_SYSTEM = [(0x7CFF4, bytes.fromhex("0a480b4c0b494318"), 15), (0x876C4, bytes.fromhex("5b480021fbf79ef9"), 4), (0xC501E4, bytes.fromhex("c17d0808"), 5),
+CHAMPIONSHIP_DECKS = struct.pack("<I", 0x4B1D4B27)
+DECK_TABLE = 0xC483EC                           # by opponent: u32 address of the Konami IDs, u16 count, u32 notes
+CHAMPIONSHIP_SYSTEM = [(0x74798, bytes.fromhex("f0b54f464646c0b4"), 16), (0x7CFF4, bytes.fromhex("0a480b4c0b494318"), 15), (0x876C4, bytes.fromhex("5b480021fbf79ef9"), 4), (0xC501E4, bytes.fromhex("c17d0808"), 5),
                        (0x87A84, bytes.fromhex("38bc9846a146aa46"), 6), (0x8A350, bytes.fromhex("70b50004040c0849"), 7),
                        (0x88F94, bytes.fromhex("151c2435161d2b78"), 8), (0x8AB20, bytes.fromhex("c00e01381c2800d9"), 9),
                        (0x8A788, bytes.fromhex("b100424aa8180818"), 10), (0x8AA30, bytes.fromhex("274db900274aa818"), 11),
@@ -212,8 +214,38 @@ def convergence(rom, monsters, colours, at):
                                   for konami_id, card in monsters if "effect" in card}
 
 
-def championship(rom, at):
-    """The code for ROM offset `at` with the table of the draw (first opponent and how many, by place), and its hooks."""
+def championship_decks(rom, decks, konami_ids, at):
+    """The lists for ROM offset `at`: 29 x {address or 0, count}, then the Konami IDs. `konami_ids` by card name."""
+    table, lists = bytearray(8 * (OPPONENTS + 1)), bytearray()
+    for deck in decks:
+        number, name = deck["opponent"], f"championship.toml: deck of opponent {deck['opponent']}"
+        if not 1 <= number <= OPPONENTS or table[8 * number]:
+            sys.exit(f"{name}: no such opponent, or listed twice")
+        for card in {**deck.get("cards", {}), **deck.get("add", {}), **deck.get("remove", {})}:
+            if card not in konami_ids:
+                sys.exit(f"{name}: there is no card '{card}'")
+        if "cards" in deck:
+            cards = []
+        else:
+            address, count = struct.unpack_from("<IH", rom, DECK_TABLE + 12 * number)
+            cards = list(struct.unpack_from(f"<{count}H", rom, address - ROM_BUS))
+        for card, count in deck.get("remove", {}).items():
+            for _ in range(count):
+                if konami_ids[card] not in cards:
+                    sys.exit(f"{name}: does not hold {count} x '{card}'")
+                cards.remove(konami_ids[card])
+        for card, count in {**deck.get("cards", {}), **deck.get("add", {})}.items():
+            cards += [konami_ids[card]] * count
+        most = max(cards, key=cards.count)
+        if not 1 <= len(cards) <= 60 or cards.count(most) > 3:
+            sys.exit(f"{name}: {len(cards)} cards, up to {cards.count(most)} of one; allowed are 60 and 3")
+        struct.pack_into("<II", table, 8 * number, ROM_BUS + at + len(table) + len(lists), len(cards))
+        lists += struct.pack(f"<{len(cards)}H", *cards)
+    return bytes(table + lists)
+
+
+def championship(rom, at, konami_ids):
+    """The code for ROM offset `at` with its tables, and its hooks."""
     settings = tomllib.loads((HERE / "championship.toml").read_text("utf-8"))
     bands, places = settings["bands"], settings["draw"]["places"]
     if len(places) != PLACES:
@@ -227,9 +259,12 @@ def championship(rom, at):
     code = (HERE / "systems/championship.bin").read_bytes()
     code += b"\0" * (-len(code) % 4)
     draw = b"".join(struct.pack("BB", bands[n][0], bands[n][1] - bands[n][0] + 1) for n in places)
+    tables = draw + bytes(strengths)
+    tables += b"\0" * (-len(tables) % 4)
+    decks = at + len(code) + len(tables)
     address = lambda entry: ROM_BUS + at + u32(code, 4 * entry) | 1
     for placeholder, value in ((CHAMPIONSHIP_DRAW, ROM_BUS + at + len(code)), (CHAMPIONSHIP_STRENGTHS, ROM_BUS + at + len(code) + len(draw)),
-                               (CHAMPIONSHIP_MODE, address(2)), (CHAMPIONSHIP_LAUNCH, address(3))):
+                               (CHAMPIONSHIP_MODE, address(2)), (CHAMPIONSHIP_LAUNCH, address(3)), (CHAMPIONSHIP_DECKS, ROM_BUS + decks)):
         assert placeholder in code and at % 4 == 0
         code = code.replace(placeholder, struct.pack("<I", value))
     records = {}
@@ -237,7 +272,7 @@ def championship(rom, at):
         if rom[hook:hook + len(before)] != before:
             sys.exit(f"Championship: the game is not as expected at {hook:#x}")
         records[hook] = jump(address(entry) & ~1) if len(before) == 8 else struct.pack("<I", address(entry))
-    return code + draw + bytes(strengths), records
+    return code + tables + championship_decks(rom, settings["deck"], konami_ids, decks), records
 
 
 def effect_table(rom, resolves):
@@ -377,7 +412,10 @@ def main():
         records = [r for r in records if r[0] not in hooks] + list(hooks.items())
         resolves |= routines
     free += b"\0" * (-len(free) % 4)
-    code, hooks = championship(rom, FREE + len(free))           # last, so nothing before it moves
+    ids = {name: struct.unpack_from("<H", rom, KONAMI_IDS + 2 * i)[0] for name, i in index.items()}
+    replaced = {card["replaces"]: ids[card["replaces"]] for card in settings["card"]}
+    ids = {k: v for k, v in ids.items() if k not in replaced} | {c["name"]: replaced[c["replaces"]] for c in settings["card"]}
+    code, hooks = championship(rom, FREE + len(free), ids)      # last, so nothing before it moves
     free += code
     assert not hooks.keys() & {at for at, _ in records}
     records += list(hooks.items())

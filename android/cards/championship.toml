@@ -25,3 +25,86 @@ strengths = [
     64, 66, 76, 70,                     # Ishizu, Marik, Kaiba, Shadi
     66, 72, 74, 82, 86,                 # Simon, Yami Bakura, Yami Marik, Duel Computer, Yami Yugi
 ]
+
+# Decks for the Championship only; the campaign keeps the game's. `opponent` = number 1-28. Changes to the
+# opponent's own list: `remove` and `add` = {card = copies}. Or a whole new list: `cards`. A list of less than 40
+# cards is filled up from the game's shared lists, as in the campaign. Opponents not named here keep their deck.
+# Convergence Monsters do not belong here: the computer cannot Convergence Summon.
+[[deck]]    # Tea
+opponent = 1
+add = {"Guardian of the Last Light" = 2, "Lantern Jelly" = 1}
+[[deck]]    # Tristan
+opponent = 2
+add = {"Ember Fox" = 2, "Moss Golem" = 1}
+[[deck]]    # Bakura
+opponent = 3
+add = {"Abyssal Collector" = 2, "Moss Golem" = 1}
+[[deck]]    # Trusdale
+opponent = 4
+add = {"Volt Manta" = 2, "Moss Golem" = 1}
+[[deck]]    # Yugi
+opponent = 5
+add = {"Crimson Avenger" = 2, "Arcane Suppression" = 1}
+[[deck]]    # Rex
+opponent = 6
+add = {"Void Serpent" = 2, "Ember Fox" = 2}
+[[deck]]    # Roba
+opponent = 7
+add = {"Clockwork Owl" = 3, "Volt Manta" = 2}
+[[deck]]    # Weevil
+opponent = 8
+add = {"Moss Golem" = 2, "Volt Manta" = 2}
+[[deck]]    # Bonz: the Skull Servant group
+opponent = 9
+add = {"Skull Servant" = 3, "Bone Mouse" = 2, "Clown Zombie" = 2, "Lord of the Skull Servants" = 2}
+[[deck]]    # Mako
+opponent = 10
+add = {"Lantern Jelly" = 3}
+[[deck]]    # Mai
+opponent = 11
+add = {"Volt Manta" = 3}
+[[deck]]    # Keith
+opponent = 12
+add = {"Clockwork Owl" = 2, "Volt Manta" = 2}
+[[deck]]    # Joey
+opponent = 13
+remove = {"Time Wizard" = 2, "Alligator's Sword" = 1}
+add = {"Crimson Avenger" = 3}
+[[deck]]    # Arkana
+opponent = 15
+add = {"Arcane Suppression" = 3}
+[[deck]]    # Umbra & Lumis
+opponent = 17
+remove = {"Masked Sorcerer" = 2}
+add = {"Abyssal Collector" = 3}
+[[deck]]    # Strings
+opponent = 18
+add = {"Abyssal Collector" = 3, "Void Serpent" = 1}
+[[deck]]    # Ishizu
+opponent = 20
+remove = {"Kiseitai" = 2}
+add = {"Guardian of the Last Light" = 3}
+[[deck]]    # Marik
+opponent = 21
+remove = {"White Magical Hat" = 2}
+add = {"Abyssal Collector" = 2}
+[[deck]]    # Kaiba
+opponent = 22
+remove = {"Magician of Faith" = 2}
+add = {"Volt Manta" = 2}
+[[deck]]    # Shadi
+opponent = 23
+remove = {"Needle Worm" = 2}
+add = {"Guardian of the Last Light" = 2, "Arcane Suppression" = 1}
+[[deck]]    # Yami Bakura
+opponent = 25
+remove = {"The Bistro Butcher" = 1}
+add = {"Abyssal Collector" = 2}
+[[deck]]    # Duel Computer
+opponent = 27
+remove = {"Magician of Faith" = 2}
+add = {"Volt Manta" = 2}
+[[deck]]    # Yami Yugi
+opponent = 28
+remove = {"Cyber Jar" = 1, "Fairy Box" = 1}
+add = {"Arcane Suppression" = 2}

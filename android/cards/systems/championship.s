@@ -47,6 +47,8 @@
 
         .set STRENGTHS,  0x4B1D4B25     @ placeholder: draws in 100, then the strength of 1-28
 
+        .set DECKS,      0x4B1D4B27     @ placeholder: for opponents 0-28 {u32 list of Konami IDs or 0, u32 how many}
+
         .set RANDOM,     0x08085420     @ -> r0, 15 bits
         .set MODULO,     0x08099940     @ r0 % r1, unsigned
         .set READ_SAVE,  0x080995B4     @ from, to, bytes
@@ -95,11 +97,12 @@ start:  entry   ensure                  @ 0
         entry   new_game                @ 13
         entry   enter                   @ 14
         entry   give_pack               @ 15
-        entry   standings               @ 16, this and the rest only for the tests
-        entry   apply                   @ 17
-        entry   next_opponent           @ 18
-        entry   winner                  @ 19
-        entry   knockout_pair           @ 20
+        entry   own_cards               @ 16
+        entry   standings               @ 17, this and the rest only for the tests
+        entry   apply                   @ 18
+        entry   next_opponent           @ 19
+        entry   winner                  @ 20
+        entry   knockout_pair           @ 21
 
 @ ---- in the game's own routines: each does the game's work unless the tournament runs ----
 
@@ -284,6 +287,46 @@ save_sum:                               @ -> r0 = checksum of the campaign's sav
         ldr     r0, =SAVE + 0x14AE
         ldrh    r0, [r0]
         bx      lr
+
+@ 0x08074798, r0 = opponent: puts the cards of their own into the deck; the game then fills it up to 40 from
+@ its shared lists. In the tournament the lists of championship.toml come first.
+own_cards:
+        push    {r4-r7, lr}
+        movs    r4, r0
+        bl      running
+        beq     2f
+        ldr     r5, =DECKS
+        lsls    r0, r4, #3
+        adds    r5, r5, r0
+        ldr     r6, [r5]
+        ldr     r5, [r5, #4]
+        cmp     r6, #0
+        beq     2f
+1:      ldrh    r1, [r6]
+        movs    r0, #1
+        call    0x080743E4
+        adds    r6, #2
+        subs    r5, #1
+        bne     1b
+        lsls    r0, r4, #1              @ what the game notes about the deck: bit 0 = the later half, for the filling
+        adds    r0, r0, r4
+        lsls    r0, r0, #2
+        ldr     r1, =0x08C483EC + 8
+        ldr     r0, [r1, r0]
+        cmp     r4, #10
+        bls     3f
+        movs    r1, #1
+        orrs    r0, r1
+3:      ldr     r1, =0x020154F0
+        str     r0, [r1, #4]
+        pop     {r4-r7}
+        pop     {r0}
+        bx      r0
+2:      movs    r0, r4
+        mov     r7, r9
+        mov     r6, r8
+        push    {r6, r7}
+        goto    0x080747A0
 
 running:                                @ not 0 (and flag ne) if the tournament runs. Changes r0, r3.
         ldr     r0, =MODE_NOW

@@ -12,7 +12,7 @@ seed, count = int(sys.argv[2]), int(sys.argv[3])
 part, parts = (int(sys.argv[4]), int(sys.argv[5])) if len(sys.argv) > 4 else (0, 1)
 g, rnd = G(), random.Random(seed)
 FIXTURES = [[(0, 1), (2, 3)], [(0, 2), (1, 3)], [(0, 3), (1, 2)]]
-STANDINGS, APPLY, NEXT, WINNER, DRAW = 16, 17, 18, 19, 1
+STANDINGS, APPLY, NEXT, WINNER, DRAW = 17, 18, 19, 20, 1
 ROWS = 0x2030100
 
 

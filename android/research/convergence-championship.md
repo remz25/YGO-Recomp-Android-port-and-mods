@@ -193,3 +193,19 @@ without the Championship. And if the campaign is played between an interruption 
 visit to the Championship, the checksum no longer fits and the pack can be chosen again.
 
 Test: `cards/tests/championship_reward.py`.
+
+## Phase 6: the opponents' decks
+
+In the tournament 23 of the 28 opponents play some of our new cards (`cards/championship.toml`, `[[deck]]`). Their own
+cards stay, the new ones take the place of random fillers or of cards named there. **Campaign decks are not changed.**
+
+* Rare Hunter, Odion, Pegasus, Simon and Yami Marik keep their deck.
+* No Convergence Monsters: the computer cannot Convergence Summon them.
+
+| Check | Result |
+|---|---|
+| Campaign: all 28 decks built by the game, the same as without the hook | PASS |
+| Championship: the 23 decks hold the cards of `championship.toml`, the other 5 are the campaign's | PASS |
+| In the game: each of the 23 for 3-4 turns, only ending our own turns | PASS: no freeze; new cards came up in 5 of the duels (Clockwork Owl, Void Serpent, Volt Manta and others) |
+
+Test: `cards/tests/championship_decks.py`.
