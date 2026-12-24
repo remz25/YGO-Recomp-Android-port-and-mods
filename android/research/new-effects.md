@@ -8,7 +8,7 @@
 | Card | Slot | Status | Seen on a phone |
 |---|---|---|---|
 | Arcane Suppression | Armored Zombie (no. 95) | Verified | not yet |
-| Crimson Avenger | | Not implemented | |
+| Crimson Avenger | Corroding Shark (no. 523) | Verified | not yet |
 | Abyssal Collector | | Not implemented | |
 | Guardian of the Last Light | | Not implemented | |
 | Temporal Reversal | | Not implemented | |
@@ -44,3 +44,43 @@ including effects used from the field. A Spell already on the chain resolves.
 Not tested: Ritual Spells beyond the blocked case (the test hand could not
 perform a ritual either way), and a control-changing card played in a duel (the
 result above was set up directly in memory).
+
+## Crimson Avenger
+
+> When this monster destroys an opponent's monster by battle and sends it to the
+> Graveyard, inflict 500 damage to your opponent.
+
+`cards/effects/crimson_avenger.s`, 260 bytes, in two parts. The first runs at
+`0x0802BFF0`, where the game has just sent a monster to the Graveyard by battle,
+and queues a trigger if the other fighter was this monster. The second is its
+entry in the game's effect table and does the damage. The trigger is an ordinary
+chain link and waits in the game's own list, so it is part of a save state.
+
+The effect table has a fixed length. The entry takes the place of `0x1231`, a
+card that is not in this game and that no code mentions.
+
+Rulings chosen: it also triggers when both monsters are destroyed, and when the
+opponent attacks into it. If it is destroyed by a Fiend beside Dark Ruler Ha Des,
+its effect is cancelled, as Ha Des's text says.
+
+| Test | Result |
+|---|---|
+| Wins its attack; target in attack, defense or face-down | 500 damage, after battle damage |
+| Opponent attacks into it and loses | 500 damage |
+| Both destroyed | 500 damage |
+| Two Crimson Avengers destroy each other | 500 damage to each player |
+| It loses; nothing is destroyed; direct attack; another monster wins | no effect damage |
+| Computer's copy attacks in the computer's turn | 500 damage to the player |
+| Banisher of the Light out, or Cockroach Knight destroyed (not sent to the Graveyard) | no effect damage |
+| Its effect switched off (set in memory) | no effect damage |
+| Beside Dark Ruler Ha Des: destroyed by a Fiend / wins | none / 500 damage |
+| Together with Mystic Tomato, Sangan and Giant Germ | both effects resolve in one chain |
+| Opponent at 800 LP | the damage ends the duel |
+| Dark Hole destroys it and others | no effect damage |
+| Save state while the trigger waits, program restarted, loaded | same result as without saving |
+| Three duels without either new card, 0.5.0 patch against this one | identical steps and duel memory |
+| Arcane Suppression, five Spells again | still blocked |
+
+The fields for these tests were set up in memory; the battles were then played.
+Not tested: the opponent answering the trigger with a Counter Trap, and a
+control-changing card played in a duel.

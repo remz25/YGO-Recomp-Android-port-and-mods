@@ -317,6 +317,40 @@ def suppressor():
     save(im, "arcane_suppression.png")
 
 
+def avenger():
+    im = radial(34, 30, 62, (235, 110, 35), (45, 6, 16)); rnd = random.Random(8)
+    for x, y, w, h, l in ((6, 84, 30, 58, 4), (22, 84, 26, 44, -3), (52, 84, 30, 52, 3), (68, 84, 26, 66, -4)): im = flame(im, x, y, w, h, l)
+    im = im.filter(ImageFilter.GaussianBlur(9)); edge = (38, 6, 14)
+    shape(im, [(30, 28), (16, 34), (4, 52), (0, 82), (30, 84), (40, 50)], (150, 16, 30), (60, 4, 18), edge, (255, 120, 90))       # cape
+    red, low, lt, gold, dgold = (225, 45, 40), (95, 10, 25), (255, 190, 160), (250, 205, 100), (165, 95, 35)
+    shape(im, [(24, 62), (36, 60), (37, 84), (20, 84)], red, low, edge, lt, curve=False); shape(im, [(38, 60), (49, 62), (54, 84), (39, 84)], red, low, edge, lt, curve=False)
+    shape(im, [(23, 34), (36, 30), (50, 34), (50, 48), (45, 60), (37, 64), (28, 60), (22, 48)], red, low, edge, lt)
+    shape(im, [(36, 37), (42, 43), (36, 54), (31, 43)], gold, dgold, edge, curve=False)
+    shape(im, [(24, 58), (49, 58), (52, 70), (37, 65), (21, 70)], gold, dgold, edge, curve=False)
+    shape(im, [(20, 38), (27, 42), (24, 56), (18, 64), (12, 60), (15, 48)], red, low, edge, lt)
+    for m in (lambda p: p, lambda p: mirror(p, 36.5)):
+        shape(im, m([(28, 30), (18, 28), (10, 35), (12, 44), (22, 43), (29, 38)]), (240, 60, 45), low, edge, lt)
+        shape(im, m([(16, 30), (7, 23), (11, 35)]), gold, dgold, edge, curve=False)
+    shape(im, [(48, 40), (55, 39), (61, 45), (58, 51), (51, 49)], red, low, edge, lt)
+    im = glow(im, lambda d, c: d.line(P([(58, 46), (67, 2)]), fill=c, width=60), (255, 120, 20), 26, 1.3)                         # burning sword
+    for x, y, h in ((60, 38, 14), (62.5, 27, 15), (65, 16, 14)): im = flame(im, x, y, 11, h, 3)
+    shape(im, [(56.5, 41), (62, 2), (67, -4), (68, 3), (61.5, 42)], (255, 250, 215), (255, 190, 90), (120, 30, 10), curve=False)
+    shape(im, [(52, 40), (66, 43), (65, 46.5), (51, 43.5)], gold, dgold, edge, curve=False)
+    ImageDraw.Draw(im).line(P([(58.5, 44), (56, 55)]), fill=edge, width=26); ImageDraw.Draw(im).line(P([(58.3, 45), (56.2, 54)]), fill=(120, 60, 35), width=14)
+    shape(im, [(54, 45), (61, 46), (60, 52), (53, 51)], (240, 60, 45), low, edge, lt)
+    im = flame(im, 34, 14, 16, 18, -7)                                                                                            # plume
+    shape(im, [(36, 8), (45, 12), (47, 23), (43, 33), (36.5, 37), (30, 33), (26, 23), (28, 12)], (240, 60, 45), low, edge, lt)
+    shape(im, [(28, 19), (36.5, 22.5), (45, 19), (44, 26), (36.5, 27.5), (29, 26)], (25, 5, 12), (15, 2, 8), edge, curve=False, line=0, shine=0)
+    shape(im, [(34.8, 7), (38.2, 7), (37.6, 24), (36.5, 27), (35.4, 24)], gold, dgold, edge, curve=False)
+    for x, s in ((32.2, 1), (40.8, -1)):
+        im = glow(im, lambda d, c: d.polygon(P([(x - 2.6 * s, 22), (x + 2 * s, 23.8), (x - 1.5 * s, 25)]), fill=c), (255, 190, 40), 8, 1.7)
+        ImageDraw.Draw(im).polygon(P([(x - 2.6 * s, 22), (x + 2 * s, 23.8), (x - 1.5 * s, 25)]), fill=(255, 250, 200))
+    d = ImageDraw.Draw(im)
+    for x in (33, 36.5, 40): d.line(P([(x, 29.5), (x, 34)]), fill=edge, width=5)
+    for _ in range(40): dot(d, rnd.uniform(0, 72), rnd.uniform(0, 80), rnd.uniform(.25, .8), rnd.choice(((255, 220, 120), (255, 160, 50))))
+    save(im, "crimson_avenger.png")
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for draw in (fox, jelly, golem, manta, owl, serpent, suppressor): draw()
+    for draw in (fox, jelly, golem, manta, owl, serpent, suppressor, avenger): draw()

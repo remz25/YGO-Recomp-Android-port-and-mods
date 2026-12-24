@@ -117,6 +117,34 @@ Zone (0x0201BFD0 + player * 0x13C4 + zone * 0x98): +0 card number, +0xA bit 0
 defense, bit 1 face-up, +0x95 bit 2 may be activated, bit 3 disabled.
 0x0201E780 (u16) counts turns: it rose at both turn changes in one test; 0x0201E782 bit 1 is the turn player.
 
+## Battle
+
+`0x0201AC00` holds the current battle: +1 bits 2-4 attacker's zone, bits 5-7
+defender's zone; then per player (+12 each) +8 bit 3 destroyed, bits 7-11 monster
+type, +0xA card number. `0x0201AC20 + player * 0x98` is a copy of each fighter's
+zone, still valid after the monster has left the field.
+
+`0x08065D0C` runs a battle. At its end it calls `0x0802BBB4` once per destroyed
+monster (r0 the other player, r1 its player, r2 zone, r3 the zone copy, stack:
+effect cancelled by Dark Ruler Ha Des). That routine leaves early when the
+monster does not go to the Graveyard (Banisher of the Light, Cockroach Knight).
+Otherwise it queues that monster's own trigger. From `0x0802BFF0` on, r5 is the
+player who lost it.
+
+A trigger is queued with `0x0803203C`: r0 = card | zone << 16 | place << 21 |
+event << 25 | player << 31, r1 = extra data. Place 2 is the field, 3 the
+Graveyard. Event 0x17 is "battle finished". Triggers are resolved after the
+battle, through the card's record in the effect table.
+
+## Effect table
+
+`0x08C4313C`, 742 records of 24 bytes sorted by Konami ID: ID, resolve, target
+check, condition, cost, select. Resolve gets r0 = chain entry (+0 card, +2 bit 0
+player, +4 bit 2 negated) and returns 0 when finished. A card without a record
+does nothing when its trigger resolves. The length is fixed in many places, but
+149 records belong to cards that are not in this game; `make_patch.py` uses some
+that no code mentions.
+
 ## Saving
 
 A save state made with Sangan's trigger waiting behind Dark Hole, loaded in a

@@ -26,8 +26,15 @@ PICTURE_SIZE = 72 * 80 * 6 // 8
 FREE, FREE_END = 0xC58600, 0x1000000
 
 ROM_BUS, CARD_ID = 0x08000000, struct.pack("<I", 0x4B1D4B1D)
-# Where an effect's code is entered, and the 8 bytes there that its own code repeats.
-HOOKS = {"arcane_suppression": (0x3E06C, bytes.fromhex("f0b54f464646c0b4"))}
+# Where an effect's code is entered, the 8 bytes there that its own code repeats, and
+# where in its code the effect-table routine starts (None = the card needs no table entry).
+EFFECTS = {"arcane_suppression": (0x3E06C, bytes.fromhex("f0b54f464646c0b4"), None),
+           "crimson_avenger": (0x2BFF0, bytes.fromhex("012132f0fbfb281c"), 0xE0)}
+# The game's effect table: u32 Konami ID (sorted), then 5 routines, the first resolves the
+# effect. Its length is fixed, so a new entry takes the place of one of these: cards that
+# are not in this game and that no code mentions.
+TABLE, RECORDS, RECORD = 0xC4313C, 742, 24
+SPARE = {0x1231, 0x1253, 0x1258, 0x12C5, 0x12CA, 0x12DA, 0x130F, 0x1316, 0x137C, 0x1397}
 
 ATTRIBUTES = {n: i for i, n in enumerate("LIGHT DARK WATER FIRE EARTH WIND".split(), 1)}
 TYPES = {n: i for i, n in enumerate(
@@ -58,15 +65,29 @@ def stats(card):
                        | card["level"] << 25 | ATTRIBUTES[card["attribute"]] << 29)
 
 
-def effect(rom, card, index, at):
-    """The effect's code for ROM offset `at`, and the jump to it."""
-    hook, before = HOOKS[card["effect"]]
+def effect(rom, card, konami_id, at):
+    """The effect's code for ROM offset `at`, the jump to it, and its table routine or None."""
+    hook, before, resolve = EFFECTS[card["effect"]]
     if rom[hook:hook + 8] != before:
         sys.exit(f"{card['name']}: the game's code is not as expected at {hook:#x}")
     code = (HERE / "effects" / f"{card['effect']}.bin").read_bytes()
     assert code.count(CARD_ID) == 1 and at % 4 == hook % 4 == 0
-    code = code.replace(CARD_ID, struct.pack("<I", struct.unpack_from("<H", rom, KONAMI_IDS + 2 * index)[0]))
-    return code, (hook, struct.pack("<HHI", 0x4B00, 0x4718, ROM_BUS + at | 1))     # ldr r3, [pc]; bx r3
+    code = code.replace(CARD_ID, struct.pack("<I", konami_id))
+    jump = struct.pack("<HHI", 0x4B00, 0x4718, ROM_BUS + at | 1)        # ldr r3, [pc]; bx r3
+    return code, (hook, jump), None if resolve is None else ROM_BUS + at + resolve | 1
+
+
+def effect_table(rom, resolves):
+    """The effect table with new entries, {Konami ID: routine}, still sorted."""
+    table = {u32(rom, at): rom[at:at + RECORD] for at in range(TABLE, TABLE + RECORDS * RECORD, RECORD)}
+    present = {struct.unpack_from("<H", rom, KONAMI_IDS + 2 * i)[0] for i in range(CARDS)}
+    for konami_id, routine in resolves.items():
+        spare = min(SPARE & table.keys() - present, key=lambda k: abs(k - konami_id))
+        assert konami_id not in table
+        del table[spare]
+        table[konami_id] = struct.pack("<6I", konami_id, routine, 0, 0, 0, 0)
+    assert len(table) == RECORDS
+    return b"".join(table[k] for k in sorted(table))
 
 
 def picture(path):
@@ -101,7 +122,7 @@ def main():
     for i in range(CARDS):
         index.setdefault(card_name(rom, i), i)
 
-    records, free, used = [], bytearray(), set()        # free = new data for the empty end of the ROM
+    records, free, used, resolves = [], bytearray(), set(), {}      # free = new data for the empty end of the ROM
     for card in tomllib.loads((HERE / "cards.toml").read_text("utf-8"))["card"]:
         i = index.get(card["replaces"])
         if i is None or i in used:
@@ -116,7 +137,10 @@ def main():
             free += text.encode("cp1252") + b"\0"
             free += b"\0" * (-len(free) % 4)
         if "effect" in card:
-            code, jump = effect(rom, card, i, FREE + len(free))
+            konami_id = struct.unpack_from("<H", rom, KONAMI_IDS + 2 * i)[0]
+            code, jump, resolve = effect(rom, card, konami_id, FREE + len(free))
+            if resolve:
+                resolves[konami_id] = resolve
             free += code + b"\0" * (-len(code) % 4)
             records.append(jump)
         records.append((STATS + 4 * i, stats(card)))
@@ -125,6 +149,10 @@ def main():
         print(f"No. {i + 1:4} {card['replaces']} -> {card['name']}")
     assert FREE + len(free) <= FREE_END and not any(rom[FREE:FREE + len(free)])
     records.append((FREE, bytes(free)))
+    if resolves:
+        new = effect_table(rom, resolves)
+        changed = [i for i in range(0, len(new), 4) if new[i:i + 4] != rom[TABLE + i:TABLE + i + 4]]
+        records.append((TABLE + changed[0], new[changed[0]:changed[-1] + 4]))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_bytes(ips(records))
     print(f"wrote {OUT} ({OUT.stat().st_size} bytes)")

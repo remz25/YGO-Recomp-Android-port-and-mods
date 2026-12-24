@@ -78,3 +78,15 @@ def = 1700
 effect = "arcane_suppression"
 art = "arcane_suppression.png"
 text = "While this monster remains face-up on the field, your opponent cannot activate Spell Cards."
+
+[[card]]
+name = "Crimson Avenger"
+replaces = "Corroding Shark"
+attribute = "FIRE"
+type = "Warrior"
+level = 4
+atk = 1800
+def = 1200
+effect = "crimson_avenger"
+art = "crimson_avenger.png"
+text = "When this monster destroys an opponent's monster by battle and sends it to the Graveyard, inflict 500 damage to your opponent."
