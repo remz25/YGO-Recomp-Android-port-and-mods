@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#1B1430" android:pathData="M0,0h108v108h-108z" />
+    <!-- Generic playing card with a star (no third-party artwork). -->
+    <path android:fillColor="#E0B354" android:pathData="M32,20h44a4,4 0 0 1 4,4v60a4,4 0 0 1 -4,4h-44a4,4 0 0 1 -4,-4v-60a4,4 0 0 1 4,-4z" />
+    <path android:fillColor="#3A2A66" android:pathData="M34,28h40v36h-40z" />
+    <path android:fillColor="#FFE9A8" android:pathData="M54,31L57.5,41.5L68.5,41.5L59.6,48L63,58.5L54,52L45,58.5L48.4,48L39.5,41.5L50.5,41.5z" />
+    <path android:fillColor="#8A6420" android:pathData="M34,69h40v3h-40zM34,75h28v3h-28z" />
+</vector>

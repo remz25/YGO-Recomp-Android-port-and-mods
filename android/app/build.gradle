@@ -1,0 +1,38 @@
+plugins { id "com.android.application" }
+
+def pick = { String prop, String env, File fallback ->
+    def v = providers.gradleProperty(prop).orNull ?: System.getenv(env)
+    return v ? new File(v) : fallback
+}
+def workspace = rootDir.parentFile.parentFile
+def engineRoot = pick("gbarecompRoot", "GBARECOMP_ROOT", new File(workspace, "gbarecomp"))
+def recompUiRoot = pick("recompUiRoot", "RECOMP_UI_ROOT", new File(workspace, "recomp-ui"))
+
+ext.gbaGame = [
+    applicationId : "fan.ygorecomp.wct2004",
+    versionCode   : 1,
+    versionName   : "0.1.0",
+    title         : "WCT 2004 Recomp",
+    romLabel      : "Yu-Gi-Oh! World Championship Tournament 2004 (USA) ROM",
+    romSha1       : ["3a7fceffa1405640fe4606e006d272d1af542f2b"],
+    romSize       : 16777216,
+    romFile       : "wct2004_usa.gba",
+    saveFile      : "saves/wct2004_usa.sav",
+    saveBytes     : 32768,
+    biosRequired  : false,
+    orientation   : "any",
+    payloadVersion: "1",
+    setupNote     : "Pick your own ROM dump. On-screen buttons appear in game; tap with three fingers for the menu.",
+    variant       : "wct2004",
+    gameToml      : new File(rootDir, "game_android.toml"),
+    payloadDirs   : [
+        [from: new File(rootDir, "payload/mods"), into: "mods"],
+        [from: new File(engineRoot, "LICENSE"), into: "licenses/gbarecomp"],
+        [from: new File(recompUiRoot, "LICENSE"), into: "licenses/recomp-ui"],
+        [from: new File(engineRoot, "platform/android/third_party/SDL/LICENSE.txt"), into: "licenses/SDL2"],
+    ],
+    gameRoot      : new File(rootDir, "native"),
+    engineRoot    : engineRoot,
+    recompUiRoot  : recompUiRoot,
+]
+apply from: new File(engineRoot, "platform/android/gbarecomp-app.gradle")
