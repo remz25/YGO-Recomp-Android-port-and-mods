@@ -7,6 +7,7 @@ and which attack is good is still decided by the game's own checks.
 |---|---|---|
 | It can win a battle | draw cards stay in the hand | first Pot of Greed, Upstart Goblin, Fusion Sage, Graceful Charity (with 8 or more cards in the Deck and 6 or fewer in the hand) |
 | You have a card in a Spell or Trap zone | Harpie's Feather Duster often stays in the hand | played before the attack |
+| You have more Spells and Traps on the field than it has | Heavy Storm **never played** | played before the attack |
 | You have two or more monsters | attacks one, Raigeki stays in the hand | Raigeki first |
 | Dark Hole | when you have any monster, or only for Sangan's or Witch's sake | if your monsters could defeat it, if you have two or more monsters more, or if your best beats its best and it does not lose more |
 | No good monster in the hand | sets the first one | sets the one with the highest DEF |
@@ -25,7 +26,7 @@ of set monsters.
 | Check | Result |
 |---|---|
 | 23 situations, 16 times each, before and after (`cards/tests/computer_choices.py`) | PASS |
-| In the running game, whole turns: Pot of Greed, Graceful Charity, Raigeki, Feather Duster, Dark Hole (played and kept), best wall, Elegant Egotist, The Masked Beast's Ritual | PASS |
+| In the running game, whole turns: Pot of Greed, Graceful Charity, Raigeki, Feather Duster, Heavy Storm, Dark Hole (played and kept), best wall, Elegant Egotist, The Masked Beast's Ritual | PASS |
 | Senju and Sonic Bird of the computer, with and without a fitting card in the Deck; then its Ritual of Relinquished | PASS |
 | Senju and Sonic Bird of the player: the list appears as before, one card comes to the hand | PASS |
 | 7 Completed | FAIL: the game asks for ATK or DEF, the computer never answers, the duel hangs. So it is left out, as in the original |

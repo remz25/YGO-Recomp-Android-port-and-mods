@@ -5,6 +5,7 @@
 @   none, so its draw cards wait in the hand for as long as it is winning. Now cards that cost nothing come first.
 @   If it wins with the monsters it has and no hand card helps, the game ended the phase. Now it still looks through
 @   its Spells while it has fewer than three monsters.
+@   Heavy Storm, which it never played, clears the field when the other side has more Spells and Traps there.
 @ dark_hole: the game played it whenever the other side had a monster, and even for Sangan's or Witch's sake
 @   alone. Now it must be worth it.
 @ ritual_search: when the computer summoned Senju or Sonic Bird, the game asked the *player* to choose from the
@@ -98,6 +99,27 @@ before_summon:                          @ from 0x8076860. r0-r8 are free here
         bne     6b
         b       8f
 7:      ldr     r0, =0x1246             @ Harpie's Feather Duster
+        call    PLAY
+        lsls    r0, r0, #16
+        bne     played
+        ldr     r0, =PLAYER + 0x1C + 5 * ZONE   @ Heavy Storm: if it costs them more cards than us
+        movs    r1, #5
+        movs    r3, #0                  @ theirs - ours
+1:      ldrh    r2, [r0]
+        lsls    r2, r2, #17
+        beq     2f
+        adds    r3, #1
+2:      ldr     r2, =COMPUTER - PLAYER
+        ldrh    r2, [r0, r2]
+        lsls    r2, r2, #17
+        beq     3f
+        subs    r3, #1
+3:      adds    r0, #ZONE
+        subs    r1, #1
+        bne     1b
+        cmp     r3, #0
+        ble     8f
+        ldr     r0, =0x131B
         call    PLAY
         lsls    r0, r0, #16
         bne     played

@@ -90,6 +90,8 @@ CASES = [       # situation, what it is, what it should do (all 16 times), or No
     ("Raigeki, two weak monsters", dict(you=KEEP[:2], hand=["Vorse Raider", "Raigeki"]), "play Raigeki"),
     ("Raigeki, one weak monster", dict(you=KEEP[:1], hand=["Vorse Raider", "Raigeki"]), "attack with Vorse Raider"),
     ("Feather Duster, a set card", dict(you=KEEP[:1], hand=["Vorse Raider", "Harpie's Feather Duster"], traps=["Trap Hole"]), "play Harpie's Feather Duster"),
+    ("Heavy Storm, one set card", dict(you=KEEP[:1], hand=["Vorse Raider", "Heavy Storm"], traps=["Trap Hole"]), "play Heavy Storm"),
+    ("Heavy Storm, no set card", dict(you=KEEP[:1], hand=["Vorse Raider", "Heavy Storm"]), "attack with Vorse Raider"),
     ("Feather Duster, no set card", dict(you=KEEP[:1], hand=["Vorse Raider", "Harpie's Feather Duster"]), "attack with Vorse Raider"),
     ("no good monster", dict(you=[BLUE], hand=["Skull Servant", "Celtic Guardian", "Big Shield Gardna"]), "set Big Shield Gardna"),
     ("only a Level 7 monster", dict(you=[BLUE], hand=["Dark Magician"]), "nothing"),
