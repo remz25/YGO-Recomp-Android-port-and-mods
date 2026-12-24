@@ -79,6 +79,14 @@ CHAMPIONSHIP_SYSTEM = [(0x74798, bytes.fromhex("f0b54f464646c0b4"), 16), (0x7CFF
                        (0x88F94, bytes.fromhex("151c2435161d2b78"), 8), (0x8AB20, bytes.fromhex("c00e01381c2800d9"), 9),
                        (0x8A788, bytes.fromhex("b100424aa8180818"), 10), (0x8AA30, bytes.fromhex("274db900274aa818"), 11),
                        (0x8A0A0, bytes.fromhex("f0b50004040c0904"), 12), (0x855B4, bytes.fromhex("30b50f4d28794406"), 13)]
+# The computer's main phase, systems/ai.s; it needs to know the Championship's mode.
+AI_MODE = struct.pack("<I", 0x4B1D4B28)
+AI_SYSTEM = [(0x76860, bytes.fromhex("fcf748ff80460127"), 0), (0x74EE4, bytes.fromhex("f0b5474680b40124"), 1), (0x75BE0, bytes.fromhex("00271d4850440178"), 2)]
+AI_SKIPS = [(0x75054, bytes.fromhex("0020"), 0x75076), (0x7508E, bytes.fromhex("3a49"), 0x750D8)]    # its two other reasons for Dark Hole
+# The Spells the computer plays without special code. Entries of cards that do not exist make room for some it never played.
+# Not every Spell can go in here: 7 Completed asks for ATK or DEF, and the computer never answers (the duel hangs).
+AI_SPELLS = (0x8F6CF8, 54)
+AI_LEARNS = [(AI_SPELLS, 0x1400, "Elegant Egotist"), (AI_SPELLS, 0x13FF, "Curse of the Masked Beast")]
 # What Polymerization can make: u16 Konami IDs of the monster and its 2 (or 3) materials.
 RECIPES = [(0xC42EF0, 59), (0xC430C8, 4)]
 
@@ -275,6 +283,23 @@ def championship(rom, at, konami_ids):
     return code + tables + championship_decks(rom, settings["deck"], konami_ids, decks), records
 
 
+def ai(rom, at, konami_ids, mode):
+    """The code for ROM offset `at`, and its hooks. `mode`: address of the Championship's mode, | 1."""
+    code = (HERE / "systems/ai.bin").read_bytes()
+    assert code.count(AI_MODE) == 1 and at % 4 == 0
+    code = code.replace(AI_MODE, struct.pack("<I", mode))
+    records = {hook: jump(ROM_BUS + at + u32(code, 4 * entry)) for hook, _, entry in AI_SYSTEM}
+    records |= {hook: struct.pack("<H", 0xE000 | (to - hook - 4) // 2) for hook, _, to in AI_SKIPS}
+    for (first, count), nothing, name in AI_LEARNS:
+        ids = struct.unpack_from(f"<{count}H", rom, first)
+        assert ids.count(nothing) == 1 and nothing not in konami_ids.values() and konami_ids[name] not in ids
+        records[first + 2 * ids.index(nothing)] = struct.pack("<H", konami_ids[name])
+    for hook, before, _ in AI_SYSTEM + AI_SKIPS:
+        if rom[hook:hook + len(before)] != before:
+            sys.exit(f"AI: the game's code is not as expected at {hook:#x}")
+    return code, records
+
+
 def effect_table(rom, resolves):
     """The effect table with new entries, {Konami ID: routine}, still sorted."""
     table = {u32(rom, at): rom[at:at + RECORD] for at in range(TABLE, TABLE + RECORDS * RECORD, RECORD)}
@@ -415,8 +440,13 @@ def main():
     ids = {name: struct.unpack_from("<H", rom, KONAMI_IDS + 2 * i)[0] for name, i in index.items()}
     replaced = {card["replaces"]: ids[card["replaces"]] for card in settings["card"]}
     ids = {k: v for k, v in ids.items() if k not in replaced} | {c["name"]: replaced[c["replaces"]] for c in settings["card"]}
-    code, hooks = championship(rom, FREE + len(free), ids)      # last, so nothing before it moves
+    at = FREE + len(free)
+    code, hooks = championship(rom, at, ids)
+    mode = ROM_BUS + at + u32(code, 4 * 2) | 1
+    free += code + b"\0" * (-len(code) % 4)
+    code, more = ai(rom, FREE + len(free), ids, mode)          # last, so nothing before it moves
     free += code
+    hooks |= more
     assert not hooks.keys() & {at for at, _ in records}
     records += list(hooks.items())
     assert FREE + len(free) <= FREE_END and not any(rom[FREE:FREE + len(free)])
