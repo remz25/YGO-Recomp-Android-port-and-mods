@@ -65,3 +65,8 @@ The game code is interpreted by gbarecomp's runtime. The repository's
 functions, and the desktop port turns it off too (`GBARECOMP_FORCE_INTERP=1`).
 
 gbarecomp is licensed for noncommercial use (PolyForm Noncommercial 1.0.0).
+
+## Duel engine
+
+[research/duel-engine.md](research/duel-engine.md) records how effects, chains and
+triggers work inside the game, for making new card effects.

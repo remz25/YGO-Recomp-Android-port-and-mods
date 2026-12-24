@@ -1,0 +1,126 @@
+# Duel engine notes (European ROM, BYWP)
+
+What we know about how the game runs a duel, for writing new card effects.
+Addresses are for the European ROM only.
+
+**Proof levels.** *Seen running*: confirmed in a traced duel. *Read*: read from
+the machine code, not yet confirmed by a test. *Open*: not known.
+
+## Effect table: 0x08C4313C (read; column 1 seen running)
+
+742 records of 24 bytes, sorted by Konami ID and found by the binary search at
+`0x0805EF1C`. Each is a u32 ID and five routine pointers (0 = not used):
+
+| Column | Offset | Role |
+|---|---|---|
+| 1 | +4 | resolve: r0 = own chain entry, r1 = entry below it or 0 |
+| 2 | +8 | is this a legal target? r0 = entry, r1 = player and zone |
+| 3 | +12 | may it be activated now? r0 = entry, r1 = entry it responds to or 0 |
+| 4 | +16 | pay the cost |
+| 5 | +20 | choose targets |
+
+298 records use the do-nothing routine `0x0805EF14`. Their cards (Gravity Bind,
+Solemn Wishes, Fire Princess, Banner of Courage...) work through ID checks in
+the rest of the code. **There is no registration of continuous effects**: the
+rule being changed asks "is card X face-up?" each time.
+
+## Chain: 0x0201A660 (seen running)
+
+| Offset | Meaning |
+|---|---|
+| +0x000 | waiting triggers, 20 bytes each; count u16 at +0x3C4 |
+| +0x280 | the chain, 20 bytes each; count u16 at +0x3C0; the last resolves first |
+| +0x3D0, +0x3D2 | state of the cost/target step and of the resolving step (bit 0 = active) |
+| +0x3D8 | the resolve routine being run |
+| +0x496, +0x498, +0x49D | the latest event: number, data, player and flags |
+| +0x4B4 | made-up chain entry carrying the event to the condition routines |
+
+Entry: +0 u16 card number; +2 bit 0 player, bits 4-9 zone; +3 bits 2-7 event or
+timing number; +4 bit 2 **negated**; +6 and +8 parameters.
+
+* `0x0803203C` queue a trigger. r0 = card | zone<<16 | place<<21 | event<<25 | player<<31, r1 = parameters.
+* `0x08031EF0` the same; r0 = 1 puts it straight on the chain instead.
+* `0x08033944` runs the chain. Waiting triggers move onto a new chain when the current one is done.
+* A negated entry is skipped: the resolver tests +4 bit 2 at `0x08033580`.
+* Negating = command 0x88 (the entry below), then 0x89 (destroy that card). Magic Jammer's routine is `0x08046E4C`.
+* `0x0803E000` spell speed: 0 none, 1, 2, 3 (counter trap). One ID check gives an effect monster speed 1 or more.
+
+## Events: 0x0805A2E0 (r0 player asked first, r1 event, r2 data)
+
+There is **one slot**. A later event overwrites an earlier one, and nothing is
+asked until the chain is over: Dark Hole destroying six monsters raised six
+events and opened one response window (seen running). A mandatory trigger must
+therefore be queued where the thing happens, not hung on the event.
+
+The window (`0x08059C64`, scan `0x08058D1C`) only looks at Spell and Trap Cards
+in zones 5-9 and quick-play Spells in the hand. Monsters are never offered.
+Maryokutai (0x148C) is the one monster with a chain check of its own, at `0x0803E5C4`.
+
+| Event | When | Proof |
+|---|---|---|
+| 0x01 | draw phase | seen running |
+| 0x11, 0x12 | battle damage | seen running |
+| 0x13 | effect damage | read |
+| 0x14, 0x15 | attack declared, damage step | seen running; exact meaning read |
+| 0x17 | battle finished; data = defender<<16 or attacker place, 0xFFFF = survived | seen running |
+| 0x18, 0x19 | Spell, Trap destroyed on the field | read |
+| 0x1D | card equipped | seen running once |
+| 0x1E | effect drew cards | read |
+| 0x22 | monster went to the Graveyard, not by battle | seen running |
+| 0x1C, 0x1F, 0x21 | | open |
+
+## Leaving the field
+
+| Routine | When | Proof |
+|---|---|---|
+| `0x0802A9A0` -> `0x0802A584` | sent by an effect; r0 player, r1 zone, r2 = 1 destroyed | seen running (r2 = 0: open) |
+| `0x0802BBB4` | by battle; r1 player, r2 zone, r3 copy of the zone | seen running (r0: open) |
+| `0x0802B628` | tribute | read |
+| `0x0802B8D4` | another way, name unknown | open |
+
+All of them call `0x0805ECE8` (r0 owner, r1 count), where Fatal Abacus works:
+"a monster went from the field to the Graveyard". `0x0802A584` only calls it for
+a monster with r2 = 1. Banisher of the Light leaves
+earlier, so its removals are correctly not counted. Zone +1 bit 7 is the
+**owner**; the controller is the side the zone is on.
+
+At battle time the attacker's zone copy is at `0x0201AC20` and the defender's
+at `0x0201ACB8` (each seen running once). While an effect resolves, its entry is
+the last one on the chain, so its player and card can be read.
+
+## May it be activated: 0x0803E06C
+
+r0 = entry, r1 = entry it answers or 0, r2 = flag; returns 0 for no. Jinzo is
+checked here. Every use found, by the player and by the computer, comes through
+it. Probe (not in the app): refusing one side's Spells here stopped the computer
+playing Mage Power and stopped the player using Dian Keto.
+
+## Other routines
+
+| Address | |
+|---|---|
+| `0x08018298` | how many of card ID r1 are face-up and not disabled on side r0 |
+| `0x08018424` | the same, monsters only; does not check "disabled" |
+| `0x0802D158` | gain LP: r0 player, r1 amount |
+| `0x0802CF68` | effect damage: r0 player, r1 amount |
+| `0x0802D000` | battle damage |
+| `0x0802D22C` | draw: r0 player, r1 count |
+| `0x080311A4` | queue a duel command (r0 number, +0x8000 for player 1), list at 0x0201AD80 |
+| `0x0801A8E0` | ATK and DEF, worked out from scratch each time it is asked |
+
+Zone (0x0201BFD0 + player * 0x13C4 + zone * 0x98): +0 card number, +0xA bit 0
+defense, bit 1 face-up, +0x95 bit 2 may be activated, bit 3 disabled.
+0x0201E780 (u16) counts turns: it rose at both turn changes in one test; 0x0201E782 bit 1 is the turn player.
+
+## Saving
+
+A save state made with Sangan's trigger waiting behind Dark Hole, loaded in a
+fresh start of the program, ended the same way. Everything above lives in game
+memory. **Anything a new effect must remember has to live there too**, never in
+our own variables. A free place for that is still open.
+
+## Tools
+
+`duel_trace.h` is the tracer used for these notes. It is not part of the app. In
+a separate desktop copy, call `trace::on(pc)` from `interpret_guest_code` and set
+`DUEL_TRACE` to a log file name. `PROBE_BLOCK` is the Spell probe described above.
