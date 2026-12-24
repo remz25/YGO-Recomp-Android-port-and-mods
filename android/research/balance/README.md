@@ -14,7 +14,7 @@ One file per group of Levels. **In the game since 0.12.0:** the stats of Levels 
 
 Why 1700: after the rebalance most Level 4 monsters have 1600 to 1900 ATK, so a limit of 1500 would only reach weak cards. 1700 reaches the solid ones, while the strongest (1750 to 1900) still have to be drawn.
 
-**Full hundreds (0.14.0):** every ATK and DEF this project gave a monster is a multiple of 100 now, rounded down (1660 -> 1600). It changed 256 monsters. The steps of 10 and 50 had only kept the old order inside a group, so many Level 4 monsters now share 1600. The reviews' card tables show the new values; their summaries and reasons describe the first version. Values that come from the original game (for example 2450 or 1350) are as they were.
+**Full hundreds (0.14.0):** every ATK and DEF this project gave a monster is a multiple of 100 now, rounded down (1660 -> 1600). It changed 256 monsters. The steps of 10 and 50 had only kept the old order inside a group, so many Level 4 monsters now share 1600. The reviews' card tables show the new values; their summaries and reasons describe the first version. In 0.15.0 the original game's own uneven values of Levels 1 to 6 followed (50 monsters, for example Dark Ruler Ha Des 2450 -> 2400). Level 7 and higher are as in the original game (15 of them are uneven, for example 2850).
 
 Things that concern all of them:
 * Levels 3 to 7 belong together. Changing one alone puts the Levels out of order.
