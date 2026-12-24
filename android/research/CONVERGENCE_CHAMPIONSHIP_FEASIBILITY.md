@@ -362,3 +362,121 @@ Phases 2 and 3 carry the technical risk. If they work, the rest is mostly ordina
 | A duel played to its natural end in tournament mode | NOT TESTED |
 | Pack screen with a fixed pack | NOT TESTED |
 | Phone | NOT TESTED |
+
+## 13. The Ghoul, special Championship challenger
+
+Investigation and plan only. Nothing of this is built, and no ROM or game data was changed for it.
+**The Ghoul is Rare Hunter (number 16)**, as decided. Everything marked [Read] was found in the code,
+not tried out.
+
+**Result: it can be built.** The aura is the easy part: one place in the game works out every
+monster's ATK and DEF. The main work is a deck of its own and the rule for the final.
+
+### Overview
+
+| Question | Rating |
+|---|---|
+| Name, portrait and duel of Rare Hunter | **Already Supported** |
+| Rare Hunter's present deck | **Custom Development Required**: does not suit the aura |
+| Deck for the tournament only | **Reusable With Changes** |
+| AI with a deck of strong monsters | **Reusable With Changes** |
+| AI with the Exodia deck | **Unknown / Needs Further Research** |
+| Aura of +500 ATK / +300 DEF, own side only | **Custom Development Required**, low difficulty |
+| A field boost of the game to reuse | **Reusable With Changes**: the calculation, not a Field Spell |
+| Ending the aura with the duel | **Already Supported** by the way it would be built |
+| Aura with Field Spells and Convergence | **Reusable With Changes**, to be tested |
+| Other field picture | **Reusable With Changes**; a new picture of our own: **Unknown** |
+| 50% appearance | **Custom Development Required**, low difficulty |
+| Challenger in the final | **Custom Development Required**, medium difficulty |
+
+### Who the Ghouls are in this game
+
+| Number | Duelist | Deck | Average ATK |
+|---|---|---|---|
+| 15 | Arkana | Dark Magician and removal | 1927 |
+| **16** | **Rare Hunter** | **Exodia: 3 of each limb, searchers, card draw** | **564** |
+| 17 | Umbra & Lumis | Masks, Summoned Skull | 1720 |
+| 18 | Strings | Summoned Skull, Vorse Raider | 1764 |
+| 19 | Odion | Traps | 1288 |
+| 21 | Marik | Removal and disruption | 1226 |
+| 26 | Yami Marik | Disruption, Gravity Bind | 739 |
+| 29 | "Ghouls" | none | - |
+
+Number 29 is only an entry of the campaign list that leads to a special opponent. It has no deck
+and must not be used as a participant.
+
+**No existing Ghoul has a field or a power boost of their own.** Nothing in the ATK and DEF calculation
+asks who the opponent is [Read].
+
+### The aura
+
+* Every ATK and DEF value goes through one routine, `0x0801CAB4`, which calls the calculation at
+  `0x0801A8E0`. It has no other caller [Read]. Battle and display use it, and so does the
+  AI: about 20 of the places that ask for ATK or DEF lie in its code (`0x08071DCC`-`0x08078CB4`) [Read].
+  An addition behind it would count everywhere at once, and the AI would know about it.
+* The routine gets the player number and the zone. So the bonus can be limited to one side, and to
+  face-up monsters.
+* **Nothing has to be switched on or off.** The addition would ask each time: is this a tournament
+  duel, is the opponent The Ghoul, is it their side? After the duel the answer is no. Nothing is written
+  to card data or to duel memory, so nothing can be left over, also after a crash.
+* **Field Spells and equips** are already in the value when the bonus is added, so they add up.
+  A card that halves or swaps ATK and DEF would act before the bonus.
+* **Convergence:** the Sovereigns' own bonus lies inside the same calculation, so both would count.
+  Search cards with an ATK limit look at the card, not at this value.
+* **A stolen monster** gets the bonus while The Ghoul controls it and loses it when it returns.
+  Your own monsters get it too if The Ghoul takes them.
+
+**Balance:** +500 is a lot. Vorse Raider would have 2400, which beats every monster of Level 5 and 6 after our
+rebalance (limit 2400) or ties with it. Suggested: start with +300/+300 or keep +500 with a deck of
+weaker monsters, and decide after play tests.
+
+### The deck
+
+With the present deck the aura does almost nothing: Exodia's limbs have 200 ATK and are never meant
+to fight. A tournament deck is needed. The same mechanism as for the other tournament decks (hook
+at `0x08074818`) can hold it; the campaign deck stays.
+
+Suggested theme: stolen rare cards. Vorse Raider, Slate Warrior, Spear Dragon, Summoned Skull, Change of
+Heart, Snatch Steal, Mirror Force, Ring of Destruction. Arkana, Umbra & Lumis and Strings already play
+these, so the AI is known to handle them. Exodia as a second way to win could stay as a small extra, but
+whether the AI plays for it on purpose is unknown.
+
+### The field
+
+The playing mat depends on the duel tier, `0x0201E73C`, set once before each duel. Another existing
+mat could be chosen for The Ghoul without touching the rules: only two places read the tier,
+`0x0801F3F0` and `0x0805AE44` [Read]. The second is not decoded yet. A mat of our own needs graphics work and is not examined.
+
+### Appearing in the tournament
+
+The Ghoul's part has to be **decided once, at the draw, and saved**. Never at the final: then
+restarting could change it.
+
+| Case | What happens |
+|---|---|
+| Not in this tournament | Number 16 is left out of the draw. Today it comes up in about 1 of 3 tournaments, as one of nine in the medium band |
+| One of the seven | Normal places, matches and knockout. The aura applies in every duel against you |
+| Special challenger | The seven are drawn without number 16. If you reach the final, The Ghoul takes the other finalist's place |
+
+**How the final stays sound:** groups and semi-finals are played and saved as usual. Only when the
+final is set up does the saved entry replace the other finalist, who is then shown as "defeated by
+The Ghoul". One duelist can never be in twice, because the challenger case leaves number 16
+out of the draw. If you are knocked out before the final, The Ghoul does not appear.
+
+This needs one more byte in the tournament's save block. Phases 3-6 will keep it free.
+
+### Still open
+
+1. If The Ghoul is one of the seven but **in the other group**: a normal participant (suggested), or always
+   the final's opponent?
+2. **How to split the 50%:** suggested 25% participant, 25% challenger.
+3. **Aura strength**, see above.
+4. Technical: what the second reader of the duel tier does; play test of the deck.
+
+### Suggested steps, after phase 6
+
+1. Saved part of The Ghoul in the draw, tested with 10,000 draws.
+2. Tournament deck.
+3. Aura, tested against Field Spells, equips, stolen monsters and Convergence.
+4. Challenger in the final.
+5. Mat and texts.

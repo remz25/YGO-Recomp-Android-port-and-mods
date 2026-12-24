@@ -47,3 +47,78 @@ version, checksum and opponents are sound; otherwise the other one.
 | Writing cut off after any number of bytes: state before is kept | PASS (64 of 64) |
 | Opponent 0, 29, 30, a double, or another version: refused | PASS |
 | Existing bytes changed against 0.12.0 | none, the code is added behind the rest |
+
+## Phase 2: entry and duels
+
+**Options > Convergence Championship.** It takes the free fourth row, or the third while the game
+hides the limitation row. The first visit draws a tournament. After that the same seven come up.
+
+The list of opponents is the campaign's own screen with the seven only, without "?". The numbers
+at the right are the tournament's wins, losses and draws, not the campaign's. After a duel the
+list comes back; B leads back to the options. A won duel gives no pack.
+
+Any of the seven can be fought any number of times. Fixtures come with the standings in phase 3.
+
+### How it is separated from the campaign
+
+The tournament is a mode of the game's main loop of its own, like the campaign or the link duel.
+Whether it runs is not a flag but the mode itself, so nothing can stay switched on by mistake.
+
+| Place | Campaign | Tournament |
+|---|---|---|
+| `0x0808A350` who can be met | by campaign wins | the seven |
+| `0x08088F94` end of the list | adds "?" | nothing |
+| `0x0808AB20` special opponents | may replace the chosen one | never |
+| `0x0808A788`, `0x0808AA30` record shown | campaign | tournament |
+| `0x0808A0A0` result | campaign record and history | tournament block |
+| packs, ending check | after the duel | not entered |
+| `0x080855B4` new game | resets the save | also clears the tournament |
+
+A duel starts only if the opponent is one of the seven and the start could be saved. The game's
+check that the chosen deck is allowed runs first.
+
+### Left duel or crash?
+
+| What happens | Next start | Counts as |
+|---|---|---|
+| "Quit game" in the app's menu, then reopening | normal start, duel is gone | **loss**, noted when the Championship is opened |
+| App swiped away or closed by Android | goes on in the duel | nothing |
+| App crashes, is force-stopped, or the battery dies | goes on from the last snapshot | nothing |
+
+The game itself has no reset during a duel. The app now takes a snapshot every 30 seconds and one
+second after each save, so also right after a duel begins (`autosave_interval_seconds` in
+`native/main.cpp`; the engine had this ready). A clean exit removes the snapshot's marker, a crash
+leaves it. That is what tells the two apart.
+
+### Tests
+
+On a desktop build with the European ROM, unless noted.
+
+| Check | Result |
+|---|---|
+| Whole way with buttons only: title, options, Championship, opponent, duel | PASS |
+| Win, loss, draw (Life Points set to 0): tournament record right, back to the list | PASS |
+| Duel lost naturally by an empty deck | PASS |
+| Duel won naturally by battle | NOT TESTED |
+| All 28 opponents started, finished, recorded | PASS, 28 of 28 |
+| Campaign part of the save (5,296 bytes) identical after win, loss and draw | PASS |
+| Campaign list, record, history and pack after a win, against 0.12.0 | PASS, the same |
+| Duel left and app closed: one loss, only once | PASS |
+| Process killed in a duel: goes on in the duel; killed again at once: the same | PASS |
+| New game clears the tournament | PASS |
+| Convergence Summon and Arrival effects in a tournament duel | PASS, 4 cases |
+| Three logged duels against 0.12.0: every step and the duel memory | PASS, identical |
+| 55 regression tests of cards and Convergence | 53 PASS. The two random-play tests FAIL: their random keys never get past the first turns. They failed the same way before this phase |
+| Other languages, limitation row visible | NOT TESTED |
+| Phone | NOT TESTED |
+
+### Limits
+
+1. **App save states** hold the whole machine. Loading an old one brings back the old tournament,
+   so a loss can be undone that way.
+2. **Up to 30 seconds** of a duel are repeated after a crash.
+3. **A forced stop in Android's settings looks like a crash.** It repeats at most those seconds; it
+   does not avoid the loss.
+4. **Updating the app during a duel:** snapshots do not load after a patch update, so it counts as a loss.
+   Finish the duel first.
+5. The list is in order of opponent number, not of the draw.

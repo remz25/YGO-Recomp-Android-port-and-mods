@@ -115,6 +115,10 @@ void configure(gbarecomp::RunOptions& opts, bool mobile) {
     game_speed::configure(opts);
     if (mobile) {
         opts.resume_suspend_state_on_launch = true;
+        // Crash guard: after a crash, a forced stop or an empty battery the next launch goes on
+        // where the last snapshot was taken. "Quit game" clears it. The Championship relies on this
+        // to tell a technical failure from a duel that was left (research/convergence-championship.md).
+        opts.autosave_interval_seconds = 30;
         opts.ui_touch_friendly = true;
         opts.touch_pad_default = 1;
         opts.launcher_native_save_managed_externally = true;

@@ -69,6 +69,12 @@ SERVANT_SYSTEM = [(0x5EEB8, bytes.fromhex("70b5051c09041348"), 0, 0x4B1D4B20),
                   (0x6F92C, bytes.fromhex("0d4af378d9090d48"), 2, None)]
 # The Convergence Championship, systems/championship.s, with the draw of championship.toml.
 CHAMPIONSHIP_DRAW, OPPONENTS, PLACES = struct.pack("<I", 0x4B1D4B23), 28, 7
+CHAMPIONSHIP_MODE = struct.pack("<I", 0x4B1D4B24)
+CHAMPIONSHIP_SYSTEM = [(0x876C4, bytes.fromhex("5b480021fbf79ef9"), 4), (0xC501E4, bytes.fromhex("c17d0808"), 5),
+                       (0x87A84, bytes.fromhex("38bc9846a146aa46"), 6), (0x8A350, bytes.fromhex("70b50004040c0849"), 7),
+                       (0x88F94, bytes.fromhex("151c2435161d2b78"), 8), (0x8AB20, bytes.fromhex("c00e01381c2800d9"), 9),
+                       (0x8A788, bytes.fromhex("b100424aa8180818"), 10), (0x8AA30, bytes.fromhex("274db900274aa818"), 11),
+                       (0x8A0A0, bytes.fromhex("f0b50004040c0904"), 12), (0x855B4, bytes.fromhex("30b50f4d28794406"), 13)]
 # What Polymerization can make: u16 Konami IDs of the monster and its 2 (or 3) materials.
 RECIPES = [(0xC42EF0, 59), (0xC430C8, 4)]
 
@@ -204,8 +210,8 @@ def convergence(rom, monsters, colours, at):
                                   for konami_id, card in monsters if "effect" in card}
 
 
-def championship(at):
-    """The code for ROM offset `at`, with the table of the draw: first opponent and how many, by place."""
+def championship(rom, at):
+    """The code for ROM offset `at` with the table of the draw (first opponent and how many, by place), and its hooks."""
     settings = tomllib.loads((HERE / "championship.toml").read_text("utf-8"))
     bands, places = settings["bands"], settings["draw"]["places"]
     if len(places) != PLACES:
@@ -217,7 +223,14 @@ def championship(at):
     code += b"\0" * (-len(code) % 4)
     assert code.count(CHAMPIONSHIP_DRAW) == 1 and at % 4 == 0
     code = code.replace(CHAMPIONSHIP_DRAW, struct.pack("<I", ROM_BUS + at + len(code)))
-    return code + b"".join(struct.pack("BB", bands[n][0], bands[n][1] - bands[n][0] + 1) for n in places)
+    code = code.replace(CHAMPIONSHIP_MODE, struct.pack("<I", ROM_BUS + at + 4 * 2 | 1))
+    records = {}
+    for hook, before, entry in CHAMPIONSHIP_SYSTEM:
+        if rom[hook:hook + len(before)] != before:
+            sys.exit(f"Championship: the game is not as expected at {hook:#x}")
+        target = ROM_BUS + at + 4 * entry
+        records[hook] = jump(target) if len(before) == 8 else struct.pack("<I", target | 1)
+    return code + b"".join(struct.pack("BB", bands[n][0], bands[n][1] - bands[n][0] + 1) for n in places), records
 
 
 def effect_table(rom, resolves):
@@ -357,8 +370,10 @@ def main():
         records = [r for r in records if r[0] not in hooks] + list(hooks.items())
         resolves |= routines
     free += b"\0" * (-len(free) % 4)
-    print(f"championship at {ROM_BUS + FREE + len(free):#x}")
-    free += championship(FREE + len(free))                      # last, so nothing before it moves
+    code, hooks = championship(rom, FREE + len(free))           # last, so nothing before it moves
+    free += code
+    assert not hooks.keys() & {at for at, _ in records}
+    records += list(hooks.items())
     assert FREE + len(free) <= FREE_END and not any(rom[FREE:FREE + len(free)])
     records.append((FREE, bytes(free)))
     if resolves:
