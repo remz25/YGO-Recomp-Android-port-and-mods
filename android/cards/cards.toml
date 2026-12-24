@@ -1,5 +1,5 @@
-# Each new card takes the slot of an old, effect-free monster. All six of these
-# are in every new game's Basic Deck.
+# Each new card takes the slot of an old, effect-free monster. All of these
+# are in every new game's Basic Deck. `effect` names new code in effects/.
 
 [[card]]
 name = "Ember Fox"
@@ -66,3 +66,15 @@ atk = 2500
 def = 1400
 art = "void_serpent.png"
 text = "A dragon coiled around a hole in the night sky. The stars it swallows still glimmer beneath its scales."
+
+[[card]]
+name = "Arcane Suppression"
+replaces = "Armored Zombie"
+attribute = "DARK"
+type = "Spellcaster"
+level = 5
+atk = 1900
+def = 1700
+effect = "arcane_suppression"
+art = "arcane_suppression.png"
+text = "While this monster remains face-up on the field, your opponent cannot activate Spell Cards."

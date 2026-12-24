@@ -279,6 +279,44 @@ def serpent():
     save(im, "void_serpent.png")
 
 
+def suppressor():
+    im = radial(36, 34, 62, (70, 40, 130), (8, 4, 24)); rnd = random.Random(5)
+    d = ImageDraw.Draw(im)
+    for r, w in ((31, 9), (27, 4)): d.ellipse(P([(36 - r, 32 - r), (36 + r, 32 + r)]), outline=(150, 70, 210), width=w)
+    for k in range(3):                                             # seal behind the caster
+        a = [math.radians(-90 + 120 * j + 40 * k) for j in range(3)]
+        d.line(P([(36 + math.cos(t) * 27, 32 + math.sin(t) * 27) for t in a + a[:1]]), fill=(115, 55, 180), width=5)
+    im = glow(im, lambda d, c: d.ellipse(P([(5, 1), (67, 63)]), outline=c, width=16), (150, 60, 220), 14, 1.2)
+    edge = (14, 6, 28)
+    shape(im, [(36, 22), (48, 30), (56, 48), (64, 84), (8, 84), (16, 48), (24, 30)], (72, 46, 120), (22, 12, 48), edge, (190, 160, 255))
+    for m in (lambda p: p, mirror):
+        shape(im, m([(36, 42), (30, 60), (24, 84), (36, 84)]), (48, 28, 88), (16, 8, 34), edge, line=0)
+        shape(im, m([(24, 32), (12, 36), (4, 50), (10, 58), (20, 50), (28, 42)]), (92, 58, 150), (36, 20, 72), edge, (200, 170, 255))
+        shape(im, m([(5, 48), (9, 44), (13, 50), (11, 57), (6, 57)]), (225, 200, 215), (150, 110, 150), edge)
+        shape(im, m([(23, 29), (33, 34), (36, 41), (28, 40)]), (225, 185, 90), (135, 85, 35), edge, curve=False)
+    shape(im, [(36, 3), (45, 12), (50, 26), (44, 37), (36, 41), (28, 37), (22, 26), (27, 12)], (105, 68, 170), (40, 22, 80), edge, (220, 195, 255))
+    shape(im, [(36, 13), (43, 20), (44, 29), (36, 37), (28, 29), (29, 20)], (16, 8, 30), (6, 2, 14), edge, line=0, shine=0)
+    for x, s in ((32, 1), (40, -1)):
+        im = glow(im, lambda d, c: d.polygon(P([(x - 2.8 * s, 23), (x + 2.6 * s, 25.5), (x - 1.5 * s, 27)]), fill=c), (255, 60, 120), 9, 1.7)
+        ImageDraw.Draw(im).polygon(P([(x - 2.8 * s, 23), (x + 2.6 * s, 25.5), (x - 1.5 * s, 27)]), fill=(255, 215, 225))
+    shape(im, [(36, 8), (38.5, 12), (36, 17), (33.5, 12)], (255, 150, 190), (190, 30, 90), (70, 5, 40), curve=False)
+    im = glow(im, lambda d, c: d.rectangle(P([(27, 46), (45, 72)]), fill=c), (40, 170, 140), 24)
+    shape(im, [(28, 46), (44, 46), (44, 71), (28, 71)], (70, 190, 160), (20, 95, 90), (8, 40, 40), curve=False)   # a sealed spell
+    d = ImageDraw.Draw(im); d.rectangle(P([(30.5, 49), (41.5, 60)]), outline=(190, 250, 230), width=5)
+    for y in (63.5, 66.5): d.line(P([(30.5, y), (41.5, y)]), fill=(170, 235, 215), width=4)
+    for a, b in (((24, 44), (48, 73)), ((48, 44), (24, 73))):      # chained shut
+        n = 9
+        for k in range(n + 1):
+            x, y = a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n
+            ImageDraw.Draw(im).ellipse(P([(x - 2, y - 2), (x + 2, y + 2)]), outline=edge, width=13)
+            ImageDraw.Draw(im).ellipse(P([(x - 1.8, y - 1.8), (x + 1.8, y + 1.8)]), outline=(235, 215, 235) if k % 2 else (175, 150, 185), width=7)
+    im = glow(im, lambda d, c: dot(d, 36, 58.5, 4, c), (255, 60, 120), 12, 1.4)
+    d = ImageDraw.Draw(im); dot(d, 36, 58.5, 4, edge); dot(d, 36, 58.5, 3.2, (230, 50, 110)); dot(d, 35, 57.4, 1, (255, 215, 230))
+    for _ in range(26):
+        x, y = rnd.uniform(1, 71), rnd.uniform(1, 78); dot(ImageDraw.Draw(im), x, y, rnd.uniform(.2, .6), (225, 170, 255))
+    save(im, "arcane_suppression.png")
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for draw in (fox, jelly, golem, manta, owl, serpent): draw()
+    for draw in (fox, jelly, golem, manta, owl, serpent, suppressor): draw()

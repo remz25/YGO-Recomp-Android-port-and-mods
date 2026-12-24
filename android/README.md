@@ -20,7 +20,12 @@ Needs Android 9 or later on a 64-bit ARM phone.
     pip install pillow
     python3 cards/make_patch.py path/to/your_rom.gba
 
-then raise `payloadVersion` in `app/build.gradle` and rebuild. The game has a
+A card with an `effect` line also gets new game code from `cards/effects/`
+(Arcane Suppression so far; status in [research/new-effects.md](research/new-effects.md)).
+Save states only load with the card set they were made with; the game's own
+save is not affected.
+
+Then raise `payloadVersion` in `app/build.gradle` and rebuild. The game has a
 fixed 1,138 card slots, so each new card replaces an old monster, everywhere it
 appears: your deck, booster packs and opponents' decks. Only effect-free
 monsters can be replaced; effects are tied to the slot in the game's code.

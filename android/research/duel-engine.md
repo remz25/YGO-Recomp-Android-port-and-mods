@@ -21,7 +21,7 @@ the machine code, not yet confirmed by a test. *Open*: not known.
 
 298 records use the do-nothing routine `0x0805EF14`. Their cards (Gravity Bind,
 Solemn Wishes, Fire Princess, Banner of Courage...) work through ID checks in
-the rest of the code. **There is no registration of continuous effects**: the
+the rest of the code. A card without a record works too (Yata-Garasu has none). **There is no registration of continuous effects**: the
 rule being changed asks "is card X face-up?" each time.
 
 ## Chain: 0x0201A660 (seen running)
@@ -92,8 +92,13 @@ the last one on the chain, so its player and card can be read.
 
 r0 = entry, r1 = entry it answers or 0, r2 = flag; returns 0 for no. Jinzo is
 checked here. Every use found, by the player and by the computer, comes through
-it. Probe (not in the app): refusing one side's Spells here stopped the computer
-playing Mage Power and stopped the player using Dian Keto.
+it, also for a set card and in response windows (seen running with Arcane
+Suppression).
+
+The zone in r0 is only filled in for cards on the field; for a hand card it is
+left-over data. Two callers ask about face-up cards: return addresses
+`0x0803E310` (field menu) and `0x08074C94` (computer).
+Setting a card does not come through here.
 
 ## Other routines
 
