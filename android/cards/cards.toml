@@ -114,3 +114,18 @@ def = 2000
 effect = "guardian_of_the_last_light"
 art = "guardian_of_the_last_light.png"
 text = "If another monster you control is destroyed and sent to the Graveyard by an opponent's card effect, gain 1000 Life Points."
+
+# `materials` makes it a Convergence Monster: the Attributes of the 2 or 3 face-up monsters
+# to Tribute. It goes to the Fusion Deck, so `replaces` must name a Fusion Monster.
+[[card]]
+name = "Crimson Flame Emperor"
+replaces = "Charubin the Fire Knight"
+attribute = "FIRE"
+type = "Warrior"
+level = 8
+atk = 2600
+def = 2000
+materials = ["FIRE", "FIRE"]
+effect = "convergence_damage"
+art = "crimson_flame_emperor.png"
+text = "Convergence Monster: 2 FIRE monsters. Tribute 2 face-up FIRE monsters you control to Convergence Summon this card from your Fusion Deck. When it is Convergence Summoned, inflict 500 damage to your opponent."

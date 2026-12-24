@@ -416,6 +416,44 @@ def guardian():
     save(im, "guardian_of_the_last_light.png")
 
 
+def emperor():
+    im = radial(36, 24, 64, (255, 170, 60), (70, 6, 14)); rnd = random.Random(21); edge = (40, 6, 12)
+    im = glow(im, lambda d, c: [d.polygon(P([(36, 22), (36 + 90 * math.cos(a), 22 + 90 * math.sin(a)), (36 + 90 * math.cos(a + .1), 22 + 90 * math.sin(a + .1))]), fill=c)
+                                for a in [k * .449 for k in range(14)]], (150, 60, 10), 6)                                         # sun rays
+    for x, y, w, h, l in ((4, 84, 30, 74, 5), (68, 84, 30, 74, -5), (18, 84, 24, 50, -4), (54, 84, 24, 50, 4)): im = flame(im, x, y, w, h, l)
+    im = im.filter(ImageFilter.GaussianBlur(7))
+    red, low, lt, gold, dgold = (205, 30, 35), (75, 6, 22), (255, 170, 140), (255, 215, 110), (170, 95, 30)
+    for m in (lambda p: p, mirror):                                                                                               # cape, arms, shoulders
+        shape(im, m([(32, 30), (14, 34), (5, 56), (2, 84), (34, 84)]), (120, 10, 34), (45, 2, 20), edge, lt)
+        shape(im, m([(18, 38), (27, 42), (25, 56), (31, 62), (27, 67), (17, 60), (15, 47)]), red, low, edge, lt)
+        shape(im, m([(30, 31), (19, 27), (7, 31), (8, 41), (18, 43), (28, 41)]), gold, dgold, edge)
+        shape(im, m([(28, 33), (18, 30), (11, 33), (13, 38), (22, 39)]), red, low, edge, lt)
+        shape(im, m([(13, 31), (5, 19), (7, 33)]), gold, dgold, edge, curve=False)
+    shape(im, [(25, 62), (47, 62), (55, 86), (17, 86)], red, low, edge, lt, curve=False)                                             # robe
+    shape(im, [(32, 60), (40, 60), (43, 86), (29, 86)], gold, dgold, edge, curve=False)
+    shape(im, [(34, 62), (38, 62), (39.5, 86), (32.5, 86)], (110, 8, 28), (60, 2, 18), edge, curve=False, line=2)
+    shape(im, [(23, 35), (36, 31), (49, 35), (49, 50), (44, 62), (28, 62), (23, 50)], red, low, edge, lt)                          # armour
+    shape(im, [(24, 57), (48, 57), (47, 64), (25, 64)], gold, dgold, edge, curve=False)
+    shape(im, [(36, 35), (44, 41), (36, 55), (28, 41)], gold, dgold, edge, curve=False)
+    im = glow(im, lambda d, c: dot(d, 36, 43, 4.5, c), (255, 120, 30), 14, 1.6); d = ImageDraw.Draw(im)
+    dot(d, 36, 43, 3.6, edge); dot(d, 36, 43, 2.9, (255, 110, 30)); dot(d, 35.2, 42, 1.1, (255, 245, 200))
+    im = glow(im, lambda d, c: d.line(P([(36, 52), (36, 82)]), fill=c, width=70), (255, 110, 20), 24, 1.2)                          # great sword, point down
+    shape(im, [(32.6, 63), (39.4, 63), (38.8, 80), (36, 87), (33.2, 80)], (255, 250, 215), (255, 170, 70), (120, 30, 10), curve=False)
+    shape(im, [(24, 60), (48, 60), (46, 64), (26, 64)], gold, dgold, edge, curve=False); shape(im, [(34, 50), (38, 50), (38, 61), (34, 61)], (120, 60, 35), (60, 25, 20), edge, curve=False)
+    for m in (lambda p: p, mirror): shape(im, m([(29, 52), (37, 52), (37, 58), (29, 59)]), gold, dgold, edge)
+    im = flame(im, 36, 15, 24, 20, 0)                                                                                             # crown of fire
+    shape(im, [(36, 10), (45, 14), (46, 23), (42, 32), (36, 36), (30, 32), (26, 23), (27, 14)], red, low, edge, lt)
+    shape(im, [(26, 18), (24, 5), (31, 12), (36, 1), (41, 12), (48, 5), (46, 18), (36, 21)], gold, dgold, edge, curve=False)
+    shape(im, [(28, 20), (36, 23), (44, 20), (43, 26), (36, 28), (29, 26)], (25, 5, 12), (15, 2, 8), edge, curve=False, line=0, shine=0)
+    d = ImageDraw.Draw(im); dot(d, 36, 14.5, 2.2, edge); dot(d, 36, 14.5, 1.6, (120, 220, 255))
+    for x, s in ((31.8, 1), (40.2, -1)):
+        eyes = P([(x - 2.6 * s, 22.4), (x + 2 * s, 24.4), (x - 1.5 * s, 25.4)])
+        im = glow(im, lambda d, c: d.polygon(eyes, fill=c), (255, 200, 60), 8, 1.8); ImageDraw.Draw(im).polygon(eyes, fill=(255, 252, 215))
+    d = ImageDraw.Draw(im)
+    for _ in range(45): dot(d, rnd.uniform(0, 72), rnd.uniform(0, 80), rnd.uniform(.25, .8), rnd.choice(((255, 230, 140), (255, 160, 50))))
+    save(im, "crimson_flame_emperor.png")
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for draw in (fox, jelly, golem, manta, owl, serpent, suppressor, avenger, collector, guardian): draw()
+    for draw in (fox, jelly, golem, manta, owl, serpent, suppressor, avenger, collector, guardian, emperor): draw()

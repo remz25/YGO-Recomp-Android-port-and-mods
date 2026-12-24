@@ -1,7 +1,8 @@
 # Duel engine notes (European ROM, BYWP)
 
 What we know about how the game runs a duel, for writing new card effects.
-Addresses are for the European ROM only.
+Addresses are for the European ROM only. Menus, Fusion Deck, Tributes and Special
+Summons are in [convergence.md](convergence.md).
 
 **Proof levels.** *Seen running*: confirmed in a traced duel. *Read*: read from
 the machine code, not yet confirmed by a test. *Open*: not known.
