@@ -67,6 +67,8 @@ SERVANTS = {"servant_mouse": (0x11CA, 3), "servant_clown": (0x1008, 4), "servant
 SERVANT_SYSTEM = [(0x5EEB8, bytes.fromhex("70b5051c09041348"), 0, 0x4B1D4B20),
                   (0x1C72C, bytes.fromhex("009f1f4839180420"), 1, 0x4B1D4B21),
                   (0x6F92C, bytes.fromhex("0d4af378d9090d48"), 2, None)]
+# The Convergence Championship, systems/championship.s, with the draw of championship.toml.
+CHAMPIONSHIP_DRAW, OPPONENTS, PLACES = struct.pack("<I", 0x4B1D4B23), 28, 7
 # What Polymerization can make: u16 Konami IDs of the monster and its 2 (or 3) materials.
 RECIPES = [(0xC42EF0, 59), (0xC430C8, 4)]
 
@@ -200,6 +202,22 @@ def convergence(rom, monsters, colours, at):
                 records.append((recipe, b"\0\0"))
     return bytes(code), records, {konami_id: ROM_BUS + start["arrival"] + 4 * ARRIVAL[card["effect"]] | 1
                                   for konami_id, card in monsters if "effect" in card}
+
+
+def championship(at):
+    """The code for ROM offset `at`, with the table of the draw: first opponent and how many, by place."""
+    settings = tomllib.loads((HERE / "championship.toml").read_text("utf-8"))
+    bands, places = settings["bands"], settings["draw"]["places"]
+    if len(places) != PLACES:
+        sys.exit(f"championship.toml: `places` must name {PLACES} bands")
+    for name, (first, last) in bands.items():
+        if not 1 <= first <= last <= OPPONENTS or last - first + 1 < PLACES:     # so the draw always ends
+            sys.exit(f"championship.toml: band '{name}' must lie in 1-{OPPONENTS} and hold {PLACES} opponents or more")
+    code = (HERE / "systems/championship.bin").read_bytes()
+    code += b"\0" * (-len(code) % 4)
+    assert code.count(CHAMPIONSHIP_DRAW) == 1 and at % 4 == 0
+    code = code.replace(CHAMPIONSHIP_DRAW, struct.pack("<I", ROM_BUS + at + len(code)))
+    return code + b"".join(struct.pack("BB", bands[n][0], bands[n][1] - bands[n][0] + 1) for n in places)
 
 
 def effect_table(rom, resolves):
@@ -338,6 +356,9 @@ def main():
         free += code
         records = [r for r in records if r[0] not in hooks] + list(hooks.items())
         resolves |= routines
+    free += b"\0" * (-len(free) % 4)
+    print(f"championship at {ROM_BUS + FREE + len(free):#x}")
+    free += championship(FREE + len(free))                      # last, so nothing before it moves
     assert FREE + len(free) <= FREE_END and not any(rom[FREE:FREE + len(free)])
     records.append((FREE, bytes(free)))
     if resolves:

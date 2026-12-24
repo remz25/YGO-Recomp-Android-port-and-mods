@@ -1,0 +1,13 @@
+# The Convergence Championship: how its seven opponents are drawn. Read by make_patch.py.
+#
+# `bands` uses the game's own difficulty tiers (0-5, see research/CONVERGENCE_CHAMPIONSHIP_FEASIBILITY.md,
+# section 3): first and last opponent number of each band.
+[bands]
+easy = [1, 10]      # tiers 0-1: Tea ... Mako
+medium = [11, 19]   # tiers 2-3: Mai ... Odion
+hard = [20, 28]     # tiers 4-5: Ishizu ... Yami Yugi
+
+# One opponent is drawn from the named band for each place, never the same one twice.
+# The first three share the player's group, the other four make up the second group.
+[draw]
+places = ["easy", "medium", "hard", "easy", "medium", "medium", "hard"]
