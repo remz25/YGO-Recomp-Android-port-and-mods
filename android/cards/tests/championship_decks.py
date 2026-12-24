@@ -3,7 +3,8 @@
     pip install unicorn
     python3 cards/tests/championship_decks.py path/to/your_rom.gba
 
-Campaign: the same deck as in the ROM without the hook. Championship: the list of championship.toml is in it.
+Campaign: the same deck as without the hook. Championship: the list of championship.toml is in it; opponents not listed
+there have the deck of the original game, whatever they play in the campaign (campaign_decks.toml).
 """
 import collections, struct, sys, tomllib
 import championship_emulator as emulator
@@ -13,6 +14,11 @@ HOOK, BUILD, MODE, CAMPAIGN = 0x74798, 0x8074818, ENTRY(2) | 1, 0x802F319
 PLAYER = 0x201BFB4 + 0x13C4
 patched, original = ROM, bytearray(ROM)
 original[HOOK:HOOK + 8] = open(sys.argv[1], "rb").read()[HOOK:HOOK + 8]
+
+
+untouched = open(sys.argv[1], "rb").read()                       # the game's own table of decks
+own = bytearray(original)
+own[0xC483EC:0xC483EC + 12 * 29] = untouched[0xC483EC:0xC483EC + 12 * 29]
 
 
 def deck(rom, mode, opponent):
@@ -37,14 +43,15 @@ for o in range(1, 29):
     before, now, there = deck(original, CAMPAIGN, o), deck(patched, CAMPAIGN, o), deck(patched, MODE, o)
     assert before == now, o
     assert there[3] == before[3] and there[1] >= 40, (o, there[1:4], before[1:4])
+    game = deck(own, CAMPAIGN, o)
     if o not in settings:
-        assert there == before
+        assert there == game
         continue
     s = settings[o]
     for card, n in {**s.get("cards", {}), **s.get("add", {})}.items():
         assert there[0][names[card]] >= n, (o, card, there[0][names[card]])
     if "cards" in s and sum(s["cards"].values()) >= 40:
         assert there[0] == collections.Counter({names[c]: n for c, n in s["cards"].items()})
-    assert max(there[0].values()) <= 3 or max(before[0].values()) > 3, (o, there[0].most_common(3))
+    assert max(there[0].values()) <= 3 or max(game[0].values()) > 3, (o, there[0].most_common(3))
     print(o, there[1], "+", there[2], "cards", end="; ")
-print("\ncampaign decks unchanged: 28, Championship decks ok:", len(settings))
+print("\ncampaign decks the same without the hook: 28, Championship decks ok:", len(settings))

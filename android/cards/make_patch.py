@@ -249,7 +249,34 @@ def championship_decks(rom, decks, konami_ids, at):
             sys.exit(f"{name}: {len(cards)} cards, up to {cards.count(most)} of one; allowed are 60 and 3")
         struct.pack_into("<II", table, 8 * number, ROM_BUS + at + len(table) + len(lists), len(cards))
         lists += struct.pack(f"<{len(cards)}H", *cards)
+    for number in range(1, OPPONENTS + 1):                      # the others as in the game, whatever the campaign plays now
+        if not table[8 * number + 4]:
+            address, count = struct.unpack_from("<IH", rom, DECK_TABLE + 12 * number)
+            struct.pack_into("<II", table, 8 * number, ROM_BUS + at + len(table) + len(lists), count)
+            lists += rom[address - ROM_BUS:address - ROM_BUS + 2 * count]
     return bytes(table + lists)
+
+
+def campaign_decks(rom, at, konami_ids):
+    """The lists of campaign_decks.toml for ROM offset `at`, and the entries of the game's table that lead to them."""
+    lists, records = bytearray(), {}
+    for deck in tomllib.loads((HERE / "campaign_decks.toml").read_text("utf-8"))["deck"]:
+        number, name = deck["opponent"], f"campaign_decks.toml: deck of opponent {deck['opponent']}"
+        entry = DECK_TABLE + 12 * number
+        if not 1 <= number <= OPPONENTS or entry in records:
+            sys.exit(f"{name}: no such opponent, or listed twice")
+        cards = []
+        for group in ("monsters", "spells", "traps", "fusion"):
+            for card, count in deck.get(group, {}).items():
+                if card not in konami_ids or not 1 <= count <= 3:
+                    sys.exit(f"{name}: {count} x '{card}': no such card, or not 1 to 3 of it")
+                cards += [konami_ids[card]] * count
+        main = len(cards) - sum(deck.get("fusion", {}).values())
+        if not 40 <= main <= 60:
+            sys.exit(f"{name}: {main} cards, allowed are 40 to 60")
+        records[entry] = struct.pack("<IH", ROM_BUS + at + len(lists), len(cards))      # the notes behind it stay
+        lists += struct.pack(f"<{len(cards)}H", *cards)
+    return bytes(lists), records
 
 
 def championship(rom, at, konami_ids):
@@ -385,9 +412,10 @@ def main():
     rom = pathlib.Path(sys.argv[1]).read_bytes()
     if hashlib.sha1(rom).hexdigest() != SHA1:
         sys.exit("This is not the European ROM the card addresses were worked out for.")
-    index = {}
+    index, twice = {}, {}
     for i in range(CARDS):
-        index.setdefault(card_name(rom, i), i)
+        if index.setdefault(card_name(rom, i), i) != i:
+            twice[card_name(rom, i)] = i
 
     monsters = []                                                   # Convergence Monsters
     records, free, used, resolves = [], bytearray(), set(), {}      # free = new data for the empty end of the ROM
@@ -446,6 +474,11 @@ def main():
     free += code + b"\0" * (-len(code) % 4)
     code, more = ai(rom, FREE + len(free), ids, mode)          # last, so nothing before it moves
     free += code
+    hooks |= more
+    free += b"\0" * (-len(free) % 4)
+    second = {f"{name} 2": struct.unpack_from("<H", rom, KONAMI_IDS + 2 * i)[0] for name, i in twice.items()}
+    lists, more = campaign_decks(rom, FREE + len(free), ids | second)
+    free += lists
     hooks |= more
     assert not hooks.keys() & {at for at, _ in records}
     records += list(hooks.items())
