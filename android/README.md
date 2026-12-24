@@ -33,8 +33,14 @@ the same bytes. Delete the file and rebuild to play without the new cards.
 
 ## Card animations
 `native/card_effects.cpp` draws over the game when a card's effect routine
-starts, and holds the duel until the animation has played. Raigeki is the first
-one. The addresses are the European ROM's, so the USA ROM plays unanimated.
+starts, and holds the duel until the animation has played: Raigeki, Dark Hole,
+Heavy Storm and Monster Reborn. The addresses are the European ROM's, so the
+USA ROM plays unanimated.
+
+## Game speed
+`native/game_speed.cpp` runs the game's main loop a second time in some frames.
+Music and the picture rate stay normal. Pick Original, 1.25x (the default),
+1.5x or 2x in the in-game menu under Game.
 
 ## Build
 Clone `mstan/gbarecomp` (with submodules) and `mstan/recomp-ui` beside this

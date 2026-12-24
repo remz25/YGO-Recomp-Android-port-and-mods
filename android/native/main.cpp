@@ -1,5 +1,6 @@
 #include "card_effects.h"
 #include "game_entry.h"
+#include "game_speed.h"
 #include "mod_runtime.h"
 #include "runtime_arm.h"
 #include "sha1.h"
@@ -28,7 +29,10 @@ constexpr std::uint8_t kFrameWaitLoop[] = {   // ldrh r1,[r2]; mov r0,r3; and r0
 std::uint32_t frame_wait_pc = 0;
 
 int interpret_guest_code(std::uint32_t pc, int) {
-    if (pc == frame_wait_pc && pc) runtime_idle_backedge(pc);
+    game_speed::on_instruction();
+    if (pc == frame_wait_pc && pc) {
+        if (!game_speed::on_frame_wait()) runtime_idle_backedge(pc);
+    }
     card_effects::on_instruction(pc);
     return pc >= 0x4000u;
 }
@@ -106,6 +110,7 @@ void configure(gbarecomp::RunOptions& opts, bool mobile) {
     opts.mod_game_id = "ygo-wct2004";
     opts.prepare_mod_rom_data = apply_card_patches;
     opts.host_overlay = card_effects::draw;
+    game_speed::configure(opts);
     if (mobile) {
         opts.resume_suspend_state_on_launch = true;
         opts.ui_touch_friendly = true;
