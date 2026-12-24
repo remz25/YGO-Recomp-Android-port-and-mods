@@ -102,3 +102,15 @@ def = 1000
 effect = "abyssal_collector"
 art = "abyssal_collector.png"
 text = "When another monster is sent from your field to your Graveyard, gain 300 Life Points. This effect can only activate once per turn."
+
+[[card]]
+name = "Guardian of the Last Light"
+replaces = "Sorcerer of the Doomed"
+attribute = "LIGHT"
+type = "Fairy"
+level = 4
+atk = 1600
+def = 2000
+effect = "guardian_of_the_last_light"
+art = "guardian_of_the_last_light.png"
+text = "If another monster you control is destroyed and sent to the Graveyard by an opponent's card effect, gain 1000 Life Points."

@@ -21,7 +21,8 @@ Needs Android 9 or later on a 64-bit ARM phone.
     python3 cards/make_patch.py path/to/your_rom.gba
 
 A card with an `effect` line also gets new game code from `cards/effects/`
-(Arcane Suppression, Crimson Avenger and Abyssal Collector so far; status in [research/new-effects.md](research/new-effects.md)).
+(Arcane Suppression, Crimson Avenger, Abyssal Collector and Guardian of the
+Last Light so far; status in [research/new-effects.md](research/new-effects.md)).
 Save states only load with the card set they were made with; the game's own
 save is not affected.
 

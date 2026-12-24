@@ -10,7 +10,7 @@
 | Arcane Suppression | Armored Zombie (no. 95) | Verified | not yet |
 | Crimson Avenger | Corroding Shark (no. 523) | Verified | not yet |
 | Abyssal Collector | The Illusory Gentleman (no. 894) | Verified | not yet |
-| Guardian of the Last Light | | Not implemented | |
+| Guardian of the Last Light | Sorcerer of the Doomed (no. 780) | Verified | not yet |
 | Temporal Reversal | | Not implemented | |
 
 The ROM file is never changed. To get an original card back, remove its entry
@@ -129,3 +129,52 @@ Not tested: the fourth route to the Graveyard (`0x0802B8D4`), a control-changing
 card played in a duel, and a trigger answered with a Counter Trap. Known limit:
 if a Collector returns to the hand or is removed from play while its trigger is
 still waiting for a chain to end, it still gives the 300.
+
+## Guardian of the Last Light
+
+> If another monster you control is destroyed and sent to the Graveyard by an
+> opponent's card effect, gain 1000 Life Points.
+
+`cards/effects/guardian_of_the_last_light.s`. It runs in front of `0x0805ECE8`
+and acts only on the call from `0x0802A7C2`: a monster that an effect destroyed
+and that goes to the Graveyard. The trigger is an ordinary chain link, with its
+own effect-table entry in place of `0x1316`, a card not in this game.
+
+Whose effect it was: the player of the last chain entry, which is always the one
+being carried out. Destructions without a chain, or that are only a consequence
+of something else, are listed in the source by the address that orders them.
+
+Rulings chosen: one card that destroys several monsters gives 1000 in total. A
+Guardian destroyed by the same card gives nothing. Each copy triggers for itself.
+A monster you control but do not own counts. A monster that goes because its Call
+of the Haunted or Premature Burial was destroyed does not: your own card did it.
+
+| Test | Result |
+|---|---|
+| Computer plays Fissure on another monster | +1000 |
+| One card destroys one, two or three others | +1000 in total |
+| Two Guardians out, others destroyed | +2000 |
+| Both players have one, one card destroys on both sides | only the opponent of the card's player gains |
+| Your own card destroys your monster | nothing |
+| Raigeki or Dark Hole takes the Guardian too, first or last | nothing |
+| Battle; Tribute Summon | nothing |
+| Guardian face-down, or its effect switched off | nothing |
+| Banisher of the Light out | nothing |
+| Destroyed monster belongs to the other player | +1000 |
+| Together with Abyssal Collector | both, +1300 |
+| Without a chain: opponent's King Tiger Wanghu, Goblin Fan, Needle Wall, Bottomless Shifting Sand, Sword of Dragon's Soul | +1000 |
+| Your own King Tiger Wanghu, Bottomless Shifting Sand | nothing |
+| Opponent's Blind Destruction | trigger queued (the gain itself was not waited for) |
+| Dark Dust Spirit destroys the Guardian and others | nothing |
+| Premature Burial or Call of the Haunted destroyed by Heavy Storm (link set in memory) | nothing for the lost monster |
+| Two links of one chain destroy something (second one simulated in memory) | second trigger is queued |
+| Save state while the trigger waits, program restarted, loaded | same result as without saving |
+| Three duels without the new cards, 0.5.0 patch against this one | identical steps and duel memory |
+| Arcane Suppression, Crimson Avenger, Abyssal Collector: part of their tests again | still pass |
+
+Fields were set up in memory; the moves were then played.
+Not tested: Infinite Dismissal, Ekibyo Drakmord and a flipped Dark Dust Spirit
+(only read in the code), a real chain with two destroying cards, a control-changing
+card played in a duel, and a Counter Trap answer. Known limits: Ekibyo Drakmord
+always counts as the opponent's; if both players have King Tiger Wanghu, Goblin
+Fan or Infinite Dismissal face-up, theirs is taken to be the cause.

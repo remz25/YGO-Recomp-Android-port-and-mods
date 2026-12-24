@@ -30,7 +30,8 @@ ROM_BUS, CARD_ID = 0x08000000, struct.pack("<I", 0x4B1D4B1D)
 # where in its code the effect-table routine starts (None = the card needs no table entry).
 EFFECTS = {"arcane_suppression": (0x3E06C, bytes.fromhex("f0b54f464646c0b4"), None),
            "crimson_avenger": (0x2BFF0, bytes.fromhex("012132f0fbfb281c"), 0xE0),
-           "abyssal_collector": (0x5EEB8, bytes.fromhex("70b5051c09041348"), 0x1C0)}
+           "abyssal_collector": (0x5EEB8, bytes.fromhex("70b5051c09041348"), 0x1C0),
+           "guardian_of_the_last_light": (0x5ECE8, bytes.fromhex("f0b5051c0e1c104f"), 0x2C0)}
 # The game's effect table: u32 Konami ID (sorted), then 5 routines, the first resolves the
 # effect. Its length is fixed, so a new entry takes the place of one of these: cards that
 # are not in this game and that no code mentions.

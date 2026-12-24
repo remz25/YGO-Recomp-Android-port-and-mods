@@ -386,6 +386,36 @@ def collector():
     save(im, "abyssal_collector.png")
 
 
+def guardian():
+    im = radial(36, 26, 58, (255, 232, 160), (40, 44, 104)); edge = (46, 34, 60)
+    im = glow(im, lambda d, k: [d.polygon(P([(36, 24), (36 + 70 * math.cos(a - .05), 24 + 70 * math.sin(a - .05)), (36 + 70 * math.cos(a + .05), 24 + 70 * math.sin(a + .05))]), fill=k)
+                                for a in (math.pi * n / 7 for n in range(14))], (255, 226, 150), 14, .55)                 # rays
+    white, wlow, wlt = (250, 248, 255), (140, 150, 205), (255, 255, 255)
+    for m in (lambda p: p, mirror):
+        for k in range(5): shape(im, m([(30, 34 + 3 * k), (18, 22 + 7 * k), (3 + k, 3 + 13 * k), (1 + 2 * k, 12 + 13 * k), (12, 33 + 7 * k), (28, 42 + 3 * k)]), white, wlow, edge, wlt)  # wings
+    gold, glow_, glt = (244, 200, 92), (140, 88, 34), (255, 246, 196)
+    shape(im, [(30, 34), (42, 34), (46, 52), (54, 86), (18, 86), (26, 52)], (238, 240, 252), (118, 128, 184), edge, wlt)
+    for x in (27, 45): shape(im, [(36 + (x - 36) * .4, 52), (x + 2, 86), (x - 2, 86)], (170, 178, 222), (96, 104, 160), edge, line=0, shine=0)
+    shape(im, [(27, 32), (36, 36), (45, 32), (46, 44), (36, 54), (26, 44)], gold, glow_, edge, glt)                       # breastplate
+    for m in (lambda p: p, mirror): shape(im, m([(28, 30), (20, 32), (18, 39), (24, 42), (29, 38)]), gold, glow_, edge, glt)
+    shape(im, [(36, 8), (45, 13), (47, 26), (45, 35), (27, 35), (25, 26), (27, 13)], (250, 214, 120), (168, 106, 48), edge, glt)  # hair
+    shape(im, [(36, 13), (41.5, 17), (41.5, 25), (36, 31), (30.5, 25), (30.5, 17)], (255, 232, 214), (222, 170, 156), edge, wlt)
+    d = ImageDraw.Draw(im)
+    for x in (33.2, 38.8): d.ellipse(P([(x - 1.2, 21), (x + 1.2, 23.4)]), fill=(48, 84, 170)); dot(d, x - .3, 21.7, .4, (255, 255, 255))
+    d.line(P([(34.8, 27.4), (37.2, 27.4)]), fill=(150, 80, 84), width=4)
+    shape(im, [(29, 16), (36, 11), (43, 16), (42, 18.5), (36, 14.5), (30, 18.5)], gold, glow_, edge, glt, curve=False)
+    im = glow(im, lambda d, k: d.ellipse(P([(24, 1), (48, 8)]), outline=k, width=16), (255, 236, 150), 10, 1.3)           # halo
+    ImageDraw.Draw(im).ellipse(P([(24, 1), (48, 8)]), outline=(255, 250, 214), width=9)
+    shape(im, [(36, 44), (50, 48), (49, 64), (36, 77), (23, 64), (22, 48)], gold, glow_, edge, glt)                       # shield
+    shape(im, [(36, 48), (46, 51), (45, 62), (36, 72), (27, 62), (26, 51)], (120, 170, 240), (40, 60, 150), edge, wlt)
+    im = glow(im, lambda d, k: dot(d, 36, 59, 5, k), (255, 244, 180), 22, 1.7)                                            # the last light
+    ImageDraw.Draw(im).polygon(P([(36 + (8 if n % 4 == 0 else 5 if n % 2 == 0 else 1.7) * math.sin(math.pi * n / 8), 59 - (8 if n % 4 == 0 else 5 if n % 2 == 0 else 1.7) * math.cos(math.pi * n / 8)) for n in range(16)]), fill=(255, 253, 232))
+    for m in (lambda p: p, mirror): shape(im, m([(19, 40), (25, 42), (26, 52), (30, 56), (27, 60), (20, 54)]), (255, 232, 214), (214, 160, 150), edge, wlt)
+    rnd = random.Random(5)
+    for _ in range(24): dot(ImageDraw.Draw(im), rnd.uniform(0, 72), rnd.uniform(0, 80), rnd.uniform(.2, .6), (255, 250, 210))
+    save(im, "guardian_of_the_last_light.png")
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for draw in (fox, jelly, golem, manta, owl, serpent, suppressor, avenger, collector): draw()
+    for draw in (fox, jelly, golem, manta, owl, serpent, suppressor, avenger, collector, guardian): draw()

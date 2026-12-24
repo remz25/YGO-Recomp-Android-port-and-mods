@@ -153,6 +153,21 @@ Waiting triggers: list at `0x0201A660`, 20 bytes each, count (u16) at
 `0x0201AA24`; +0 card, +2 bit 0 player, bits 1-3 place, bits 4-8 zone. They wait
 until the current chain has ended.
 
+## Whose effect destroyed it
+
+`0x0802A9A0` (r0 player, r1 zone, r2 1 = destroyed) orders a destruction; the
+card itself goes in the call at `0x0802A9E2`, cards that depend on it in later
+calls. The chain count at `0x0201AA20` is 0 when no effect is being carried out;
+otherwise the last entry at `0x0201A8E0` is the effect that runs. Destroying
+calls outside a chain: `0x080674B0` Sword of Dragon's Soul, `0x080684A8` Ekibyo
+Drakmord, `0x0806F916` `0x0806FEBA` `0x0807071A` `0x08070A20` King Tiger Wanghu,
+`0x0807020C` Goblin Fan, `0x0806826E` Infinite Dismissal, `0x0802C48C`
+`0x0802C6FA` `0x0806FAF4` `0x080704B8` Dark Dust Spirit, `0x0806A4FC` Blind
+Destruction, `0x0806A5AA` Needle Wall, `0x08068C96` Bottomless Shifting Sand.
+
+A monster's zone lists its equips: count at +0x8E, entries (player | zone << 8)
+from +0x0E, their kinds from +0x4E (1 = equipped, seen).
+
 ## Free duel memory
 
 Zone byte +0x97, bits 2-7: no code uses them, and they stayed 0 in 430 samples of
