@@ -18,7 +18,7 @@ include("${GBARECOMP_ROOT}/cmake/GbaBuildProfile.cmake")
 include("${RECOMP_UI_ROOT}/recomp_ui.cmake")
 add_subdirectory("${GBARECOMP_ROOT}" "${CMAKE_BINARY_DIR}/gbarecomp_build" EXCLUDE_FROM_ALL)
 
-set(_sources main.cpp no_native_code.cpp "${GBARECOMP_ROOT}/src/runtime/game_main.cpp")
+set(_sources main.cpp card_effects.cpp no_native_code.cpp "${GBARECOMP_ROOT}/src/runtime/game_main.cpp")
 if(ANDROID)
     set(_t main)
     add_library(${_t} SHARED ${_sources})

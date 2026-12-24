@@ -31,6 +31,11 @@ the folder for your ROM's game code (BYWP is Europe) is applied in memory at
 launch, in name order; your ROM file is not changed. Two patches may not touch
 the same bytes. Delete the file and rebuild to play without the new cards.
 
+## Card animations
+`native/card_effects.cpp` draws over the game when a card's effect routine
+starts, and holds the duel until the animation has played. Raigeki is the first
+one. The addresses are the European ROM's, so the USA ROM plays unanimated.
+
 ## Build
 Clone `mstan/gbarecomp` (with submodules) and `mstan/recomp-ui` beside this
 repository, install NDK 27.1.12297006 and SDK 35, then in this folder:
