@@ -7,6 +7,8 @@
 @   its Spells while it has fewer than three monsters.
 @ dark_hole: the game played it whenever the other side had a monster, and even for Sangan's or Witch's sake
 @   alone. Now it must be worth it.
+@ ritual_search: when the computer summoned Senju or Sonic Bird, the game asked the *player* to choose from the
+@   computer's Deck. Its other search cards let the computer choose; now these two do as well.
 @ set_monster: with no good monster the game set the first one of its hand. Now the one with the highest DEF.
 @
 @ make_patch.py fills in the placeholder. Build: ../effects/build.sh
@@ -46,7 +48,11 @@
         bx      r3
 .endm
 
-start:  .word   before_summon - start, dark_hole - start, set_monster - start
+        .set CHOOSE,     0x8072430      @ card number of a search card -> what the computer takes of FOUND, -1 nothing
+        .set FOUND,      0x2023030      @ the fitting cards, 8 bytes each
+        .set FROM_DECK,  0x802CE0C      @ player, Konami ID: to the hand
+
+start:  .word   before_summon - start, dark_hole - start, set_monster - start, ritual_search - start
 
         .thumb_func
 before_summon:                          @ from 0x8076860. r0-r8 are free here
@@ -247,6 +253,31 @@ set_monster:                            @ from 0x8075BE0. r0-r9 are free here
         b       1b
 9:      movs    r0, r5
         goto    0x8075C4A
+
+        .thumb_func
+ritual_search:                          @ from 0x80494C8, the first step of both cards. r4 = chain entry, r0-r3 and r5 are free
+        ldr     r5, =KONAMI
+        ldrb    r0, [r4, #2]
+        lsls    r0, r0, #31
+        lsrs    r0, r0, #31             @ player
+        beq     2f
+        ldrh    r0, [r4]
+        call    CHOOSE
+        cmp     r0, #0
+        blt     1f
+        ldr     r1, =FOUND
+        lsls    r0, r0, #3
+        ldrh    r1, [r1, r0]
+        lsls    r1, r1, #17
+        lsrs    r1, r1, #16
+        ldrh    r1, [r5, r1]
+        movs    r0, #1
+        call    FROM_DECK
+        movs    r0, #0x7C               @ where the player's choice ends too
+        goto    0x8049692
+1:      movs    r0, #0
+        goto    0x8049692
+2:      goto    0x80494D0
 
 go:     bx      r3
         .pool

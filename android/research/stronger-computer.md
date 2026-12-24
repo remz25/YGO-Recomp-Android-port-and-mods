@@ -13,6 +13,7 @@ and which attack is good is still decided by the game's own checks.
 | It wins already and no monster helps | ends the phase | still plays Spells while it has fewer than three monsters |
 | Holding back Spells because of a set answer (Magic Jammer, White Hole and others) | rarely, from opponent 11 on often | often from opponent 6 on; in the Championship everybody |
 | Elegant Egotist, Curse of the Masked Beast | **never played** | played |
+| It summons Senju of the Thousand Hands or Sonic Bird | **you** had to choose the card from its Deck | it chooses, as with Sangan and its other search cards |
 
 Opponents 1-5 keep the careless side of the original, so that the start stays easy.
 
@@ -25,6 +26,8 @@ of set monsters.
 |---|---|
 | 23 situations, 16 times each, before and after (`cards/tests/computer_choices.py`) | PASS |
 | In the running game, whole turns: Pot of Greed, Graceful Charity, Raigeki, Feather Duster, Dark Hole (played and kept), best wall, Elegant Egotist, The Masked Beast's Ritual | PASS |
+| Senju and Sonic Bird of the computer, with and without a fitting card in the Deck; then its Ritual of Relinquished | PASS |
+| Senju and Sonic Bird of the player: the list appears as before, one card comes to the hand | PASS |
 | 7 Completed | FAIL: the game asks for ATK or DEF, the computer never answers, the duel hangs. So it is left out, as in the original |
 
 ## Limits

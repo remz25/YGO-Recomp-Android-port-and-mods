@@ -81,7 +81,8 @@ CHAMPIONSHIP_SYSTEM = [(0x74798, bytes.fromhex("f0b54f464646c0b4"), 16), (0x7CFF
                        (0x8A0A0, bytes.fromhex("f0b50004040c0904"), 12), (0x855B4, bytes.fromhex("30b50f4d28794406"), 13)]
 # The computer's main phase, systems/ai.s; it needs to know the Championship's mode.
 AI_MODE = struct.pack("<I", 0x4B1D4B28)
-AI_SYSTEM = [(0x76860, bytes.fromhex("fcf748ff80460127"), 0), (0x74EE4, bytes.fromhex("f0b5474680b40124"), 1), (0x75BE0, bytes.fromhex("00271d4850440178"), 2)]
+AI_SYSTEM = [(0x76860, bytes.fromhex("fcf748ff80460127"), 0), (0x74EE4, bytes.fromhex("f0b5474680b40124"), 1), (0x75BE0, bytes.fromhex("00271d4850440178"), 2),
+             (0x494C8, bytes.fromhex("a578e807c00f0b4d"), 3)]
 AI_SKIPS = [(0x75054, bytes.fromhex("0020"), 0x75076), (0x7508E, bytes.fromhex("3a49"), 0x750D8)]    # its two other reasons for Dark Hole
 # The Spells the computer plays without special code. Entries of cards that do not exist make room for some it never played.
 # Not every Spell can go in here: 7 Completed asks for ATK or DEF, and the computer never answers (the duel hangs).
