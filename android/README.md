@@ -61,9 +61,9 @@ All 28 campaign opponents play complete decks around their theme ([cards/campaig
 ([cards/championship.toml](cards/championship.toml), [research/convergence-championship.md](research/convergence-championship.md)).
 Campaign records and unlocking stay separate from it.
 
-## Deck recipes and duel fields
+## Deck recipes, duel fields and card backs
 
-Options > Championship & Customise has two more entries:
+Options > Championship & Customise has three more entries:
 
 - **Deck Recipes:** 24 places for decks with a name of your own. Save a deck, load it into one of the game's
   three decks, look at its cards, rename, copy or delete it. To edit one, load it, change the deck in the game's
@@ -72,15 +72,31 @@ Options > Championship & Customise has two more entries:
   losing power while saving never costs the one before.
 - **Duel Field:** the seven fields of the original game and eight new ones, opened by victories. The default is
   the original look, where the opponent's Level decides.
+- **Card Back:** the pattern in seven other colours, opened by victories, for both players. The golden edge stays,
+  because the cards' frames share its colours. The default is the original.
 
-Recipes, field and the Championship lie in a part of the save file that the original game leaves empty; the campaign's
+Recipes, field, card back and the Championship lie in a part of the save file that the original game leaves empty; the campaign's
 save stays as it was. Code: [cards/custom](cards/custom), test: `cards/tests/deck_recipes.py`.
 
-## Card animations
-`native/card_effects.cpp` draws over the game when a card's effect routine
-starts, and holds the duel until the animation has played: Raigeki, Dark Hole,
-Heavy Storm and Monster Reborn. The addresses are the European ROM's, so the
-USA ROM plays unanimated.
+## Starter deck
+
+A new campaign starts with three decks that the game draws at random. The first is now "Verdant Dominion", 40 EARTH
+cards and Ancient Verdant Dragon ([cards/starter_deck.toml](cards/starter_deck.toml), [report](research/starter-deck.md)).
+The other two are drawn as before, and a campaign already begun changes nothing. Delete the file and run
+`make_patch.py` to have three random decks again.
+
+## Duel effects and card animations
+The app draws them over the finished picture; the game's own data and rules are not touched.
+
+- `native/duel_effects.cpp`: Normal, Tribute, Special, Ritual, Fusion and Convergence Summons, their materials, strong and
+  famous monsters, attacks, direct attacks, destroyed cards, Life Points, victory and defeat.
+- `native/card_effects.cpp`: key cards. Raigeki, Dark Hole, Heavy Storm, Monster Reborn, Harpie's Feather Duster, Mirror Force,
+  Magic Cylinder, Pot of Greed, Graceful Charity, Swords of Revealing Light, Torrential Tribute, Ring of Destruction, Mystical
+  Space Typhoon, Solemn Judgment, Trap Hole, Bottomless Trap Hole, Change of Heart, Premature Burial, Call of the Haunted,
+  Raimei and the Spells that burn Life Points. The duel waits until such an animation has played.
+
+In-game menu > Game > Duel effects: Full, Short (twice as fast) or Off (the original picture, no waiting). The addresses are
+the European ROM's; the USA ROM plays without effects.
 
 ## Card pictures
 

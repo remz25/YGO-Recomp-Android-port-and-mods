@@ -51,6 +51,9 @@ Because the pattern repeats and the mat lies on top, a field can suggest a place
 
 ## Card backs
 
+Built in 0.15.0 in a simpler way than designed here: only the pattern's seven colours change, which no frame uses. No new
+pictures were needed. The design as it was:
+
 * The small back is 16 tiles (512 bytes) for upright cards; further sizes for turned, moving and enlarged cards follow at `0x08678BCC` and later. All have to be drawn, or a card changes its back while it moves.
 * Five places in the code use the small one, three to eight its palettes. The palettes are shared with the small card frames, so a new back may use only those colours, or gets the free palette 9. [Open: is it free in all duel screens?]
 * Both players would show the same back. Different backs for the two sides need twice the tiles: Difficult.

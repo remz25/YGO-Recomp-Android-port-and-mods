@@ -1,20 +1,31 @@
 # WCT2004: duel customisation, state and plan
 
-## State
+## State (version 0.15.0)
 
-| Part | Proposed | Tried in a throwaway copy | Implemented | Tested on a phone |
-|---|---|---|---|---|
-| Choosing one of the 7 original fields | yes | yes, by changing memory in a running duel: all seven appear correctly | **no** | no |
-| New fields | yes | yes: Volcano, Ocean, Forest, Convergence, each with a mat colour | **no** | no |
-| Card backs | yes | no | **no** | no |
-| Summon, attack and other effects | yes | no; places and lengths measured | **no** (only the four older card animations) | no |
-| Victory and defeat | yes | no | **no** | no |
-| Deck recipes | yes | no; storage and check routines read in the code | **no** | no |
-| Customisation menu | yes | no; the way is proven by the Championship entry | **no** | no |
+"Tested" means in the emulator or in the desktop build of the app. Nothing here has been tried on a phone yet.
 
-The ROM patch, the app, cards, decks, campaign and save were **not changed** for this.
+| Part | Implemented | Tested | Notes |
+|---|---|---|---|
+| Deck recipes, free names | yes | PASS: `cards/tests/deck_recipes.py` | 24 places, two copies of each |
+| Seven original and eight new fields, mat colours | yes | PASS | opened by victories |
+| Menu, unlocking | yes | PASS | Options > Championship & Customise |
+| Card backs in seven colours | yes | PASS: a duel of 406 pictures is, pixel for pixel, the one of a ROM whose own colours were exchanged (Sapphire and Convergence) | places below |
+| Effects for summons, battles, Life Points | yes, in the app | PASS in the emulator, see below | Full, Short, Off |
+| Victory and defeat, boss and Championship final | yes, in the app | PASS for normal victory, boss victory and defeat; **final of the Championship NOT TESTED** | |
+| Shaking of the picture | **no** | - | the app can only draw over the finished picture, not move it |
+| Different card backs for the two players | **no** | - | both sides share one palette |
 
-## Plan
+**Card backs.** The pattern alone uses colours 5 to 11 of palette `0x0867838C`; frames use the others. Three places load
+them: the setup of the duel's screen (`0x0807A254`), the opponent's hand coming out of the dark (`0x0802743C`) and the way back
+from a card's own page (`0x0807A3DC`, from the copy at `0x086B0714`).
+
+**Effects.** Whole duels ran to their end with Full, Short and Off. A duel with Full and one with Off from the same start end
+the same way (8000 to 1000 Life Points, turn 7), so the effects do not touch the duel.
+
+Also PASS: five monsters destroyed one after another, a question about a chain in between, Short, and a state saved in the
+middle of an animation, loaded during it and long after.
+
+## Plan, as it was before the work
 
 Each stage is one commit and one test version; the version before it stays available.
 
@@ -36,10 +47,3 @@ Each stage is one commit and one test version; the version before it stays avail
 * An own animation for each monster.
 * Fields with a drawn room: the pattern repeats every 32 pixels.
 * Different card backs for the two players in the first version.
-
-## Decisions needed
-
-1. Order and stages as above?
-2. Unlock fields by victories, or have all from the start?
-3. Championship with its own fields (stadium, final in the Convergence arena)?
-4. "New game" keeps the recipes?
