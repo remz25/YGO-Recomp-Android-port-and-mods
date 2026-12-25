@@ -1,0 +1,62 @@
+# How the computer plays each deck, beyond what the game's own routines do (hack/ai.c). Several words may be joined.
+#   standard    the game's own play and nothing else: the first opponents of the campaign
+#   balanced    looks for the winning blow before the battle, Summons a Monarch for its effect, Fusion with Power Bond first
+# all the others are balanced and also:
+#   aggressive  attacks an equally strong monster when it has the greater number
+#   defensive   does not attack if a stronger monster of the player would then stand before its attacker
+#   control     clears the field with Raigeki before the battle, not after it
+#   tribute     gives a weak monster for a Monarch more readily
+#   fusion      Polymerization before the battle, while the materials still live
+# Nobody gets Life Points, cards or knowledge of hidden cards for it.
+
+[campaign]          # by the number of the list in opponents.toml
+1 = "standard"      # Kaiba Mokuba
+2 = "standard"      # Tea Gardner
+3 = "standard"      # Rex Raptor
+4 = "standard"      # Espa Roba
+5 = "standard"      # Trusdale
+6 = "standard"      # Duke Devlin
+7 = "balanced"      # Mako Tsunami
+8 = "aggressive"    # Weevil Underwood
+9 = "aggressive"    # Mai Valentine
+10 = "aggressive"   # Bandit Keith
+11 = "fusion"       # Joey Wheeler
+12 = "defensive"    # Tea Gardner
+13 = "defensive"    # Rare Hunter
+14 = "control"      # Arkana
+15 = "defensive"    # Strings
+16 = "balanced"     # Umbra & Lumis
+17 = "defensive"    # Odion
+18 = "aggressive"   # Joey Wheeler
+19 = "control"      # Maximillion Pegasus
+20 = "control"      # Marik Ishtar
+21 = "defensive"    # Bakura Ryou
+22 = "defensive"    # Ishizu Ishtar
+23 = "aggressive"   # Kaiba Seto
+24 = "defensive"    # Marik Ishtar
+25 = "defensive"    # Shadi
+26 = "fusion control"   # Yugi Muto
+
+[boss]
+"Rex Raptor" = "aggressive"
+"Weevil Underwood" = "aggressive"
+"Mako Tsunami" = "balanced"
+"Seto Kaiba" = "aggressive"
+"Maximillion Pegasus" = "control"
+"Rare Hunter" = "defensive"
+"Bandit Keith" = "aggressive fusion"
+"Yami Bakura" = "defensive"
+"Yami Marik" = "control"
+
+[themed]
+"Cyber Dragon" = "aggressive fusion"
+"Ancient Gear" = "aggressive"
+"Thunder Monarch" = "tribute control"
+"Rock Monarch" = "tribute defensive"
+"Frost Monarch" = "tribute control"
+"Firestorm Monarch" = "tribute aggressive"
+"Storm Monarch" = "tribute aggressive"
+"Shadow Monarch" = "tribute control"
+"Cyber End" = "aggressive fusion"
+
+# decks of the quests and the Pharaoh's Challenge that are not named here: balanced

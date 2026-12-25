@@ -53,7 +53,7 @@ def block(version=2, **values):                                     # version 1:
 # our second block (Progress in hack/progress.h)
 PROGRESS_AT, MORE = 0x2400, dict(counter=(4, "I"), day=(10, "H"), promised=(12, "16H"), promised_feats=(44, "I"), total=(48, "16I"), earned=(112, "I"), milestones=(116, "I"), met=(120, "I"),
     xp=(124, "I"), feats=(128, "I"), feats_told=(132, "I"), titles=(136, "I"), titles_told=(140, "I"), paid=(144, "64B"), told=(208, "64B"), packs=(272, "H"), title=(274, "B"), bosses=(275, "B"),
-    champion=(276, "B"), quests=(277, "B"), challenges=(278, "B"), quiet=(279, "B"), queue=(280, "64B"))
+    champion=(276, "B"), quests=(277, "B"), challenges=(278, "B"), quiet=(279, "B"), queue=(280, "64B"), task_from=(344, "3I"), task_week=(356, "H"), tasks=(358, "B"))
 ALL = 0xFFFFFFFF
 # behind each copy of the first block (More in hack/events.h)
 BEHIND = dict(counter=(4, "I"), challenges=(8, "I"), trials=(12, "I"), week=(16, "H"), stage=(18, "B"), state=(19, "B"), once=(20, "B"), told=(21, "B"), once_stage=(22, "8B"), cleared=(30, "H"), week_told=(32, "B"), week_was_told=(33, "B"))
@@ -255,6 +255,7 @@ def t_bosses(which=None):
     for n in range(1086, 0, -1): numbers[ROM[0x385524 + 64 * n:][:64].split(b"\0")[0].decode("latin1").strip()] = n
     added = tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))
     for n, c in enumerate(added["cards"] + added["spells"] + added["two_material"] + added["others"], 1087): numbers[c] = n
+    numbers["Temporal Reversal"] = 1159                                # the last one, behind the Gods and the themed cards
     for i, b in enumerate(CONFIG["boss"]):
         if which and i not in which: continue
         g = Game(10, blk=dict(pending=i + 1, called=1, wins=4)); before = g.cards()

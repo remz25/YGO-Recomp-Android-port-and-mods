@@ -324,6 +324,7 @@ void make_deck(u32 deck) {                                          // 40 cards 
     else if (ours() && (b_->playing == QUEST || b_->playing == THEMED || b_->playing == PHARAOH || (b_->playing == EVENT_ && quest_deck()))) { STYLE = 0xF; c = quest_deck(); }
     else if (deck - 1 < LISTS) { c = data->list[deck]; STYLE = *c++; }
     else { game_deck(deck); return; }
+    STYLE = (STYLE & 0xFFFF) | (*c & 0x8000 ? *c++ & 0x7FFF : STYLE == 0xF) << 16;     // our own ways of playing: ai.c
     while (*c) add_to_deck(1, card_id(*c++));
 }
 void make_our_pack(u16 *to, u32 type) {

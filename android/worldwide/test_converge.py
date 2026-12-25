@@ -26,7 +26,7 @@ kind = lambda n: stat(n) >> 18 & 3
 type_ = lambda n: stat(n) >> 20 & 31
 level = lambda n: stat(n) >> 25 & 15
 attribute = lambda n: stat(n) >> 29
-name = lambda n: T.ROM[NAMES + 64 * n:][:64].split(b"\0")[0].decode("latin1").strip()
+name = lambda n: T.ROM[NAMES + 64 * n:NAMES + 64 * n + 64].split(b"\0")[0].decode("latin1").strip()
 zone = lambda p, z: 0x0201900C + 0xD64 * p + 0x94 * z
 
 

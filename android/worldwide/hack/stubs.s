@@ -13,7 +13,7 @@
 @ themed.c
         .word   fusion_materials, fusion_begins, substitute, not_special
 @ reversal.c
-        .word   computer_answers
+        .word   computer_answers, ai_fight
 
 @ The card view, 0x0800F25C: r0 = the card's stat word, r5 = the mask of its Type; -> r3 = the Type whose name is written. Attribute 7 is a God: Divine-Beast.
         .thumb_func

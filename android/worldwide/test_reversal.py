@@ -105,7 +105,7 @@ def traps():
                     for _ in range(bin(m & ACTIVATE - 1).count("1")): g.press("right", 16)
                     g.press("a", 40); break
                 g.press("b", 20)
-            elif message(g): g.press("b" if offered and not answer else "a", 12)
+            elif message(g): g.press("a", 12)
             else: g.run(12)
         g.until(lambda: -him in in_pile(g, 1, GRAVE), "", 80, 10); g.run(200); d.resolve(); g.shot()
         check(f"the computer's {what}: reversed by the player", REVERSAL in in_pile(g, 0, GRAVE) and -him in in_pile(g, 1, GRAVE) and strong in on_field(g, 0)[:5], (in_pile(g, 0, GRAVE), in_pile(g, 1, GRAVE), on_field(g, 0)[:6]))

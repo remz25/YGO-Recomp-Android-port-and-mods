@@ -127,6 +127,12 @@ def attacks():
     check("  (it did not reach)", g.u16(SIDE(1)) == 8000 and a not in on_field(g, 0)[:5], (g.u16(SIDE(1)), on_field(g, 0)))
 
 
+def at_line(g, n):
+    for _ in range(20):
+        if g.u8(T.CURSOR) == n: break
+        g.press("down" if g.u8(T.CURSOR) < n else "up", 12)
+
+
 def boss(r=None, how="won", **k):
     g = game(3, r, pending=1, called=1, **k); g.overview(); g.item(2); return g
 
@@ -179,7 +185,7 @@ def boss_with(l, i, start, plus):
     if not g: g = STATE["g"] = boss(record()); g.to_duel(); STATE["p"] = save(g)
     load(g, STATE["p"]); g.run(2); k = NAMES.index(l["count"])
     r = record({l["count"]: start}, 0, 0, [0] * i + [due(i, start)[1]], counter=50); C.memmove(g.chip_at + SAVED, r, 512); C.memmove(g.chip_at + SAVED + 512, bytes(512), 512); g.write(PG, r)
-    g.write(CD + 4, bytes(24)); g.write(CD + 4 + 2 * k, struct.pack("<H", plus)); g.write(SIDE(1), b"\0\0"); g.until(lambda: g.u32(PG + 4) > 50, "a", 300, 10); g.run(10)
+    g.write(CD + 4, bytes(24)); g.write(CD + 4 + 2 * k, struct.pack("<H", plus)); g.write(SIDE(1), b"\0\0"); g.until(lambda: g.u32(PG + 4) > 50, "a", 300, 10); g.run(60)
     return progress(g), g.block()
 STATE = {}
 
@@ -229,8 +235,8 @@ def news():
     p = progress(g); want = 200 + 250 + 25 + 75; check("the page comes, with 40 and 50 Spells, 5 Traps, 10 duels", ok and p["ladders"] == [8, 1, 0, 0, 0, 6, 2] and p["milestones"] == want and g.block()["dp"] == want + DUEL, (ok, p, g.block()["dp"]))
     c = g.chip(); g.press("a", 60); g.map(); g.run(60); g.shot(); check("  A: seen, back to the map", progress(g)["ladders_told"] == p["ladders"], progress(g)); h = T.Game(chip=g.chip()); h.run(200); check("  not again", h.page() != P_NEWS and h.map() and h.block()["dp"] == want + DUEL)
     h = T.Game(chip=c); ok = h.until(lambda: h.on(P_NEWS), "", 60, 10); h.press("a", 60); h.map(); h.run(60); check("  switched off on the page: shown again, not paid again", ok and h.block()["dp"] == want + DUEL and progress(h)["earned"] == want + DUEL, (ok, h.block()["dp"]))
-    g = h; Q.page(g, P_CITY); g.shot(); g.press("up", 20); g.shot(); g.press("a", 60); g.press("up", 12); g.press("a", 60); ok = g.until(lambda: g.on(P_RECORDS), "", 20); g.shot(); check("Battle City, Duelist Profile, Duelist Records", ok); g.press("b", 60); g.press("b", 60); check("  B leads back to its line", g.until(lambda: g.on(P_CITY), "", 20) and g.u8(CURSOR) == 9, g.u8(CURSOR))
-    g = game(3, record({n: 0 for n in NAMES})); g.map(); Q.page(g, P_CITY); g.press("up", 20); g.press("a", 90); g.shot(); g.sheet("progress_pages", 4)
+    g = h; Q.page(g, P_CITY); g.shot(); at_line(g, 9); g.shot(); g.press("a", 60); g.press("up", 12); g.press("a", 60); ok = g.until(lambda: g.on(P_RECORDS), "", 20); g.shot(); check("Battle City, Duelist Profile, Duelist Records", ok); g.press("b", 60); g.press("b", 60); check("  B leads back to its line", g.until(lambda: g.on(P_CITY), "", 20) and g.u8(CURSOR) == 9, g.u8(CURSOR))
+    g = game(3, record({n: 0 for n in NAMES})); g.map(); Q.page(g, P_CITY); at_line(g, 9); g.press("a", 90); g.shot(); g.sheet("progress_pages", 4)
 
 
 def saves():
@@ -289,14 +295,14 @@ def duel_with(more=None, own=None, foe=0, counts={}, cd=(), piles=(), boss_=0, w
     g = STATE.get("g2")
     if not g: g = STATE["g2"] = boss(record()); g.to_duel(); STATE["p2"] = save(g)
     load(g, STATE["p2"]); g.run(2)
-    r = T.record(**{**T.NOTHING_LEFT, "counter": 50, **values}); C.memmove(g.chip_at + SAVED, r, 512); C.memmove(g.chip_at + SAVED + 512, bytes(512), 512); g.write(PG, r)
+    r = T.record(**{**T.NOTHING_LEFT, "counter": 50, "task_week": (g.day() - 1) // 7 + 1, "tasks": 7, **values}); C.memmove(g.chip_at + SAVED, r, 512); C.memmove(g.chip_at + SAVED + 512, bytes(512), 512); g.write(PG, r)
     c = bytearray(g.read(CD, 86)); c[4:36] = bytes(32)
     for k, v in counts.items(): struct.pack_into("<H", c, 4 + 2 * NAMES.index(k), v)
     for at, f, v in cd: struct.pack_into("<" + f, c, at, v)
     g.write(CD, c)
     for a, v in piles: g.write(a, v)
     if own: g.write(SIDE(0), struct.pack("<H", own))
-    g.write(SIDE(1 if win else 0), b"\0\0"); g.until(lambda: g.u32(PG + 4) > 50, "a", 300, 10); g.run(10)
+    g.write(SIDE(1 if win else 0), b"\0\0"); g.until(lambda: g.u32(PG + 4) > 50, "a", 300, 10); g.run(60)
     return progress(g), g.block()
 
 
@@ -385,7 +391,7 @@ def title_tests():
     g.press("down", 12); g.press("a", 40); check("  a locked one is refused, the old one stays", progress(g)["title"] == 2); g.press("down", 12); g.press("down", 12); g.press("a", 40); check("  another one takes its place", progress(g)["title"] == 5); g.press("a", 40); check("  A again takes it off", progress(g)["title"] == 0); g.press("a", 40)
     g.press("b", 60); g.shot(); c = g.chip(); h = T.Game(chip=c); profile(h); h.shot(); check("  worn after switching off", progress(h)["title"] == 5); h.press("b", 60); h.shot(); check("  B leads back to Battle City, to its line", h.on(P_CITY) and h.u8(CURSOR) == 9); h.sheet("titles", 4)
 def profile(g, row=None):
-    Q.page(g, P_CITY); g.press("up", 20); g.press("a", 60); ok = g.until(lambda: g.on(P_PROFILE), "", 20)
+    Q.page(g, P_CITY); at_line(g, 9); g.press("a", 60); ok = g.until(lambda: g.on(P_PROFILE), "", 20)
     if row is not None:
         for _ in range(row): g.press("down", 10)
         g.press("a", 60)
@@ -450,7 +456,11 @@ def progress_rows(g, page):
     return {P_TITLES: len(TITLES), P_FEATS: sum(not f.get("hidden") or known >> i & 1 for i, f in enumerate(FEATS)), P_TRACKS: progression()["tracks"] - len(LADDERS) - 1}.get(page, 0)
 
 
-PARTS = dict(levels=levels, feats_1=feats_1, feats_2=feats_2, feats_3=feats_3, seen=seen, deck=deck, titles=title_tests, collection=collection, packs=packs, all_packs=all_packs, eye=eye, older=older, pages=pages, summons=summons, fusion=fusion, spells=spells, traps=traps, attacks=attacks, ends=ends, surrender=surrender, off=off, ordinary=ordinary_duel, news=news, saves=saves, match=match, under=under)
+def feats_4():
+    feat("Spell Storm", did(spells=7), did(spells=6)); feat("Surprise Party", did(flips=3), did(flips=2)); feat("Old Rites", did(rituals=1), did())
+    feat("Swift Victory", dict(piles=[(TURN, struct.pack("<H", 7))]), dict(piles=[(TURN, struct.pack("<H", 8))])); feat("Demolition", did(destroyed=10), did(destroyed=9))
+    feat("Overkill", dict(cd=[(*BATTLE_, 8000)]), dict(cd=[(*BATTLE_, 7999)])); feat("Patient Hand", did(attacks=3), did(attacks=4)); feat("Walking Library", dict(piles=[(T.SAVE + 0x20C8, struct.pack("<H", 60))]), dict(piles=[(T.SAVE + 0x20C8, struct.pack("<H", 59))]))
+PARTS = dict(feats_4=feats_4, levels=levels, feats_1=feats_1, feats_2=feats_2, feats_3=feats_3, seen=seen, deck=deck, titles=title_tests, collection=collection, packs=packs, all_packs=all_packs, eye=eye, older=older, pages=pages, summons=summons, fusion=fusion, spells=spells, traps=traps, attacks=attacks, ends=ends, surrender=surrender, off=off, ordinary=ordinary_duel, news=news, saves=saves, match=match, under=under)
 for _i, _l in enumerate(LADDERS): PARTS["ladder_" + _l["count"]] = lambda i=_i: one_ladder(i)
 def one_ladder(i):
     bad = []; l = LADDERS[i]; name = l["count"]

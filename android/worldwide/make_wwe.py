@@ -117,14 +117,14 @@ def patch(rom):
         if not 40 <= main <= 60: sys.exit(f"{b['name']}: {main} cards in the deck; 40 to 60 are needed. Fusion Monsters: {fusion}")
         ids = lambda l: put(struct.pack(f"<{len(l) + 1}H", *l, 0))
         bosses += struct.pack("<4BHxx7I", 1, k, u8_deck(rom, k), 0x6B, number[b["field"]], field(b["look"]), string(b["name"]), string(b["title"]), string(b["pack"]),
-                              ids(cards + own), ids([card(c) for c in b["theme"]]), ids([card(c) for c in b.get("convergence", [])]))
+                              ids([way("boss", b["name"])] + cards + own), ids([card(c) for c in b["theme"]]), ids([card(c) for c in b.get("convergence", [])]))
         speeches += [speech(b["duelist"], b[w]) for w in ("intro", "beaten", "wins", "draw", "again", "friend")]
     quests, more = quest_data(rom, config, duelists, card, ids, string, put, speech, len(speeches), limit, number, new, lambda k: u8_deck(rom, k)); speeches += more
     duels, more = duel_data(rom, config, duelists, card, ids, string, put, speech, len(speeches), limit, number, new, lambda k: u8_deck(rom, k)); speeches += more
     happenings, more = events_data(rom, city, config, duelists, card, ids, string, put, speech, len(speeches), new, lambda k: u8_deck(rom, k)); speeches += more
     table = put(struct.pack(f"<{len(speeches)}I", *speeches))
     names = [string(n) for n in duelists]
-    lists = [0] + [put(struct.pack(f"<{len(c) + 2}H", play, *c, 0)) for _, (c, play) in sorted(opponents.read(rom, number, config["boss"]).items())]
+    lists = [0] + [put(struct.pack(f"<{len(c) + 3}H", play, way("campaign", k), *c, 0)) for k, (c, play) in sorted(opponents.read(rom, number, config["boss"]).items())]
     for i, b in enumerate(config["boss"]): sources.note("boss", i, [card(c) for c in b["convergence"]])
     head = struct.pack("<I4B", 0x44455857, config["wins"], config["weeks"], len(config["boss"]), config["first_wins"]) + bosses.ljust(16 * 36, b"\0")
     head += struct.pack("<24I", *names) + bytes([0] + [config["strength"][n] for n in duelists[1:]]) + struct.pack("<3I", table, len(speeches), put(struct.pack(f"<{len(lists)}I", *lists)))
@@ -154,7 +154,7 @@ def patch(rom):
     if bytes(rom[CODE:CODE_LIMIT]).strip(b"\0\xff"): sys.exit("The space for the code is not free.")
     rom[CODE:CODE + len(code)] = code
     day_begins, map_step, map_chosen, map_duel_over, make_deck, make_our_pack, new_game, speech_, background = struct.unpack_from("<9I", code)
-    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<59I", code, 36)
+    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<60I", code, 36)
 
     def pointer(at, old, new):
         assert u32(at) == old, hex(at)
@@ -257,6 +257,7 @@ def patch(rom):
     call(0x47C7C, 0x46B98, far(rest[42]))                           # may this one stand for another?
     there = far(rest[43])
     call(0x27B22, 0x67350, far(rest[44]))                           # the computer answers an activation: Temporal Reversal
+    calls(0x668F4, rest[45], 5)                                     # how a Battle Phase would end, in its head: hack/ai.c
     for a in SPECIALS: call(a, 0x10D64, there)      # "cannot be Special Summoned", where it is not asked in one breath with "can it be Summoned?"
     calls(0x642F8, rest[38], 11, far_keeping)                       # Normal Summon and Set: with Tributes?
     call(0x47F2C, 0x64864, far(rest[39]))                           # the summon of Polymerization, which Fusion Gate uses too
@@ -435,7 +436,7 @@ def duel_data(rom, config, duelists, card, ids, string, put, speech, first, limi
         for line, wide in ((q["name"], 140 if not reward else 100), (q["text"], 220), (q.get("prize", ""), 185)):
             if width(rom, line) > wide: sys.exit(f"{q['name']}: too wide for the page: {line}")
         k = duelists.index(q["opponent"])
-        return struct.pack("<5I3H6B", string(q["name"]), string(q["text"]), string(q.get("prize", "")), ids([card(c) for c, n in deck.items() for _ in range(n)]), ids([card(c) for c in q["reward"]]) if reward else 0,
+        return struct.pack("<5I3H6B", string(q["name"]), string(q["text"]), string(q.get("prize", "")), ids([way("themed", q["name"], "balanced")] + [card(c) for c, n in deck.items() for _ in range(n)]), ids([card(c) for c in q["reward"]]) if reward else 0,
                            *(say(q.get("speaker", q["opponent"]), q[w]) for w in ("say", "won", "lost")), k, music(k), q.get("wins", 0), 0, 0, 0)
     duels = b"".join(duel(q, True) for q in t["duel"])
     for i, q in enumerate(t["duel"]): sources.note("themed", i, [card(c) for c in q["reward"]])
@@ -511,6 +512,16 @@ def progress_data(rom, string, put, card, ids, number, new):
                                            len(packs), x["strength"], t["duel"], *(x[k] for k in ("duel", "win", "strong", "challenge", "major", "tournament", "boss", "quest")), t["level"]["first"], t["level"]["more"])))
 PROGRESS = {}                                                       # for the tests
 
+def way(kind, which, default=None):
+    """styles.toml: how the computer plays a deck, as the word in front of its cards"""
+    BITS = {"standard": 0, "balanced": 1, "aggressive": 3, "defensive": 5, "control": 9, "tribute": 17, "fusion": 33}
+    t = tomllib.load(open(os.path.join(HERE, "styles.toml"), "rb"))[kind]; words = t.get(str(which), default)
+    if words is None or any(w not in BITS for w in words.split()): sys.exit(f"styles.toml: {kind}, {which}: {words}")
+    bits = 0
+    for w in words.split(): bits |= BITS[w]
+    return 0x8000 | bits
+
+
 def rule_of(q):
     """What a deck must keep to: a rule of hack/city.c, and the Type or Attribute it is about."""
     rule, plainly = q.get("rule", ""), {"": 0, "no Spells": 1, "no Traps": 2, "low Levels": 3, "no Fusion Deck": 4, "no card twice": 7, "one Attribute": 8, "one Type": 9, "weak monsters": 10, "common cards": 11}
@@ -536,7 +547,7 @@ def events_data(rom, city, config, duelists, card, ids, string, put, speech, fir
         for d in q["duel"]:
             k = duelists.index(d["duelist"])
             if "list" in d and lists[d["list"]] != d["duelist"]: sys.exit(f"{q['name']}: list {d['list']} is {lists[d['list']]}'s.")
-            deck = ids([card(c) for c, n in themed[d["themed"]]["deck"].items() for _ in range(n)]) if "themed" in d else 0
+            deck = ids([way("themed", d["themed"])] + [card(c) for c, n in themed[d["themed"]]["deck"].items() for _ in range(n)]) if "themed" in d else 0
             bouts += struct.pack("<2B3HI", k, d.get("list", music(k)), d.get("you", 0), d.get("foe", 0), card(d["start"]) if "start" in d else 0, deck)
         prize = [card(c) for c in ([q["prize"]] if isinstance(q["prize"], str) else q["prize"])]
         if set(prize) & set(new.values()): sys.exit(f"{q['name']}: the prize must be a card of the game.")       # neither a God nor a Convergence Monster

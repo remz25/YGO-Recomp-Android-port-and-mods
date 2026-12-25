@@ -89,7 +89,7 @@ def backs():
 def challenge(i, how="won", again=False, deck=None):
     """-> game after it"""
     q = CITY["challenge"][i]
-    g = T.Game(3, blk=dict(challenges=again << i, rank=7)); g.map()
+    g = T.Game(3, blk=dict(challenges=(again << i) & 0xFFFF, rank=7), events=dict(challenges=again << i >> 16)); g.map()
     if deck: deck(g)
     page(g, P_CHALLENGES); row(g, i); g.press("a", 60)
     return g, q
@@ -110,7 +110,8 @@ def rules():
     names(); trap, spell, fusion = N["Waboku"], N["Sogen"], N["Flame Swordsman"]
     SPELLS.update((trap, spell))
     cases = {"no Spells": (lambda s: 1, spell), "no Traps": (lambda s: 1, trap), "low Levels": (lambda s: 1, N["Summoned Skull"]), "no Fusion Deck": (lambda s: 1, fusion),
-             "Dragon": (lambda s: s >> 20 & 31 == 1, N["Skull Servant"]), "WATER": (lambda s: s >> 29 == 3, N["Skull Servant"])}
+             "Dragon": (lambda s: s >> 20 & 31 == 1, N["Skull Servant"]), "WATER": (lambda s: s >> 29 == 3, N["Skull Servant"]),
+             "one Attribute": (lambda s: s >> 29 == 5, N["Skull Servant"]), "one Type": (lambda s: s >> 20 & 31 == 15, N["Skull Servant"]), "weak monsters": (lambda s: (s >> 9 & 511) <= 150, N["Gemini Elf"])}
     for i, q in enumerate(CITY["challenge"]):
         if q.get("rule") not in cases: continue
         f, bad = cases.pop(q["rule"]); good = {c: 3 for c in pool(f)}
@@ -121,21 +122,29 @@ def rules():
             shut = g.on(P_CHALLENGES)
             if what == "bad": check(f"{q['rule']}: a deck with one wrong card is refused", shut and g.block()["playing"] == 0)
             else: check(f"{q['rule']}: a deck that keeps to it duels", not shut and g.to_duel() and g.block()["playing"] == 3, (shut, g.block()["playing"]))
-    check("all kinds tried", not cases, cases); g.sheet("city_rules", 4)
+    i = next(i for i, q in enumerate(CITY["challenge"]) if q.get("rule") == "no card twice"); ones = {c: 1 for c in pool(lambda s: 1, 40)}
+    for what, deck in (("a card twice is refused", {**ones, pool(lambda s: 1)[0]: 2}), ("each only once: duels", ones)):
+        g, _ = challenge(i, deck=lambda g: main_deck(g, deck)); shut = g.on(P_CHALLENGES); check("no card twice: " + what, shut if "refused" in what else not shut and g.to_duel(), shut)
+    import make_wwe; rare = make_wwe.in_packs(T.ROM); i = next(i for i, q in enumerate(CITY["challenge"]) if q.get("rule") == "common cards"); common = {c: 3 for c in pool(lambda s: 1, 999) if rare.get(c, 0) >= 7}
+    common = dict(list(common.items())[:14])
+    for what, deck in (("a rare one is refused", {**common, N["Dark Magician"]: 1}), ("only such: duels", common)):
+        g, _ = challenge(i, deck=lambda g: main_deck(g, deck)); shut = g.on(P_CHALLENGES); check("common cards: " + what, shut if "refused" in what else not shut and g.to_duel(), shut)
+    check("all kinds tried", set(cases) <= {"one Attribute", "one Type"}, cases); g.sheet("city_rules", 4)        # these two: test_events.py
 
 
 def duels(which):
     names()
     for i in which:
         q = CITY["challenge"][i]
-        g, _ = challenge(i, deck=lambda g: main_deck(g, {c: 3 for c in pool({"Dragon": lambda s: s >> 20 & 31 == 1, "Machine": lambda s: s >> 20 & 31 == 7, "WATER": lambda s: s >> 29 == 3, "EARTH": lambda s: s >> 29 == 5}.get(q.get("rule"), lambda s: 1))}))
+        g, _ = challenge(i, deck=lambda g: main_deck(g, {c: 3 for c in pool({"Dragon": lambda s: s >> 20 & 31 == 1, "Machine": lambda s: s >> 20 & 31 == 7, "WATER": lambda s: s >> 29 == 3, "EARTH": lambda s: s >> 29 == 5, "FIRE": lambda s: s >> 29 == 4, "WIND": lambda s: s >> 29 == 6, "DARK": lambda s: s >> 29 == 2, "LIGHT": lambda s: s >> 29 == 1,
+            "Spellcaster": lambda s: s >> 20 & 31 == 18, "Warrior": lambda s: s >> 20 & 31 == 15}.get(q.get("rule"), lambda s: 1))}))
         n = g.cards(); ok = g.to_duel(); g.run(200); g.shot()
         lp = (g.u16(SIDE(0)), g.u16(SIDE(1))); there = on_field(g, 1)[:5]
         check(f"{q['name']}: against {q['duelist']}, Life Points", ok and g.u32(0x0300487C + 0x40 - 0x40) is not None and lp == (q.get("you", 8000), q.get("foe", 8000)), lp)
         for _ in range(3 * ('start' in q)): g.press('up', 20)
         if "start" in q: g.shot(); check(f"  {q['start']} is there, on the opponent's side", N[q["start"]] in there and not any(on_field(g, 0)[:5]), there)
         g.end("won"); g.map(); b = g.block()
-        check("  won: 15 points, the prize, 5 cards, a day", b["points"] == 15 and b["challenges"] == 1 << i and b["card"][0] == N[q["prize"]] and g.cards() == n + 5 and g.day() == 4, (b, g.cards() - n, g.day()))
+        check("  won: 15 points, the prize, 5 cards, a day", b["points"] == 15 and b["challenges"] | (g.behind()["challenges"] if g.behind() else 0) << 16 == 1 << i and b["card"][0] == N[q["prize"]] and g.cards() == n + 5 and g.day() == 4, (b, g.cards() - n, g.day()))
     g.sheet("city_duels_%d" % which[0], 4)
 
 
@@ -195,6 +204,6 @@ def rival():
     g.sheet("city_rival")
 
 
-PARTS = dict(pages=pages, rank=rank, sets=sets, mat=mat, backs=backs, rules=rules, duels_1=lambda: duels((0, 1, 2, 3, 4)), duels_2=lambda: duels((5, 6, 7, 8, 9)), duels_3=lambda: duels((10, 11, 12, 13)), played_1=lambda: played(11), played_2=lambda: played(12), played_3=lambda: played(13), again=again, ladder_1=ladder, ladder_2=lambda: ladder((8,)), rival=rival)
+PARTS = dict(pages=pages, rank=rank, sets=sets, mat=mat, backs=backs, rules=rules, duels_1=lambda: duels((0, 1, 2, 3, 4)), duels_2=lambda: duels((5, 6, 7, 8, 9)), duels_3=lambda: duels((10, 11, 12, 13)), duels_4=lambda: duels((17, 18, 19, 20, 21)), duels_5=lambda: duels((22, 23, 24, 25)), played_1=lambda: played(11), played_2=lambda: played(12), played_3=lambda: played(13), again=again, ladder_1=ladder, ladder_2=lambda: ladder((8,)), rival=rival)
 if __name__ == "__main__":
     T.main(__doc__, PARTS)

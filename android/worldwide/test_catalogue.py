@@ -35,7 +35,7 @@ def whole(chip):
 def open_(g):
     if not g.overview(): return False
     line(g, g.u8(T.ROOM + 7) - 1); g.press("a", 40); g.until(lambda: g.on(P_CITY), "", 20)
-    line(g, 10); g.press("a", 40)
+    line(g, 13); g.press("a", 40)
     return g.until(lambda: g.on(P_CATALOGUE), "", 20)
 def section(g, i): line(g, i); g.press("a", 24)
 def to_line(g, n):
@@ -58,7 +58,7 @@ def lists():
         if listed(g) != cards: check("  theme " + name, False, named(listed(g)))
         g.press("b", 16)
     check("  all of them hold their cards", True); g.press("b", 20); check("  B: back at its line", at(g, P_CATALOGUE) and g.u8(T.CURSOR) == THEMES); g.press("b", 60)
-    check("B: Battle City, on the line it was left", g.until(lambda: g.on(P_CITY), "", 10) and g.u8(T.CURSOR) == 10); g.shot(); g.sheet("catalogue_lists")
+    check("B: Battle City, on the line it was left", g.until(lambda: g.on(P_CITY), "", 10) and g.u8(T.CURSOR) == 13); g.shot(); g.sheet("catalogue_lists")
 
 
 def card():

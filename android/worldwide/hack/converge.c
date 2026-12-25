@@ -116,6 +116,7 @@ typedef struct {
     u16 owed[2];                                                    // and what it costs in the End Phase
     u8 bonding, coming, tributed, golem;                            // each 1 + player; golem: attacks, until its battle is over
     u8 golem_zone, fought;
+    u16 plan_turn; u8 plans;                                        // ai.c
 } Themed;
 #define td ((volatile Themed *)0x0202DF80)
 static u32 cyber_ready(u32 p);
@@ -126,6 +127,8 @@ static u32 themed_idle(void);
 static u32 themed_bonus(u32 p, u32 z);
 static int bond_list(u32 p);
 static u32 wasted(u32 card);
+static u32 ai_waits(void), ai_plans(void), way_of_attack(u32 r, u32 z, u16 *to), only_dragons(u32 card), keeps_dragon(u32 z);
+static int strongest(u32 p);
 #define NEWEST_IN_GRAVE(p) (SIDE(p, N_GRAVE, u8) - 1)
 // ---------------------------------------------------------------- the summon
 
@@ -265,7 +268,9 @@ static u32 computer(void) {                                         // -> 1 whil
     if (!cv->computer) {
         u32 phase = PHASE & 0x1E, changed = phase != cv->phase;
         cv->phase = phase;
+        if (changed && my_turn(1) && phase_now() == 2 && ai_waits()) { cv->phase = 0xFF; return 0; }
         if (!changed || !my_turn(1) || (phase_now() != 2 && phase_now() != 4)) return 0;
+        { u32 a = ai_plans(); if (a) { cv->phase = 0xFF; return a & 1; } }     // and then once more
         if (cyber_ready(1)) cv->computer = 30;
         else if (obelisk_plan() || ra_plan()) cv->computer = 20;
         else if (god_plan()) cv->computer = 10;
@@ -629,7 +634,7 @@ u32 attack_cursor(u32 places) {
 }
 // The computer: is an attack by its monster z worth it, and on which target? to[0]: bit 1 directly, bits 7-9 the target.
 u32 computer_target(u32 z, u16 *to) {
-    u32 r = gd->tired >> (5 + z) & 1 ? 0 : game_target(z, to);
+    u32 r = gd->tired >> (5 + z) & 1 ? 0 : way_of_attack(game_target(z, to), z, to);
     int knight = guarded(0);
     Monster m, k;
     if (!(u16)r || knight < 0 || to[0] & 2 || (to[0] >> 7 & 7) == knight) return r;
@@ -745,6 +750,7 @@ u32 activable(Entry *e, u32 a, u32 b) {
 }
 static u32 any_card(u32 p) { u32 n = 0; for (u32 z = 0; z < 11; z++) n |= word_at(p, z) & 0xFFF; return n != 0; }
 #include "reversal.c"
+#include "ai.c"
 // The condition of the added Spell and Trap Cards in the game's effect table.
 u32 spell_condition(Entry *e, Entry *below, u32 other) {
     u32 me = e->who & 1;
