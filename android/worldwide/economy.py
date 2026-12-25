@@ -43,11 +43,11 @@ def play(chances, wager, weeks, rng):
 
 if __name__ == "__main__":
     weeks, rounds = int(sys.argv[1]) if len(sys.argv) > 1 else 52, 1500
-    print(f"{'player':10}{'wagers':9}{'DP/week':>8}{'after 4':>9}{'after 12':>10}{f'after {weeks}':>10}{'worst 10%':>11}   weeks to 2,000 / 8,000")
+    print(f"{'player':10}{'wagers':9}{'DP/week':>8}{'after 4':>9}{'after 12':>10}{f'after {weeks}':>10}{'worst 10%':>11}   weeks to 1,500 / 6,000")
     for name, chances in PLAYERS.items():
         for wager in ("none", "careful", "bold"):
             rng = random.Random(1); runs = [play(chances, wager, weeks, rng) for _ in range(rounds)]
             mean = lambda w: sum(r[0][w - 1] for r in runs) / rounds
             until = lambda n: sorted(next((i + 1 for i, v in enumerate(r[0]) if v >= n), 999) for r in runs)[rounds // 2]
-            print(f"{name:10}{wager:9}{mean(weeks) / weeks:8.0f}{mean(4):9.0f}{mean(12):10.0f}{mean(weeks):10.0f}{sorted(r[0][-1] for r in runs)[rounds // 10]:11.0f}   {until(2000)} / {until(8000)}")
-    print(f"One Convergence Monster by packs: 2,000 DP; all 41: {41 * 2000:,} DP. careful: at most a fifth of the DP at stake; bold: the highest tier they can pay, three days a week.")
+            print(f"{name:10}{wager:9}{mean(weeks) / weeks:8.0f}{mean(4):9.0f}{mean(12):10.0f}{mean(weeks):10.0f}{sorted(r[0][-1] for r in runs)[rounds // 10]:11.0f}   {until(1500)} / {until(6000)}")
+    print(f"One Convergence Monster by packs: 1,500 DP; all 41: {41 * 1500:,} DP. careful: at most a fifth of the DP at stake; bold: the highest tier they can pay, three days a week.")

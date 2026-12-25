@@ -80,7 +80,7 @@ letter = "R"
 colour = "yellow"
 says = "He only talks to those who beat a boss."
 needs = "boss"
-ware = [{convergence = true, price = 2000}, {featured = true, price = 8000, once = 8}, {bosses = true, price = 375}]
+ware = [{convergence = true, price = 1500}, {featured = true, price = 6000, once = 8}, {bosses = true, price = 375}]
 
 # The pack: one Convergence Monster the player does not own, and 4 ordinary cards. The featured one: another each week, all 41 in turn.
 [convergence]

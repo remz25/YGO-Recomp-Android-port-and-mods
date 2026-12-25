@@ -1,9 +1,11 @@
 # Worldwide Edition, Expanded Championship: when bosses come, who they are, their decks, Field Spells and packs; how strong the
 # duelists are in the Grand Championship. make_wwe.py checks it and puts it into the ROM.
 #
+# The first three bosses have neither Raigeki nor cards that take a monster away: measure.py had shown them stronger than some later ones.
 # Card names are those the game shows. A boss's place in this file is what the save remembers: add new ones only at the end.
 
 wins = 4                    # ordinary campaign wins until the next boss waits
+first_wins = 6              # until the first one of all
 weeks = 4                   # a Grand Championship every so many weeks
 
 # By duelist, 1 to 23, as in audit/WE_CALENDAR_AND_EVENT_FLOW.md. Decides the matches the player does not play.
@@ -50,7 +52,7 @@ wins = "Ha ha ha! Stomped flat! I'll be right here if you want to be stomped aga
 draw = "A draw? Dinosaurs don't do draws! We'll settle this another time!"
 again = "You want MORE? My Dinosaurs have been sharpening their teeth all night just for you!"
 friend = "Five times! Okay, okay, you're the real king of the wasteland. Come and dig up fossils with me some day!"
-deck = {"Two-Headed King Rex" = 3, "Crawling Dragon #2" = 3, "Uraby" = 3, "Mad Sword Beast" = 3, "Gilasaurus" = 3, "Bracchio-raidus" = 2, "Polymerization" = 2, "Megazowler" = 2, "Vorse Raider" = 1, "Giant Soldier of Stone" = 2, "Wasteland" = 1, "Pot of Greed" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Heavy Storm" = 1, "Change of Heart" = 1, "Rush Recklessly" = 1, "Axe of Despair" = 1, "Fissure" = 1, "Mirror Force" = 1, "Trap Hole" = 2, "Call Of The Haunted" = 1, "Torrential Tribute" = 1, "Snatch Steal" = 1, "Swords of Revealing Light" = 1}
+deck = {"Sword Arm of Dragon" = 3, "Two-Headed King Rex" = 3, "Crawling Dragon #2" = 3, "Uraby" = 3, "Mad Sword Beast" = 3, "Gilasaurus" = 3, "Bracchio-raidus" = 2, "Polymerization" = 2, "Megazowler" = 2, "Vorse Raider" = 1, "Giant Soldier of Stone" = 3, "Wasteland" = 1, "Pot of Greed" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Heavy Storm" = 1, "Rush Recklessly" = 1, "Axe of Despair" = 1, "Fissure" = 2, "Mirror Force" = 1, "Trap Hole" = 2, "Call Of The Haunted" = 1, "Swords of Revealing Light" = 1}
 fusion = ["Extinction Dragon Tyrant", "Ancient Verdant Dragon", "Gaia's Bastion"]
 convergence = ["Extinction Dragon Tyrant", "Titan of the Shattered World", "King of the Primal Hunt", "Gaia's Bastion"]
 theme = ["Two-Headed King Rex", "Crawling Dragon #2", "Uraby", "Mad Sword Beast", "Gilasaurus", "Pragtical", "Bracchio-raidus", "Megazowler", "Sword Arm of Dragon", "Giant Soldier of Stone", "Mystical Sand", "Stone D.", "Wasteland", "Gaia Power", "Rush Recklessly", "Axe of Despair", "Trap Hole", "Ground Collapse", "Moss Golem"]
@@ -68,7 +70,7 @@ wins = "Hyo hyo hyo! Another fly caught! Come back when you want to be bitten ag
 draw = "Hyoo?! Nobody wins? My Insects will be back for you!"
 again = "Back in my web? Hyo-hyo-hyo! This time not even a wing will be left of you!"
 friend = "Five defeats?! My poor bugs flee when they hear your name... Hyo... you may call yourself a friend of the hive."
-deck = {"Empress Mantis" = 2, "Jirai Gumo" = 3, "Girochin Kuwagata" = 2, "Giant Flea" = 3, "Flying Kamakiri #1" = 3, "Flying Kamakiri #2" = 3, "Hunter Spider" = 1, "Dungeon Worm" = 1, "Man-Eater Bug" = 3, "Needle Worm" = 1, "Sangan" = 1, "Forest" = 1, "Laser Cannon Armor" = 1, "Insect Armor with Laser Cannon" = 2, "Pot of Greed" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Swords of Revealing Light" = 1, "Mirror Force" = 1, "Trap Hole" = 2, "Call Of The Haunted" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Torrential Tribute" = 1}
+deck = {"4-Starred Ladybug of Doom" = 1, "Hercules Beetle" = 1, "Empress Mantis" = 2, "Jirai Gumo" = 3, "Girochin Kuwagata" = 2, "Giant Flea" = 3, "Flying Kamakiri #1" = 3, "Flying Kamakiri #2" = 3, "Hunter Spider" = 2, "Dungeon Worm" = 1, "Man-Eater Bug" = 3, "Needle Worm" = 1, "Sangan" = 1, "Forest" = 1, "Laser Cannon Armor" = 1, "Insect Armor with Laser Cannon" = 2, "Pot of Greed" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Swords of Revealing Light" = 1, "Mirror Force" = 1, "Trap Hole" = 2, "Call Of The Haunted" = 1, "Torrential Tribute" = 1}
 fusion = ["Ultimate Hive Overlord", "Ancient Verdant Dragon", "Emerald Lifeweaver"]
 convergence = ["Ultimate Hive Overlord", "Worldroot, Eternal Overgrowth", "Ancient Verdant Dragon", "Emerald Lifeweaver"]
 theme = ["Empress Mantis", "Jirai Gumo", "Girochin Kuwagata", "Giant Flea", "Flying Kamakiri #1", "Flying Kamakiri #2", "Hunter Spider", "Dungeon Worm", "Hercules Beetle", "4-Starred Ladybug of Doom", "Man-Eater Bug", "Needle Worm", "Great Moth", "Perfectly Ultimate Great Moth", "Cocoon of Evolution", "Petit Moth", "Larvae Moth", "Parasite Paracide", "Insect Queen", "Insect Barrier", "Insect Imitation", "Laser Cannon Armor", "Forest", "Ember Fox"]
@@ -86,7 +88,7 @@ wins = "The sea swallows all! Learn to swim, then come and face me again!"
 draw = "Neither of us sinks, neither swims! The ocean will wait for another duel!"
 again = "The tide always comes back, and so do you! Let us test our strength once more!"
 friend = "Five times you calmed my ocean. My father would have been proud to duel you, my friend!"
-deck = {"7 Colored Fish" = 3, "Giant Red Seasnake" = 3, "Great White" = 2, "High Tide Gyojin" = 1, "Aqua Spirit" = 1, "Mother Grizzly" = 3, "Amphibian Beast" = 2, "Kairyu-Shin" = 2, "Star Boy" = 1, "Penguin Soldier" = 2, "Cure Mermaid" = 1, "The Legendary Fisherman" = 2, "Umi" = 2, "Pot of Greed" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Swords of Revealing Light" = 1, "Premature Burial" = 1, "Power of Kaishin" = 1, "Tornado Wall" = 2, "Torrential Tribute" = 1, "Mirror Force" = 1, "Trap Hole" = 1, "Call Of The Haunted" = 1, "Change of Heart" = 1, "Snatch Steal" = 1}
+deck = {"Spike Seadra" = 1, "7 Colored Fish" = 3, "Giant Red Seasnake" = 3, "Great White" = 3, "High Tide Gyojin" = 1, "Aqua Spirit" = 1, "Mother Grizzly" = 3, "Amphibian Beast" = 2, "Kairyu-Shin" = 2, "Star Boy" = 1, "Penguin Soldier" = 2, "Cure Mermaid" = 1, "The Legendary Fisherman" = 2, "Umi" = 2, "Pot of Greed" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Swords of Revealing Light" = 1, "Premature Burial" = 1, "Power of Kaishin" = 1, "Tornado Wall" = 2, "Torrential Tribute" = 1, "Mirror Force" = 1, "Trap Hole" = 1, "Call Of The Haunted" = 1}
 fusion = ["Tidal Sovereign", "Leviathan, Devourer of Seas", "Abyssal Leviathan Emperor", "Abyssal Worldbreaker", "Abyssal Leviathan"]
 convergence = ["Tidal Sovereign", "Leviathan, Devourer of Seas", "Abyssal Leviathan Emperor", "Abyssal Worldbreaker", "Abyssal Leviathan", "Tidal Archivist"]
 theme = ["The Legendary Fisherman", "7 Colored Fish", "Giant Red Seasnake", "Great White", "Kairyu-Shin", "Octoberser", "Spike Seadra", "Amphibian Beast", "Sea King Dragon", "Aqua Dragon", "Fortress Whale", "Crab Turtle", "Boulder Tortoise", "Turtle Bird", "Mother Grizzly", "Star Boy", "Penguin Soldier", "Cure Mermaid", "Crazy Fish", "High Tide Gyojin", "Fairy of the Fountain", "Suijin", "Umi", "Umiiruka", "Power of Kaishin", "Tornado Wall", "Lantern Jelly", "Volt Manta"]

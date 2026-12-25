@@ -128,7 +128,7 @@ static void draw_week(void) {
     c = marked(105, DO_BOSS);
     text(18, 105, c, "Shadow Encounter");
     if (b->pending) text_right(230, 105, RED, data->boss[b->pending - 1].name);
-    else { u32 x = number(140, 105, GREY, data->wins - b->wins); text(x + 3, 105, GREY, data->wins - b->wins == 1 ? "win to go" : "wins to go"); }
+    else { u32 x = number(140, 105, GREY, wins_needed() - b->wins); text(x + 3, 105, GREY, wins_needed() - b->wins == 1 ? "win to go" : "wins to go"); }
     c = marked(115, DO_AGAIN);
     text(18, 115, c, "Beaten bosses");
     u32 n = 0; for (u32 i = 0; i < data->bosses; i++) n += b->beaten >> i & 1;

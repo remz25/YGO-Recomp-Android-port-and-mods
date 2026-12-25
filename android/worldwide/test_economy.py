@@ -158,15 +158,15 @@ def singles():
 def relics():
     g = T.Game(8, blk=blk(dp=20000)); stand(g, place(3, 8)); g.press("l", 60); check("no Relic Merchant before the first boss", not g.on(P_MERCHANT)); g.shot()
     g = T.Game(8, blk=blk(dp=20000, beaten=1)); g.map(); n = g.cards(); before = {c for c in RELICS if g.u16(Q.PLACE(c))}; buy(g, 3, 0); b = g.block(); settle_down(g)
-    check("Convergence Pack: 2,000 DP, one that was not owned, four ordinary cards", b["dp"] == 18000 and b["card"][0] in set(RELICS) - before and not set(b["card"][1:]) & set(RELICS) and g.cards() == n + 5 and max(b["card"][1:]) < 1087, b)
+    check("Convergence Pack: 1,500 DP, one that was not owned, four ordinary cards", b["dp"] == 18500 and b["card"][0] in set(RELICS) - before and not set(b["card"][1:]) & set(RELICS) and g.cards() == n + 5 and max(b["card"][1:]) < 1087, b)
     owned = RELICS[:-1]
     g = T.Game(8, blk=blk(dp=20000, beaten=1)); g.map(); Q.own(g, owned); buy(g, 3, 0); check("  with 40 of 41 owned: the last one", g.block()["card"][0] == RELICS[-1], g.block()["card"]); settle_down(g)
-    Q.own(g, RELICS); visit(g, 3); check("  with all: refused", not choose(g, 0) and g.block()["dp"] == 18000, g.block()["dp"])
+    Q.own(g, RELICS); visit(g, 3); check("  with all: refused", not choose(g, 0) and g.block()["dp"] == 18500, g.block()["dp"])
     seen = []
     for week in (0, 1, 2):
-        g = T.Game(7 * week + 1, blk=blk(dp=8000, beaten=1)); g.map(); n = g.cards(); buy(g, 3, 1); g.run(30); g.shot(); b = g.block(); seen.append(b["card"][0]); check(f"week {week + 1}: {name_of(seen[-1])} for 8,000 DP", b["dp"] == 0 and g.cards() == n + 1 and seen[-1] in RELICS, b)
+        g = T.Game(7 * week + 1, blk=blk(dp=6000, beaten=1)); g.map(); n = g.cards(); buy(g, 3, 1); g.run(30); g.shot(); b = g.block(); seen.append(b["card"][0]); check(f"week {week + 1}: {name_of(seen[-1])} for 6,000 DP", b["dp"] == 0 and g.cards() == n + 1 and seen[-1] in RELICS, b)
     check("  three different ones", len(set(seen)) == 3)
-    g = T.Game(8, blk=blk(dp=7999, beaten=1)); visit(g, 3); check("  1 DP short: refused", not choose(g, 1)); g.shot(); g.sheet("eco_relics", 5)
+    g = T.Game(8, blk=blk(dp=5999, beaten=1)); visit(g, 3); check("  1 DP short: refused", not choose(g, 1)); g.shot(); g.sheet("eco_relics", 5)
 
 
 def moves():

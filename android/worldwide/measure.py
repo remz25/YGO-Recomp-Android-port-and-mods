@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Plays whole duels against the computer with simple rules and counts the victories, to compare opponents with each other.
 
-usage: measure.py <finished .gba> <saved game> <who> [duels] [deck]       who: boss number 1 to 9, or map:<list 1 to 26>;  deck: 0 to 2 (starter_decks.toml) or a file with card names
+usage: measure.py <finished .gba> <saved game> <who> [duels] [deck]       who: boss number 1 to 9, or map:<list 1 to 26>;  deck: 0 to 2 (starter_decks.toml), a file with card names,
+       or save: the one in the saved game. With that one and map:, <finished .gba> may be the untouched game, to compare with
 
 The rules are those of a careful beginner: draw, play every Spell of a short list, Summon the strongest monster that needs no or a sensible Tribute, Set the Traps, attack only what
 is weaker, answer with a Trap when asked. A person plays better. What counts is the difference between two opponents or two versions of a deck, not the number itself.
@@ -155,14 +156,21 @@ class Player:
             if stuck in (60, 61): g.shot()
             if stuck > 200: self.why = f"stuck {phase(g)} {g.read(MESSAGE, 4).hex()} {g.u8(MENU):x} {g.u8(STEP):x} {g.u8(CHAIN):x} {commands(g)}"; g.shot(); return 0
             if phase(g)[0] == 1:
-                if message(g): self.tick("b" if g.u8(MESSAGE) & 0x2C == 8 else "a"); self.no = 0
+                if message(g):
+                    self.tick("b" if stuck > 13 or self.no or g.u8(MESSAGE) & 0x2C == 8 else "a"); self.no = 0        # no, too, if there was nothing to answer with
+                    if stuck > 13 and message(g): self.tick("a")
                 elif self.list_(): pass
+                elif stuck > 20 and stuck % 12 < 4: self.tick("b", 30)          # a menu left open
                 elif stuck > 5 and not commands(g) and stuck < 14: self.tick("b", 20) if self.no else self.answer()
                 elif stuck > 13 and not commands(g): to(g, 0, 11 if stuck % 24 < 12 else 0, 0) if stuck % 2 else to(g, *self.pick()); self.tick("a", 20)      # something to choose
                 else: self.tick()
             elif stuck > 1 and self.list_(): pass
             elif stuck > 3 and not message(g):                      # a list or an open menu
-                if stuck % 8 < 5: g.press("a", 30); g.press("right", 14); self.tick("a", 40)
+                if stuck % 16 > 11:                                 # out of whatever is open, and once more from the beginning
+                    for _ in range(4): self.tick("b", 30)
+                    if message(g): g.press("b", 30)
+                    if phase(g)[1] == 2 and quiet(g): self.turn()
+                elif stuck % 8 < 5: g.press("a", 30); g.press("right", 14); self.tick("a", 40)
                 else: g.press("b", 30); self.tick("b", 30)
             elif phase(g)[1] == 2 and quiet(g): self.turn()
             elif message(g) or phase(g)[1] != 0: self.tick("a", 20)
@@ -180,10 +188,10 @@ def main(who, duels=4, which="0"):
     result = [0, 0, 0, 0]; turns = []; notes = []
     for k in range(int(os.environ.get("FROM", 0)), int(duels)):
         if who.startswith("map:"):
-            g = T.Game(1); give(g, deck_of(which)); g.map(); g.run(37 * k); chosen = int(who[4:])
+            g = T.Game(1); which == "save" or give(g, deck_of(which)); g.map(); g.run(37 * k); chosen = int(who[4:])
             assert g.until(lambda: g.u8(0x030048B8) == 0x1C, "a", 80, 20); g.write(0x030048B0, [g.u8(0x030048B0) & 0xC1 | chosen << 1])
         else:
-            g = T.Game(3, blk=dict(pending=int(who), called=1, beaten=(1 << int(who) - 1) - 1)); give(g, deck_of(which)); g.map(); g.run(37 * k); g.overview(); g.item(2)
+            g = T.Game(3, blk=dict(pending=int(who), called=1, beaten=(1 << int(who) - 1) - 1)); which == "save" or give(g, deck_of(which)); g.map(); g.run(37 * k); g.overview(); g.item(2)
         if not g.until(g.dueling, "a", 300, 10): result[0] += 1; notes.append("no duel"); continue
         g.run(200); p = Player(g); r = p.play(); result[r] += 1; turns.append(g.u16(TURN)); notes.append(f"{'-WLD'[r]}{g.u16(TURN)}:{points(g, 0)}/{points(g, 1)}{p.why}")
         g.shot(); g.pictures[:] = g.pictures[-4:]; g.sheet(f"measure_{who.replace(':', '')}_{k}")
@@ -192,4 +200,6 @@ def main(who, duels=4, which="0"):
 
 if __name__ == "__main__":
     T.ROM = open(sys.argv[1], "rb").read(); T.BASE = open(sys.argv[2], "rb").read()[:0x21E0]; T.FOLDER = os.environ.get("PICTURES")
+    if T.ROM[0xC00000:0xC00010].strip(b"\0\xff") == b"":              # the untouched game
+        import test_converge; test_converge.STATS = 0x832B84
     main(*sys.argv[3:])

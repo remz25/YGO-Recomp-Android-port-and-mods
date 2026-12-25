@@ -20,7 +20,7 @@ typedef struct {
     const u16 *cards, *theme, *convergence;                         // card numbers, from 1 on, 0 ends a list (IDs would not do: Blue-Eyes White Dragon's is 0)
 } Boss;
 typedef struct {
-    u32 mark; u8 wins, weeks, bosses, spare;
+    u32 mark; u8 wins, weeks, bosses, first_wins;                    // first_wins: until the first boss
     Boss boss[BOSSES];
     const char *duelist[DUELISTS + 1];
     u8 strength[DUELISTS + 1];
@@ -152,6 +152,7 @@ static u32 owned(void) {
     for (u32 i = 1; i < 0x7FE; i++) { u32 t = TRUNK(i); n += (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3); }
     return n;
 }
+static u32 wins_needed(void) { return b_->beaten ? data->wins : data->first_wins; }
 static u32 random_of(u32 n) { return modulo(random() & 0x7FFF, n); }
 
 // ---- the calendar ----
@@ -294,7 +295,7 @@ u32 map_duel_over(void) {
     if (any) owe(dp);
     if (won) { earn(win_worth()); if (b_->victories < 9999) b_->victories++; if (b_->pending) store(); }
     if (won && !b_->pending) {
-        if (++b_->wins >= data->wins) {
+        if (++b_->wins >= wins_needed()) {
             u32 n = 0;
             while (n < data->bosses && b_->beaten >> n & 1) n++;    // first those never beaten, then in turn
             if (n >= data->bosses) { n = b_->round; b_->round = n + 1 < data->bosses ? n + 1 : 0; }
