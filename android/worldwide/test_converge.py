@@ -361,6 +361,19 @@ def computer():
     g.sheet("computer", 6)
 
 
+def deck():                                                         # from the trunk into the deck, through the save, into a duel
+    n = [FIRST, FIRST + 13, FIRST + 25]; place = lambda c: T.SAVE + 8 + 4 * c
+    g = T.Game(1); g.map()
+    for c in n: g.write(place(c), [2])
+    g.press("r", 60); g.press("a", 90); g.shot(); g.press("a", 50); g.press("right", 50); g.press("a", 50); g.press("a", 50); g.shot()
+    check("two copies go from the trunk into the main deck's Fusion Deck", g.u32(place(n[0])) >> 14 & 3 == 2 and g.u32(place(n[0])) & 1023 == 0, hex(g.u32(place(n[0]))))
+    for _ in range(3): g.press("b", 60)
+    g.map(); g = T.Game(chip=g.chip()); g.map()
+    check("saved and loaded: deck and trunk are the same", [g.u32(place(c)) & 0xFFFF for c in n] == [0x8000, 2, 2], [hex(g.u32(place(c))) for c in n])
+    g.to_duel(); g.shot(); check("they are in the Fusion Deck of the next duel, the deck still has 40 cards", in_pile(g, 0, FUSION).count(n[0]) == 2 and g.u8(SIDE(0) + 3) == 35, in_pile(g, 0, FUSION))
+    g.sheet("deck")
+
+
 def trade():
     """The trade screen needs two consoles: only its routine for a chosen card is run here, by itself (needs the module unicorn)."""
     import unicorn as U, unicorn.arm_const as A
@@ -372,6 +385,6 @@ def trade():
         check(f"card {card} chosen for a trade: {'accepted' if want else 'none'}", got == want and flags & 1 == bool(want), (got, flags))
 
 
-PARTS = dict(arrivals_1=lambda: arrivals(0), arrivals_2=lambda: arrivals(1), arrivals_3=lambda: arrivals(2), rules=rules, battles=battles, activated=activated, computer=computer, trade=trade)
+PARTS = dict(arrivals_1=lambda: arrivals(0), arrivals_2=lambda: arrivals(1), arrivals_3=lambda: arrivals(2), rules=rules, battles=battles, activated=activated, computer=computer, deck=deck, trade=trade)
 if __name__ == "__main__":
     T.main(__doc__, PARTS)

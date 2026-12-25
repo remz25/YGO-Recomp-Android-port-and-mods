@@ -9,7 +9,13 @@ import added_cards
 import hashlib, os, re, struct, sys, textwrap, tomllib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(1, os.path.join(HERE, "../cards"))
+import make_patch
+sys.path.insert(1, os.path.join(HERE, "../gba"))
+import make_gba
 CODE, DATA, END = 0xBC0000, 0xBD0000, 0xBE0000
+THUMBS = 0xD10000                                                   # pictures.c too
+FRAME = 0xD00000                                                    # hack/stubs.s knows it too
 IDS, NUMBERS, STATS, NAMES, CARDS = 0x833C80, 0x8355FC, 0x832B84, 0x385524, 1086
 # The person who speaks, as the game's own dialogues number the pictures.
 ACTOR = {"Kaiba Seto": 1, "Bandit Keith": 7, "Maximillion Pegasus": 8, "Rare Hunter": 13, "Weevil Underwood": 17, "Rex Raptor": 19, "Mako Tsunami": 21,
@@ -110,7 +116,7 @@ def patch(rom):
     code = open(os.path.join(HERE, "hack", "wwe.bin"), "rb").read()
     rom[CODE:CODE + len(code)] = code
     day_begins, map_step, map_chosen, map_duel_over, make_deck, make_our_pack, new_game, speech_, background = struct.unpack_from("<9I", code)
-    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card) = struct.unpack_from("<14I", code, 36)
+    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<25I", code, 36)
 
     def pointer(at, old, new):
         assert u32(at) == old, hex(at)
@@ -170,6 +176,29 @@ def patch(rom):
     # link trade: adds r0, r1, r2; ldrh r3, [r0] (the card chosen)
     assert u16(0x92B08) == 0x1888 and u16(0x92B0A) == 0x8803, "trade"
     rom[0x92B08:0x92B0C] = bl(0x92B08, far(trade_card))
+    # their frame in black and crimson: the Fusion frame is the same as in the 2004 game, so its tool makes the copy
+    make_patch.FUSION_FRAME = 0x96A7F0
+    colours = tomllib.load(open(os.path.join(HERE, "../cards/cards.toml"), "rb"))["convergence_frame"]
+    copy = make_patch.frame(rom, colours, 0)[20:]
+    assert not bytes(rom[FRAME:FRAME + len(copy)]).strip(b"\0\xff") and free < FRAME
+    rom[FRAME:FRAME + len(copy)] = copy
+    for a, to in zip((0x1012C, 0x7096C, 0x70ACC, 0x74878, 0x91278), rest[:5]):
+        load, there = u16(a), stubs[0]
+        assert load >> 11 == 9 and u32((a + 4 & ~3) + 4 * (load & 255)) == 0x896A7F0, hex(a)
+        far(to); struct.pack_into("<HH", rom, there, 0x4800, 0x4700)    # by r0: r3 may be in use
+        rom[a:a + 4] = bl(a, there)
+    # ---- pictures on the small cards, hack/pictures.c ----
+    PALETTE_AT, last = added_cards.NEW_PALETTES, max(new.values())
+    make_gba.PALETTES, make_gba.PICTURES = PALETTE_AT, added_cards.PICTURES
+    thumbs = b"".join(make_gba.thumb(rom, n) for n in range(1, last + 1))
+    assert last == 1112 and not bytes(rom[THUMBS:THUMBS + len(thumbs)]).strip(b"\0\xff"), "pictures.c: CARDS, THUMBS"
+    rom[THUMBS:THUMBS + len(thumbs)] = thumbs
+    for at, there, to in ((0x74E94, "0004020c", rest[5]), (0x74FC0, "0004030c", rest[6]), (0x73B80, "10b512040004000c", rest[7]), (0x89C08, "f0b50904090c1204", rest[8]), (0x896B0, "f0b5474680b40024", rest[10])):
+        there = bytes.fromhex(there)
+        assert rom[at:at + len(there)] == there, hex(at)
+        rom[at:at + 8] = bytes.fromhex("004b1847") + struct.pack("<I", to)
+    assert rom[0x8A12C:0x8A13C].hex() == "f0b557464e464546e0b481b009040c0c"
+    rom[0x8A12C:0x8A13C] = bytes.fromhex("08b4024b9c4608bc6047c046") + struct.pack("<I", rest[9])      # push {r3}; ldr r3, [pc, #8]; mov r12, r3; pop {r3}; bx r12
     # The effect table is sorted by ID and searched by halves. Ours have the highest IDs: they go behind the others, at a new place.
     EFFECTS, COUNT = 0x232BF4, 425
     ids = [u16(added_cards.NEW_NUMBERS + 2 * n) for n in sorted(new.values())]

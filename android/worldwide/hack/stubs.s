@@ -2,7 +2,8 @@
         .section .start, "ax"
         .word   day_begins, map_step, map_chosen, map_duel_over, make_deck, make_our_pack, new_game, speech, background
 @ converge.c
-        .word   menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card
+        .word   menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, frame_view, frame_summon, frame_summon_2, frame_list, frame_shown
+        .word   sprite_face_hook, field_face_hook, draw_field_hook, add_sprite_hook, add_scaled_hook, upload_hook
 
 @ Link trade, right after a card was chosen from the trunk: r0 = its place (r1 + r2), r3 = its number, 0 = none. A Convergence Monster counts
 @ as none: they come from the Shadow Encounters only.
@@ -15,4 +16,161 @@ trade_card:
         blo     1f
         movs    r3, #0
 1:      bx      lr
+        .pool
+
+@ The large card frame, five places. Each reached this one because the card's kind is "Fusion"; ours have a frame of their own, a recoloured
+@ copy of the Fusion one that make_wwe.py lays at 0x08D00000. Only r0 and r1 may change, and the register the address goes to.
+        .set    OUR_FRAME, 0x08D00000 - 0x0896A7F0
+        .thumb_func
+frame_view:                     @ card view
+        ldr     r1, =0x02013E02
+        ldrh    r1, [r1]
+        lsls    r0, r1, #21
+        lsrs    r0, r0, #21
+        ldr     r1, =1087
+        cmp     r0, r1
+        ldr     r3, =0x0896A7F0
+        blo     1f
+        ldr     r3, =0x0896A7F0 + OUR_FRAME
+1:      ldr     r0, =0x801013f
+        bx      r0
+        .thumb_func
+frame_summon:                   @ 
+        lsls    r0, r5, #21
+        lsrs    r0, r0, #21
+        ldr     r1, =1087
+        cmp     r0, r1
+        ldr     r1, =0x0896A7F0
+        blo     1f
+        ldr     r1, =0x0896A7F0 + OUR_FRAME
+1:      ldr     r0, =0x807097f
+        bx      r0
+        .thumb_func
+frame_summon_2:                 @ 
+        lsls    r0, r6, #21
+        lsrs    r0, r0, #21
+        ldr     r1, =1087
+        cmp     r0, r1
+        ldr     r1, =0x0896A7F0
+        blo     1f
+        ldr     r1, =0x0896A7F0 + OUR_FRAME
+1:      ldr     r0, =0x8070adf
+        bx      r0
+        .thumb_func
+frame_list:                     @ 
+        lsls    r0, r2, #21
+        lsrs    r0, r0, #21
+        ldr     r1, =1087
+        cmp     r0, r1
+        ldr     r1, =0x0896A7F0
+        blo     1f
+        ldr     r1, =0x0896A7F0 + OUR_FRAME
+1:      ldr     r0, =0x807488b
+        bx      r0
+        .thumb_func
+frame_shown:                    @ 
+        lsls    r0, r4, #21
+        lsrs    r0, r0, #21
+        ldr     r1, =1087
+        cmp     r0, r1
+        ldr     r3, =0x0896A7F0
+        blo     1f
+        ldr     r3, =0x0896A7F0 + OUR_FRAME
+1:      ldr     r0, =0x809128b
+        bx      r0
+        .pool
+
+@ ---- pictures.c. Each of these stands in place of the first 8 bytes of a routine, does what they did and goes on behind them.
+        .set    CARD_NOW, 0x0202E100            @ + 2 sprite, + 4 field
+@ 0x08074E94 and 0x08074FC0: r0 = card number. Which blank face, as a sprite or on the field?
+        .thumb_func
+sprite_face_hook:
+        lsls    r0, r0, #16
+        lsrs    r2, r0, #16
+        ldr     r1, =CARD_NOW
+        ldr     r0, =0x7FF
+        ands    r0, r2
+        strh    r0, [r1, #2]
+        ldr     r1, =0x08074E9C | 1
+        bx      r1
+        .thumb_func
+field_face_hook:
+        lsls    r0, r0, #16
+        lsrs    r3, r0, #16
+        ldr     r2, =0x7FF
+        ands    r2, r3
+        ldr     r1, =CARD_NOW
+        strh    r2, [r1, #4]
+        ldr     r1, =0x08074FC8 | 1
+        bx      r1
+
+@ 0x08073B80: r0, r1 = column, row; r2 = first of 4x4 tiles and palette.
+        .thumb_func
+draw_field_hook:
+        push    {r0, r1, r2, lr}
+        bl      draw_field_card
+        movs    r3, r0
+        pop     {r0, r1, r2}
+        cmp     r3, #0
+        pop     {r3}
+        beq     1f
+        bx      r3
+1:      mov     lr, r3
+        push    {r4, lr}
+        lsls    r2, r2, #16
+        lsls    r0, r0, #16
+        lsrs    r0, r0, #16
+        ldr     r3, =0x08073B88 | 1
+        bx      r3
+
+@ 0x08089C08: r2 = first tile, priority, palette. Two more values on the stack are possible: it is put back as it was.
+        .thumb_func
+add_sprite_hook:
+        push    {r0, r1, r2, lr}
+        movs    r0, r2
+        bl      sprite_tile
+        str     r0, [sp, #8]
+        pop     {r0, r1, r2}
+        pop     {r3}
+        mov     lr, r3
+        push    {r4, r5, r6, r7, lr}
+        lsls    r1, r1, #16
+        lsrs    r1, r1, #16
+        lsls    r2, r2, #16
+        ldr     r3, =0x08089C10 | 1
+        bx      r3
+
+@ 0x0808A12C, 16 bytes: the same for enlarged cards; r3 is used there.
+        .thumb_func
+add_scaled_hook:
+        push    {r0, r1, r2, r3, lr}
+        movs    r0, r2
+        bl      sprite_tile
+        str     r0, [sp, #8]
+        ldr     r0, [sp, #16]
+        mov     lr, r0
+        pop     {r0, r1, r2, r3}
+        add     sp, #4
+        push    {r4, r5, r6, r7, lr}
+        mov     r7, r10
+        mov     r6, r9
+        mov     r5, r8
+        push    {r5, r6, r7}
+        sub     sp, #4
+        ldr     r4, =0x0808A13C | 1
+        mov     r12, r4
+        lsls    r1, r1, #16
+        lsrs    r4, r1, #16
+        bx      r12
+
+@ 0x080896B0: once a frame sprites and layers go to the screen.
+        .thumb_func
+upload_hook:
+        push    {r4, r5, r6, r7, lr}
+        bl      every_frame
+        mov     r7, r8
+        push    {r7}
+        movs    r4, #0
+        ldr     r0, =0x080896B8 | 1
+        bx      r0
         .pool

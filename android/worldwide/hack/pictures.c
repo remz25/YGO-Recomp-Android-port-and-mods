@@ -1,0 +1,112 @@
+// Each card's own picture on the small cards of a duel, which the game leaves black. The work is done in ../../gba/faces.h, as in the 2004 game;
+// here are this game's addresses and the frame of the Convergence Monsters, black and crimson on the small cards too.
+typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
+
+enum { CARDS = 1112, W = 16, H = 25, COLOURS = 11, FIRST_OURS = 1087 };
+typedef struct {
+    u16 colour[COLOURS];
+    u8 count[COLOURS + 3];                                      // how much of the picture each has, 0-255
+    u8 pixel[W * H / 2];                                        // 4 bits each, low half first: which of the colours
+} Thumb;
+#define THUMBS ((const Thumb *)0x08D10000)                      // laid there by make_wwe.py, card 1 first
+
+#define R16(a) (*(volatile u16 *)(a))
+#define R8(a) (*(volatile u8 *)(a))
+#define FIELD_MAP ((u16 *)0x03001C5C)                           // work copy of the field layer, 32 columns wide
+#define FIELD_MAP_ENTRIES (0x1000 / 2)
+#define FIELD_TILES 0x06004000
+#define SPRITE_TILES 0x06010000
+#define SPRITES ((u16 *)0x03004470)                             // work copy of the sprite list
+#define FIELD_COLOURS ((u16 *)0x05000000)
+#define SPRITE_COLOURS ((u16 *)0x05000200)
+
+enum { FIELD_BLOCKS = 48, SPRITE_FACES = 9, FIRST_ROW = 11, NONE = 0xFF, MAGIC = 0x4157 };       // rows 9 and 10 are the big card's that comes up when a monster is summoned
+typedef struct { u16 key, original; u32 used; u8 more, palette; u16 tile; } Face;     // key: card * 2 + sideways, 0 = none
+typedef struct { u32 before[32], ours[32]; } Block;                                      // four tiles
+typedef struct { u32 before[128], ours[128]; } Big;                                    // sixteen
+typedef struct { u32 before[8], ours[8]; } Row;
+#define NOW struct { \
+    u16 magic, sprite_card, field_card, on_duel; \
+    u32 frame; \
+    u8 block_held[FIELD_BLOCKS], big_held[SPRITE_FACES + 3], field_row_held[16], sprite_row_held[16]; \
+    Face field[FIELD_BLOCKS], sprites[SPRITE_FACES]; \
+    u16 sprite_colours[SPRITE_FACES][16]; \
+}
+typedef NOW Now;                                                // stubs.s: sprite_card, field_card
+// The first part lies in memory nobody else uses. The rest begins at 0x02030000, where the deck editor has work space: whoever finds something
+// else in it than what is on the screen takes no notice of it, and every duel screen that ends forgets the sprites.
+typedef struct {
+    union { NOW; u8 room[0x02030000 - 0x0202E100]; };
+    Block blocks[FIELD_BLOCKS];
+    Big bigs[SPRITE_FACES];
+    Row field_rows[16], sprite_rows[16];                        // last: the game unpacks single pictures at the beginning
+} State;
+#define S (*(State *)0x0202E100)
+_Static_assert(sizeof(Now) <= sizeof S.room && sizeof(State) <= 0x02040000 - 0x0202E100, "memory");
+
+enum { WINDOW = 15, SIDEWAYS = 0x30, FIELD_FACES = 0xB0, SPRITE_FACES_AT = 0x80, ALL_FACES = 6 * 0x40 };  // each colour: upright, two turning, sideways
+#define SPRITE_BLOCKS {800, 816, 832, 848, 944, 960, 976, 992, 1008}
+// Our tiles for the field are the faces in the act of turning, of all six colours: the game loads them there too, but shows them only as sprites.
+// (Behind 723 everything belongs to the message window, which fills up to 942 whatever its size.)
+#define TILE_OF(block) (FIELD_FACES + 16 + 0x40 * ((block) >> 3) + 4 * ((block) & 7))
+#define BLOCK_OF(tile) block_of((tile) - FIELD_FACES)
+#define LIES(tile, first) ((((tile) - (first)) & 0x3F) >= SIDEWAYS)
+#define FIELD_CARD S.field_card
+#define SPRITE_CARD S.sprite_card
+enum { BRIGHT = 21 | 2 << 5 | 5 << 10, DARK = 8 | 2 << 10 };    // crimson; the frame's lines have the colours 7 and 13
+#define AROUND(card, f, first) (card >= FIRST_OURS && is_crimson(FIELD_COLOURS + 16 * (f)->palette) ? ((first) & 0xFFF) | (f)->palette << 12 : (first))
+#define TINT(card, row) do { if (card >= FIRST_OURS) crimson(row); } while (0)
+#define SPRITE_ROW tinted_row
+#define CLAIMED(i) 0
+#define BUSY_ROWS
+
+static u32 block_of(u32 at) { return at < ALL_FACES && (at & 63) >= 16 && (at & 63) < 48 ? (at >> 6) * 8 + (((at & 63) - 16) >> 2) : NONE; }
+
+static int is_crimson(const u16 *row) { return row[7] == BRIGHT && row[13] == DARK; }
+static void crimson(u16 *row) {                                 // the coloured lines of the frame; black, white and grey stay
+    for (int i = 1; i < 16; ++i) {
+        const int r = row[i] & 31, g = row[i] >> 5 & 31, b = row[i] >> 10 & 31;
+        const int most = r > g ? r > b ? r : b : g > b ? g : b, least = r < g ? r < b ? r : b : g < b ? g : b;
+        if (most - least > 5) row[i] = 2 * r + 3 * g + b > 70 ? BRIGHT : DARK;
+    }
+}
+#define tinted_row(d, t, from, row, as) do { \
+        u16 frame_[16]; \
+        for (int i_ = 0; i_ < 16; ++i_) frame_[i_] = (from)[i_]; \
+        TINT((t) - THUMBS + 1, frame_); \
+        own_row(d, t, frame_, row, as); \
+    } while (0)
+#include "../../gba/faces.h"
+
+static void clear(void) {
+    u32 *p = (u32 *)&S;
+    for (u32 i = 0; i < sizeof(Now) / 4; ++i) p[i] = 0;
+    S.magic = MAGIC;
+}
+
+// The game keeps rarely seen sprites in the tiles we borrow. If one comes up, it gets them back at once and the card is black for a moment.
+static void give_way(void) {
+    static const u8 tiles[3][4] = {{1, 4, 16, 64}, {2, 4, 8, 32}, {2, 4, 8, 32}};
+    for (int i = 0; i < 128; ++i) {
+        const u32 shape = SPRITES[4 * i], first = SPRITES[4 * i + 2] & 1023;
+        if ((shape & 0x300) == 0x200 || first + 64 <= 800 || shape >> 14 == 3) continue;
+        const u32 end = first + (tiles[shape >> 14][SPRITES[4 * i + 1] >> 14] << (shape >> 13 & 1));
+        for (int k = 0; k < SPRITE_FACES; ++k) {
+            const u32 block = sprite_blocks[k];
+            if (!S.big_held[k] || first == block || first >= block + 16 || end <= block) continue;
+            for (int j = 0; j < 128; ++j)
+                if ((SPRITES[4 * j + 2] & 1023) == block) SPRITES[4 * j + 2] = (SPRITES[4 * j + 2] & ~1023) | S.sprites[k].original;
+            release((u32 *)(SPRITE_TILES + 32 * block), &S.big_held[k], S.bigs[k].before, S.bigs[k].ours, 128);
+            forget(&S.sprites[k]);
+        }
+    }
+}
+
+void every_frame(void) {                                        // before the game sends sprites and layers to the screen
+    if (S.magic != MAGIC) clear();
+    ++S.frame;
+    const int was = S.on_duel;
+    S.on_duel = on_duel_screen();
+    if (was && !S.on_duel) give_back();
+    if (S.on_duel) { give_way(); colour_sprites(); }
+}
