@@ -1,13 +1,14 @@
-// Convergence Summoning for Worldwide Edition: 26 monsters, summoned from the Fusion Deck by Tributing two face-up monsters of one Attribute or one Type.
+// Convergence Summoning for Worldwide Edition: 26 monsters and the 15 of the Two-Material Collection, summoned from the Fusion Deck by Tributing two face-up monsters of one Attribute or one Type.
 // Included by wwe.c. The rules are those of the 2004 project (cards/systems/convergence.s, arrival.s, bosses/bosses.c); everything here was
 // written anew for this game's routines and memory. Menu, list, cursor, Tribute, Special Summon and chain are the game's own.
 
 enum { DRAGON = 1, ZOMBIE, FIEND, PYRO, SEA_SERPENT, ROCK, MACHINE, FISH, DINOSAUR, INSECT, BEAST, BEAST_WARRIOR, PLANT,
        AQUA, WARRIOR, WINGED_BEAST, FAIRY, SPELLCASTER, THUNDER, REPTILE, TRAP, SPELL };
 enum { A_LIGHT = 1, A_DARK, A_WATER, A_FIRE, A_EARTH, A_WIND };
-static const u8 ATTRIBUTE[6] = {A_FIRE, A_WATER, A_EARTH, A_WIND, A_LIGHT, A_DARK};     // the first six cards; the other twenty follow the order of the Types
 #define FIRST_CARD 1087                                             // card numbers 1087-1112, checked by make_wwe.py
 #define CARDS 26
+#define COLLECTION 1114                                             // 1114-1128, the Two-Material Collection: two monsters of its Attribute
+#define COLLECTED 15
 
 typedef struct { u16 card, who; u8 flags, _5; u16 p6, p8; u8 count, _B; u16 target[4]; } Entry;     // of the chain; who: bit 0 player, 4-9 zone, 10-15 kind
 typedef struct { u16 card; u8 kind, _3; int atk, def; } Monster;    // as it is now; kind: bits 0-4 Type, 5-7 Attribute
@@ -51,6 +52,10 @@ F(special_summon, 0x64864, void, u32, const u32 *, u32, u32);
 F(queue_trigger, 0x272BC, void, u32, u32);
 F(show_grave_card, 0x22C0C, u32, u32, u32);
 F(grave_to_hand, 0x22ED8, void, u32, u32);
+F(show_deck_card, 0x22DC4, u32, u32, u32);
+F(draw_cards, 0x23098, void, u32, u32);
+F(discard, 0x2A47C, void, u32, u32, u32, u32);                      // the player chooses, the computer too
+F(game_target, 0x6640C, u32, u32, u16 *);
 F(gain, 0x23038, void, u32, u32);
 F(damage, 0x22F18, void, u32, u32);
 F(destroy, 0x385A8, u32, u32, u32);
@@ -71,16 +76,20 @@ typedef struct {
     u32 entry, arrived_card;                                        // the card taken out of the Fusion Deck; the monster whose Arrival Effect is due
     u16 turn, card; u8 used, chosen, coming, arrived, phase, computer, zone[2];  // used: one bit a player; arrived: 1 + player + 2 * zone
     u8 bites[2][5];
+    u16 guard_turn[2], guard_card[2];                               // Radiant Aegis Knight: until the end of the next turn only it can be attacked
+    u8 guard_zone[2];
 } Convergence;
 #define cv ((volatile Convergence *)0x0202E0C0)
-_Static_assert(sizeof(Room) <= 0xC0, "size");
+_Static_assert(sizeof(Room) <= 0xC0 && sizeof(Convergence) <= 0x40, "size");
 
 static u32 number_of(u32 word) { return word & 0x7FF; }
 static u32 word_at(u32 p, u32 z) { return *(volatile u32 *)ZONE(p, z); }
 static u32 face_up(u32 p, u32 z) { return word_at(p, z) & 0xFFF && ZONE(p, z)[6] & 2; }
 static u32 switched_off(u32 p, u32 z) { return ZONE(p, z)[0x91] & 8; }
-static u32 is_ours(u32 word) { return number_of(word) - FIRST_CARD < CARDS; }
-static u32 boss_of(u32 word) { u32 i = number_of(word) - FIRST_CARD; return i >= 6 && i < CARDS ? i - 5 : 0; }     // the Type it is the boss of, or 0
+static u32 is_collected(u32 word) { return number_of(word) - COLLECTION < COLLECTED; }
+static u32 is_ours(u32 word) { return number_of(word) - FIRST_CARD < CARDS || is_collected(word); }
+static u32 attribute_of(u32 word) { return STATS[number_of(word)] >> 29; }
+static u32 boss_of(u32 word) { u32 i = number_of(word) - FIRST_CARD; return i >= 6 && i < CARDS ? i - 5 : 0; }     // the Type it is the boss of, or 0: the first six cards and the Collection go by Attribute
 static u32 kind_now(u32 p, u32 z) { Monster m; if (!face_up(p, z)) return 0; monster_now(p, z, &m); return m.kind; }
 static u32 my_turn(u32 p) { return (PHASE >> 1 & 1) == p; }
 static u32 phase_now(void) { return PHASE >> 2 & 7; }
@@ -91,8 +100,8 @@ static void send(u32 p, u32 what, u32 card) { order(p << 15 | what, card & 0xFFF
 // ---------------------------------------------------------------- the summon
 
 static u32 fits(u32 card, u32 kind) {                               // may a monster of this kind be Tributed for it?
-    u32 i = number_of(card) - FIRST_CARD;
-    return kind && (i < 6 ? kind >> 5 == ATTRIBUTE[i] : (kind & 31) == i - 5);
+    u32 type = boss_of(card);
+    return kind && (type ? (kind & 31) == type : kind >> 5 == attribute_of(card));
 }
 static u32 allowed(u32 p) {
     return !(cv->used >> p & 1) && (u16)may_summon(p) && active(0, 0x58A) <= 0 && active(1, 0x58A) <= 0;     // Mask of Restrict: no Tributes
@@ -146,11 +155,11 @@ void fusion_action(void) {
         break;
     case 2: {
         u32 c = chosen_card();
-        static const char one[6][44] = {"Tribute 2 face-up FIRE monsters.", "Tribute 2 face-up WATER monsters.", "Tribute 2 face-up EARTH monsters.",
-                                        "Tribute 2 face-up WIND monsters.", "Tribute 2 face-up LIGHT monsters.", "Tribute 2 face-up DARK monsters."};
+        static const char one[6][44] = {"Tribute 2 face-up LIGHT monsters.", "Tribute 2 face-up DARK monsters.", "Tribute 2 face-up WATER monsters.",
+                                        "Tribute 2 face-up FIRE monsters.", "Tribute 2 face-up EARTH monsters.", "Tribute 2 face-up WIND monsters."};
         if (!is_ours(c)) goto finish;
         cv->entry = c; cv->card = number_of(c); cv->chosen = 0;
-        message(boss_of(c) ? "Tribute 2 face-up monsters of its Type. (B: stop)" : one[cv->card - FIRST_CARD]);
+        message(boss_of(c) ? "Tribute 2 face-up monsters of its Type. (B: stop)" : one[attribute_of(cv->card) - 1]);
         break;
     }
     case 3: {
@@ -231,6 +240,7 @@ u32 idle(void) {
     if (cv->turn != TURN) {
         cv->turn = TURN; cv->used = cv->coming = cv->arrived = cv->computer = 0; cv->phase = 0xFF;
         for (u32 i = 0; i < 10; i++) cv->bites[0][i] = 0;
+        for (u32 i = 0; i < 2; i++) if ((u16)(TURN - cv->guard_turn[i]) > 1) cv->guard_card[i] = 0;
     }
     if (MENU & 2) return 0;
     if (cv->arrived) {
@@ -277,8 +287,9 @@ static u32 in_grave(u32 p, u32 type, u32 attribute) {
 }
 static u32 own_bonus(u32 card, u32 p, u32 z) {
     u32 type = boss_of(card), n = 0;
+    if (is_collected(card)) return 0;
     if (!type) {                                                    // Attribute Resonance
-        for (u32 i = 0; i < 5; i++) n += i != z && kind_now(p, i) >> 5 == ATTRIBUTE[number_of(card) - FIRST_CARD];
+        for (u32 i = 0; i < 5; i++) n += i != z && kind_now(p, i) >> 5 == attribute_of(card);
         return 500 * n;
     }
     switch (type) {
@@ -405,26 +416,37 @@ static u32 sweep(Entry *e, u32 me, int limit) {
     return 0;
 }
 
-enum { FROM_DECK, FROM_GRAVE, TO_HAND };
-// what: a Type, or 0x20 + an Attribute (then Level 4 or lower out of the Deck, any monster to the hand)
+enum { FROM_DECK, FROM_GRAVE, TO_HAND, SEARCH };                    // Special Summon, Special Summon, Graveyard to hand, Deck to hand
+#define IN_DECK(how) ((how) == FROM_DECK || (how) == SEARCH)
+#define ANY 0x40
+// what: a Type, or 0x20 + an Attribute (then Level 4 or lower out of the Deck, any monster to the hand), or ANY monster (Level 4 or lower out of the Deck)
 static u32 wanted(u32 me, u32 how, u32 what, u32 place, u32 card) {
     u32 n = number_of(card), s = STATS[n], t = s >> 20 & 31, kind = s >> 18 & 3, level = s >> 25 & 15;
-    if (what >= 0x20 ? s >> 29 != what - 0x20 || t > REPTILE : t != what) return 0;
+    if (what == ANY ? t > REPTILE : what >= 0x20 ? s >> 29 != what - 0x20 || t > REPTILE : t != what) return 0;
     if (how == TO_HAND) return kind != 2 || t > REPTILE;            // a card of the Fusion Deck cannot go to the hand
+    if (how == SEARCH) return t > REPTILE || level <= 4;
     if (how == FROM_GRAVE) return (what != BEAST || level <= 4) && (u16)may_revive(me, place);
     return level <= 4 && kind < 2 && !(u16)no_special(n);
 }
 static u32 gather(u32 me, u32 how, u32 what) {
-    volatile u32 *c = PILE(me, how == FROM_DECK ? DECK : GRAVE);
-    u32 all = SIDE(me, how == FROM_DECK ? N_DECK : N_GRAVE, u8), n = 0;
+    volatile u32 *c = PILE(me, IN_DECK(how) ? DECK : GRAVE);
+    u32 all = SIDE(me, IN_DECK(how) ? N_DECK : N_GRAVE, u8), n = 0;
     for (u32 i = 0; i < all; i++)
-        if (wanted(me, how, what, i, c[i])) LIST_KIND[n] = how == FROM_DECK ? 2 : 4, LIST[n++] = c[i];
+        if (wanted(me, how, what, i, c[i])) LIST_KIND[n] = IN_DECK(how) ? 2 : 4, LIST[n++] = c[i];
     return LIST_COUNT = n;
 }
 static u32 possible(u32 me, u32 how, u32 what) {
-    return (how == TO_HAND || ((u16)may_summon(me) && free_zones(me) > 0)) && gather(me, how, what);
+    return (how >= TO_HAND || ((u16)may_summon(me) && free_zones(me) > 0)) && gather(me, how, what);
 }
 static void list_top(void) { LIST_AT = 0; LIST_LINE = LIST_LINE & ~3; }
+static void computer_chooses(void) {                                // the monster with the most ATK; of other cards the first
+    int best = -1;
+    for (u32 i = 0; i < LIST_COUNT; i++) {
+        u32 s = STATS[number_of(LIST[i])];
+        int atk = (s >> 20 & 31) > REPTILE ? 0 : s >> 9 & 511;
+        if (atk > best) best = atk, LIST_AT = i;
+    }
+}
 // Choose up to `most` cards of a pile; each is Special Summoned or added to the hand before the next is chosen.
 static u32 choose(Entry *e, u32 me, u32 how, u32 what, u32 most, const char *text, const char *more) {
     u32 c;
@@ -433,7 +455,7 @@ static u32 choose(Entry *e, u32 me, u32 how, u32 what, u32 most, const char *tex
         list_top();
         e->target[3] = 0;
         if (!possible(me, how, what)) return 0;
-        if (me) goto take;                                          // the computer takes the first
+        if (me) { computer_chooses(); goto take; }
         message(text);
         return 0x7F;
     case 0x7F:
@@ -448,6 +470,11 @@ static u32 choose(Entry *e, u32 me, u32 how, u32 what, u32 most, const char *tex
             grave_to_hand(me, c & 0xFFF);
             return 0x7C;
         }
+        if (how == SEARCH) {
+            grave_to_hand(me, c & 0xFFF);
+            show_deck_card(me, card_id(number_of(c)));
+            return 0x7C;
+        }
         send(me, how == FROM_DECK ? 0x65 : 0xD3, c);
         if (how == FROM_DECK) return 0x7D;
         special_summon(me, &c, 1, 0x30);                            // like Monster Reborn
@@ -459,7 +486,7 @@ static u32 choose(Entry *e, u32 me, u32 how, u32 what, u32 most, const char *tex
     case 0x7C:
         list_top();
         if (++e->target[3] >= most || !possible(me, how, what)) break;
-        if (me) goto take;
+        if (me) { computer_chooses(); goto take; }
         ask(more);
         return 0x7B;
     case 0x7B:
@@ -467,8 +494,63 @@ static u32 choose(Entry *e, u32 me, u32 how, u32 what, u32 most, const char *tex
         message(text);
         return 0x7F;
     }
-    if (how == FROM_DECK) send(me, 0x60, 0);                        // shuffle
+    if (IN_DECK(how)) send(me, 0x60, 0);                            // shuffle
     return 0;
+}
+
+// ---- the Two-Material Collection, in the order of convergence.toml ----
+enum { BLAZEWING, MAGMA, PHOENIX, LEVIATHAN, ARCHIVIST, LIFEWEAVER, BASTION, GRYPHON, SAMURAI, HERALD, AEGIS, DAWNSCALE, SPELLBINDER, COLLECTOR, RECLAIMER };
+static u32 collection_arrival(Entry *e, u32 me, u32 card) {
+    u32 other = 1 - me, i = number_of(card) - COLLECTION;
+    if (STEP == 0x60) return 0;                                     // `point` is done
+    switch (i) {
+    case BLAZEWING:   return point(e, me, theirs(me, MONSTERS | SPELLS_TRAPS), 1, destroy_target, "Select an opponent's card to destroy.", 0);
+    case MAGMA:       return point(e, me, theirs(me, FACE_UP_MONSTERS), 1, destroy_target, "Select a face-up monster to destroy.", 0);
+    case GRYPHON:     return point(e, me, theirs(me, SPELLS_TRAPS), 1, destroy_target, "Select a Spell or Trap Card to destroy.", 0);
+    case LEVIATHAN:   return point(e, me, theirs(me, MONSTERS), 1, return_target, "Select a monster to return to the hand.", 0);
+    case LIFEWEAVER:  return choose(e, me, TO_HAND, ANY, 1, "Select a monster to add to your hand.", 0);
+    case SAMURAI:     return choose(e, me, SEARCH, ANY, 1, "Select a monster to add to your hand.", 0);
+    case HERALD:      return choose(e, me, SEARCH, SPELL, 1, "Select a Spell Card to add to your hand.", 0);
+    case RECLAIMER:   return choose(e, me, FROM_GRAVE, ANY, 1, "Select a monster to Special Summon.", 0);
+    case PHOENIX:     damage(other, 1000); return 0;
+    case COLLECTOR:   damage(other, 800); return 0;
+    case BASTION:     gain(me, 1500); return 0;
+    case DAWNSCALE:   draw_cards(me, 1); return 0;
+    case ARCHIVIST: case SPELLBINDER:
+        if (STEP == 0x80) return draw_cards(me, 2), 0x7F;
+        discard(me, 1, 0, 0);
+        return 0;
+    case AEGIS: {
+        u32 z = e->who >> 4 & 63;
+        if (z < 5 && face_up(me, z) && number_of(word_at(me, z)) == number_of(card))
+            cv->guard_turn[me] = TURN, cv->guard_card[me] = word_at(me, z) & 0xFFF, cv->guard_zone[me] = z;
+    }
+    }
+    return 0;
+}
+// Radiant Aegis Knight stands before the others of player p: the zone it is in, or -1
+static int guarded(u32 p) {
+    u32 z = cv->guard_zone[p];
+    return cv->guard_card[p] && (u16)(TURN - cv->guard_turn[p]) <= 1 && face_up(p, z) && (word_at(p, z) & 0xFFF) == cv->guard_card[p] ? (int)z : -1;
+}
+// The player's cursor while a target for an attack is asked for.
+u32 attack_cursor(u32 places) {
+    u32 r = move_cursor(places);
+    int knight = guarded(1);
+    if (!r || knight < 0 || CURSOR[1] || CURSOR[2] == (u32)knight || !(word_at(1, CURSOR[2]) & 0xFFF)) return r;
+    sound(3);
+    return 0;
+}
+// The computer: is an attack by its monster z worth it, and on which target? to[0]: bit 1 directly, bits 7-9 the target.
+u32 computer_target(u32 z, u16 *to) {
+    u32 r = game_target(z, to);
+    int knight = guarded(0);
+    Monster m, k;
+    if (!(u16)r || knight < 0 || to[0] & 2 || (to[0] >> 7 & 7) == knight) return r;
+    monster_with_bonus(1, z, &m); monster_with_bonus(0, knight, &k);
+    if (m.atk <= (ZONE(0, knight)[6] & 1 ? k.def : k.atk)) return 0;
+    to[0] = (to[0] & ~(7 << 7)) | knight << 7;
+    return r;
 }
 
 static u32 arrival(Entry *e, u32 me, u32 card) {
@@ -477,12 +559,13 @@ static u32 arrival(Entry *e, u32 me, u32 card) {
         back[] = "Select a monster to return to the hand. (B: none)", back_2[] = "Select another monster. (B: no more)",
         card_1[] = "Select a card to return to the hand. (B: none)", card_2[] = "Select another card. (B: no more)",
         summon_one[] = "Select a monster to Special Summon.", again[] = "Special Summon another one?", recover[] = "Select a monster to add to your hand.";
-    u32 other = 1 - me, type = boss_of(card), i = number_of(card) - FIRST_CARD;
+    u32 other = 1 - me, type = boss_of(card), attribute = attribute_of(card);
+    if (is_collected(card)) return collection_arrival(e, me, card);
     if (STEP == 0x60 && type != FIEND) return 0;                    // `point` is done
-    if (!type) switch (ATTRIBUTE[i]) {
+    if (!type) switch (attribute) {
     case A_FIRE:          return point(e, me, SPELLS_TRAPS << 16 | SPELLS_TRAPS, 1, destroy_target, "Select a Spell or Trap Card to destroy.", 0);
     case A_WATER: case A_DARK:
-                        return choose(e, me, TO_HAND, 0x20 + ATTRIBUTE[i], 1, recover, 0);
+                        return choose(e, me, TO_HAND, 0x20 + attribute, 1, recover, 0);
     case A_EARTH:         return choose(e, me, FROM_DECK, 0x20 + A_EARTH, 1, summon_one, 0);
     case A_WIND:          return point(e, me, FACE_UP_CARDS << 16 | FACE_UP_CARDS, 1, return_target, "Select a face-up card to return to the hand.", 0);
     case A_LIGHT: {
@@ -521,7 +604,7 @@ static u32 arrival(Entry *e, u32 me, u32 card) {
     return 0;
 }
 
-// The one entry of all 26 in the game's effect table: called every frame while an effect is carried out, returns its next step, 0 = done.
+// The one entry of all of them in the game's effect table: called every frame while an effect is carried out, returns its next step, 0 = done.
 u32 resolve(Entry *e) {
     u32 me = e->who & 1, z = e->who >> 4 & 63;
     if (e->flags & 4) return 0;                                     // negated

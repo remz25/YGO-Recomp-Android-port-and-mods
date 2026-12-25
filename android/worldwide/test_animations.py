@@ -51,7 +51,7 @@ def length(g, card, other=0):
     at = struct.unpack_from("<I", T.ROM, 0x100000C)[0] - 0x8000000
     while True:
         e = struct.unpack_from("<I2H4I", T.ROM, at)
-        if e[1] == struct.unpack_from("<H", T.ROM, 0xC01170 + 2 * number[card])[0]: return struct.unpack_from("<H", T.ROM, struct.unpack_from("<I", T.ROM, 0x100000C)[0] - 0x8000000 + e[3 + other])[0]
+        if e[1] == struct.unpack_from("<H", T.ROM, 0xC01400 + 2 * number[card])[0]: return struct.unpack_from("<H", T.ROM, struct.unpack_from("<I", T.ROM, 0x100000C)[0] - 0x8000000 + e[3 + other])[0]
         at += 24
 
 

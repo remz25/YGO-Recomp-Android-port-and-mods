@@ -31,7 +31,7 @@ typedef struct {
 #define LISTS 26
 #define STYLE (*(volatile u32 *)0x02015BEC)                                 // how the computer plays: 1 smarter, 0x180 burning, 0x200 Exodia, ... (audit/WE_OPPONENT_DECKS.md)
 #define data ((const Data *)0x08BD0000)
-static u32 card_id(u32 number) { return ((const u16 *)0x08C01170)[number]; }
+static u32 card_id(u32 number) { return ((const u16 *)0x08C01400)[number]; }
 enum { TOON_KINGDOM = 1113, TOON_KINGDOM_ID = 0x71A, TOON_LOOK = 15 };     // the game's backgrounds: 0 to 14
 u32 look_of(u32 id) { return id == TOON_KINGDOM_ID ? TOON_LOOK : ((u32 (*)(u32))0x08011831)(id); }  // the number of a Field Spell's background
 

@@ -116,7 +116,7 @@ class Game:
     def day(self): return self.u16(SAVE + 0x2150)
     def cards(self):
         n = 0
-        for (t,) in struct.iter_unpack("<I", self.read(SAVE + 8, 4 * 1113)[4:]): n += (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3)
+        for (t,) in struct.iter_unpack("<I", self.read(SAVE + 8, 4 * 1129)[4:]): n += (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3)
         return n
     def block(self, chip=None):
         """What the save chip holds: the newer good copy."""
@@ -208,17 +208,18 @@ def t_bosses(which=None):
     numbers = {}
     for n in range(1086, 0, -1): numbers[ROM[0x385524 + 64 * n:][:64].split(b"\0")[0].decode("latin1").strip()] = n
     added = tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))
-    for n, c in enumerate(added["cards"] + added["spells"], 1087): numbers[c] = n
+    for n, c in enumerate(added["cards"] + added["spells"] + added["two_material"], 1087): numbers[c] = n
     for i, b in enumerate(CONFIG["boss"]):
         if which and i not in which: continue
         g = Game(10, blk=dict(pending=i + 1, called=1, wins=4)); before = g.cards()
         started = g.overview() and g.item(2) and g.to_duel()
         z = SIDE(1) + 0x28 + 10 * 0x94
         check(f"{b['name']}: {b['field']} lies face-up before the first turn is played", started and g.u16(z) & 0x7FF == numbers[b["field"]] and g.u16(z + 6) & 2, hex(g.u16(z)))
-        piles = [x for at, n in ((0x684, 2), (0x7C4, 3), (0x904, 4), (0xA44, 5)) for x in struct.unpack("<%dI" % g.u8(SIDE(1) + n), g.read(SIDE(1) + at, 4 * g.u8(SIDE(1) + n)))]
-        has = collections.Counter(x & 0x7FF for x in piles + [g.u32(SIDE(1) + 0x28 + 0x94 * k) for k in range(11)] if x & 0x7FF)      # it may have begun
+        def has():                                                  # it may have begun: field and Graveyard too
+            piles = [x for at, n in ((0x684, 2), (0x7C4, 3), (0x904, 4), (0xA44, 5)) for x in struct.unpack("<%dI" % g.u8(SIDE(1) + n), g.read(SIDE(1) + at, 4 * g.u8(SIDE(1) + n)))]
+            return collections.Counter(x & 0x7FF for x in piles + [g.u32(SIDE(1) + 0x28 + 0x94 * k) for k in range(11)] if x & 0x7FF)
         want = collections.Counter({numbers[c]: n for c, n in b["deck"].items()}) + collections.Counter(numbers[c] for c in b["fusion"] + [b["field"]])   # one more lies there from the start
-        check("  its deck is complete and nothing else is in it", has == want, ((has - want), (want - has)))
+        check("  its deck is complete and nothing else is in it", any(has() == want or g.run(20) for _ in range(12)), (has() - want, want - has()))      # a card may be on its way just now
         g.shot()
         g.end("won"); g.until(lambda: g.page() == P_PACK); r = g.block(); first = r["card"]
         g.until(lambda: g.mode() == "day", "b", 60); g.map()
@@ -363,14 +364,15 @@ def t_field():
 
 def t_repeats():
     """Later victories: a Convergence Monster now and then, never one the player has."""
-    ours = [1087 + n for n, c in enumerate(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["cards"]) if c in CONFIG["boss"][0]["convergence"]]
+    added = tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))
+    ours = [1087 + n for n, c in enumerate(added["cards"] + added["spells"] + added["two_material"]) if c in CONFIG["boss"][0]["convergence"]]
     got = []
     for k, have in enumerate((ours[:1], ours, ours[:2], ours[:1], ours, ours[:2], ours, ours[:1])):
         g = Game(10, blk=dict(beaten=1, pending=1, called=1, wins=4))
         g.map(); g.run(7 * k)
         for n in have: g.write(SAVE + 8 + 4 * n, [1])
         g.overview(); g.item(2); g.to_duel(); g.end("won"); g.until(lambda: g.page() == P_PACK); c = g.block()["card"]
-        got.append((len(have), [x for x in c if x >= 1087])); check(f"victory {k + 1}, {len(have)} of 3 owned: 5 different cards, none of those", len(set(c)) == 5 and not set(have) & set(c), c)
+        got.append((len(have), [x for x in c if x >= 1087])); check(f"victory {k + 1}, {len(have)} of {len(ours)} owned: 5 different cards, none of those", len(set(c)) == 5 and not set(have) & set(c), c)
     print("   ", got)
 
 

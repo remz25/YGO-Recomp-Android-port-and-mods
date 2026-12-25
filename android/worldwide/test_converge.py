@@ -236,7 +236,7 @@ def arrivals(part):                                                 # each of th
 
 def name_of(n):
     import tomllib, os
-    return name(n) if n < FIRST else tomllib.load(open(os.path.join(T.HERE, "convergence.toml"), "rb"))["cards"][n - FIRST]
+    return name(n) if n < FIRST else [c for l in ("cards", "spells", "two_material") for c in tomllib.load(open(os.path.join(T.HERE, "convergence.toml"), "rb"))[l]][n - FIRST]
 
 
 def battle(d, attacker, target):
@@ -272,7 +272,7 @@ def rules():                                                        # what must 
     again = d.summon((3, 4)); d.leave(); check("only once per turn, Attribute and Type together", not again and same() == a, (same(), a))
     g.write(TURN, struct.pack("<H", g.u16(TURN) + 2)); g.run(10); ok = d.summon((3, 4)); g.press("a", 60); d.resolve(); check("  the next turn it is possible again", ok and emperor in on_field(g, 0), same())
     d.case(fire + cards(2, attribute=FIRE, type=4), fusion=[emperor]); ok = d.summon((3, 1)); g.press("a", 60); d.resolve(); check("a full field: the Tributes make room", ok and on_field(g, 0)[:5].count(emperor) == 1, same())
-    d.case(fire[:2], [], fusion=[emperor]); g.write(zone(1, 0), g.read(zone(0, 0), 0x94)); mask = [n for n in range(1, FIRST) if struct.unpack_from("<H", T.ROM, 0xC01170 + 2 * n)[0] == 0x58A][0]
+    d.case(fire[:2], [], fusion=[emperor]); g.write(zone(1, 0), g.read(zone(0, 0), 0x94)); mask = [n for n in range(1, FIRST) if struct.unpack_from("<H", T.ROM, 0xC01400 + 2 * n)[0] == 0x58A][0]
     lay(g, 1, 6, mask); g.run(10); a = same(); check("Mask of Restrict: no Tributes, no Convergence Summon", not d.summon() and d.leave() and same() == a, same())
     d.case(fire[:2], [], fusion=[emperor]); ok = d.summon(); g.press("a", 60); d.resolve(); check("an Arrival Effect without a target ends by itself", ok and emperor in on_field(g, 0) and quiet(g))
     d.case(fire[:2], [cards(1, atk=2300)[0]], fusion=[FIRST + 4]); a = same(); check("materials of another Attribute: refused", not d.summon() and g.u8(OURS + 13) == 0)
@@ -322,7 +322,7 @@ def activated():                                                    # the two ef
     g.press("b", 60); g.sheet("activated", 6)
 
     # Cyber-Stein: its list has the Fusion Monsters but no Convergence Monster
-    stein = [n for n in range(1, FIRST) if struct.unpack_from("<H", T.ROM, 0xC01170 + 2 * n)[0] == 0x1A3][0]
+    stein = [n for n in range(1, FIRST) if struct.unpack_from("<H", T.ROM, 0xC01400 + 2 * n)[0] == 0x1A3][0]
     fusions = [n for n in range(1, FIRST) if kind(n) == 2 and type_(n) < 21][:2]
     d.case([stein], fusion=[war, fusions[0], root, fusions[1]]); ok = use(0)
     check("Cyber-Stein summons a Fusion Monster, never a Convergence Monster", ok and fusions[0] in on_field(g, 0) and in_pile(g, 0, FUSION) == [war, root, fusions[1]], (ok, on_field(g, 0)[:5], in_pile(g, 0, FUSION)))
@@ -359,6 +359,82 @@ def computer():
     big = cards(3, attribute=FIRE, atk=1)
     d.case([], fire); pile(g, 1, FUSION, [FIRST + 6]); seen = computer_turn(d); check("without fitting materials it does not", in_pile(g, 1, FUSION) == [FIRST + 6] and quiet(g), seen)
     g.sheet("computer", 6)
+
+
+COLLECTION = 1114
+def collection(part):                                               # the 15 of the Two-Material Collection, by the menu and by the computer
+    d = Duel(later=True); learn(d); g = d.g
+    dark_hole, raigeki, mirror = named("Dark Hole", "Raigeki", "Mirror Force")
+    for i in range(15):
+        if i % 3 != part: continue
+        c = COLLECTION + i; a = attribute(c); label = name_of(c) + ": "
+        m, other = cards(2, attribute=a, least=5, most=2200), cards(1, not_attribute=a, level=4)[0]
+        strong, small, high = cards(1, atk=2900)[0], cards(2, level=4, type=11), cards(1, least=7, type=1)[0]
+        grave, deck, hand = [], cards(6, level=4, type=13), []
+        if i in (5, 14): grave = [dark_hole, small[0]]
+        if i == 8: deck = [high, dark_hole, small[0], high]
+        if i == 9: deck = [high, small[0], raigeki, high, small[1]]
+        targets = {0: [(1, 5, 0)], 1: [(1, 0, 0)], 3: [(1, 0, 1)], 7: [(1, 5, 1)]}.get(i, [])
+        d.case(m + [other], [strong, -small[0]], (), [-raigeki, -mirror], [c], grave, deck, hand)
+        asked = d.summon(); before = len(in_pile(g, 1, HAND))
+        g.press("a", 60); done = d.resolve(targets)
+        if i in (4, 12):             # a card of the hand has to go
+            for _ in range(4):
+                if len(in_pile(g, 0, HAND)) > 1: g.shot(); g.press("a", 60)
+            done = d.resolve()
+        mine, their, gr, h, left = on_field(g, 0)[:5], on_field(g, 1), in_pile(g, 0, GRAVE), in_pile(g, 0, HAND), in_pile(g, 0, DECK)
+        check(label + "two monsters of its Attribute are Tributed, it stands on the field", asked and done and c in mine and all(x in gr for x in m) and not in_pile(g, 0, FUSION), (asked, done, mine, gr))
+        want = dict(field=[strong, small[0], raigeki, mirror], back=0, grave=len(grave) + 2, hand=0, deck=len(deck), monsters=2, me=8000, him=8000)
+        if i == 0: want["field"][2] = 0
+        if i == 1: want["field"][0] = 0
+        if i == 3: want["field"][1] = 0; want["back"] = 1
+        if i == 7: want["field"][3] = 0
+        if i == 2: want["him"] = 7000
+        if i == 13: want["him"] = 7200
+        if i == 6: want["me"] = 9500
+        if i == 11: want["hand"], want["deck"] = 1, len(deck) - 1
+        if i in (4, 12): want["hand"], want["deck"], want["grave"] = 1, len(deck) - 2, 3
+        if i in (5,): want["hand"], want["grave"] = 1, 3
+        if i in (8, 9): want["hand"], want["deck"] = 1, len(deck) - 1
+        if i == 14: want["monsters"], want["grave"] = 3, 3
+        got = dict(field=[their[z] for z in (0, 1, 5, 6)], back=len(in_pile(g, 1, HAND)) - before, grave=len(gr), hand=len(h), deck=len(left), monsters=sum(x > 0 for x in mine), me=points(g, 0), him=points(g, 1))
+        check(label + "Arrival Effect", got == want, {k: (got[k], want[k]) for k in want if got[k] != want[k]})
+        if i == 8: check("  offers Level 4 or lower only", h == [small[0]], h)
+        if i == 9: check("  offers Spell Cards only", h == [raigeki], h)
+        z = mine.index(c) if c in mine else 0
+        check(label + f"{atk(c)} ATK, no bonus", d.worth(0, z)[0] == atk(c), d.worth(0, z))
+        g.sheet(f"collection_{i + 1:02}", 6)
+        # the computer: two weak monsters of the Attribute, a stronger one against it
+        weak = cards(2, attribute=a, most=1500, level=4)
+        d.case([cards(1, atk=1900, level=4)[0]], weak, [-dark_hole]); pile(g, 1, FUSION, [c]); pile(g, 1, HAND, []); pile(g, 1, GRAVE, [small[0], raigeki]); pile(g, 1, DECK, [small[0], raigeki, small[1], raigeki, small[0]]); g.run(5)
+        seen = computer_turn(d); check(label + "the computer summons it, and the duel goes on", any(c in f for f in seen) and phase(g) == (0, 2) and quiet(g), (seen, phase(g)))
+        print("    ", points(g, 0), points(g, 1), on_field(g, 0)[:6], on_field(g, 1)[:5], in_pile(g, 1, HAND), flush=True)
+
+
+def aegis():                                                        # Radiant Aegis Knight: until the end of the opponent's next turn only it can be attacked
+    d = Duel(later=True); learn(d); g = d.g; knight = COLLECTION + 10
+    light, weak, strong, middle = cards(2, attribute=LIGHT, least=5, most=2200), cards(1, most=1000, level=4)[0], cards(1, atk=3000)[0], cards(1, atk=1900, level=4)[0]
+    def summoned(theirs):
+        d.case(light + [weak], theirs, fusion=[knight]); pile(g, 1, HAND, []); pile(g, 1, DECK, [22] * 20); ok = d.summon(); g.press("a", 60); d.resolve()
+        return ok and knight in on_field(g, 0) and points(g, 0) == 8000
+    ok = summoned([strong]); seen = computer_turn(d)
+    check("the computer's stronger monster attacks the knight, not the weak one beside it", ok and weak in on_field(g, 0)[:5] and knight not in on_field(g, 0)[:5] and points(g, 0) == 8000 - (atk(strong) - atk(knight)), (ok, on_field(g, 0)[:5], points(g, 0)))
+    ok = summoned([middle]); seen = computer_turn(d)
+    check("a weaker one does not attack at all", ok and weak in on_field(g, 0)[:5] and knight in on_field(g, 0)[:5] and points(g, 0) == 8000 and on_field(g, 1)[0] == middle, (ok, on_field(g, 0)[:5], points(g, 0)))
+    g.run(100); at = g.u16(TURN)
+    for _ in range(3):                                              # the menu may still be closing
+        if g.u16(TURN) == at: g.shot(); seen = computer_turn(d)
+    check("one round later the weak one is attacked again", weak not in on_field(g, 0)[:5] and knight in on_field(g, 0)[:5], (on_field(g, 0)[:5], points(g, 0), at, g.u16(TURN), seen))
+    # the computer has the knight, the player attacks
+    d.case([strong, strong], [knight, weak]); at = g.u16(TURN); word = g.u32(zone(1, 0)) & 0xFFF
+    guard = OURS + 30
+    g.write(guard + 2, struct.pack("<H", at)); g.write(guard + 6, struct.pack("<H", word)); g.write(guard + 9, [0])
+    battle(d, 0, 1); a = on_field(g, 1)[:2], points(g, 1)
+    check("the player cannot choose the other monster", a == ([knight, weak], 8000), a)
+    to(g, 1, 0, 0); g.press("a", 60); g.run(260); d.resolve(); a = on_field(g, 1)[:2], points(g, 1)
+    check("  but the knight", a == ([0, weak], 8000 - (atk(strong) - atk(knight))), a)
+    battle(d, 1, 1); check("  and with the knight gone the other one", on_field(g, 1)[:2] == [0, 0], on_field(g, 1)[:2])
+    g.sheet("aegis", 6)
 
 
 def toon():                                                         # Toon Kingdom, the added Field Spell
@@ -400,7 +476,7 @@ def deck():                                                         # from the t
 def trade():
     """The trade screen needs two consoles: only its routine for a chosen card is run here, by itself (needs the module unicorn)."""
     import unicorn as U, unicorn.arm_const as A
-    for card, want in ((0, 0), (1, 1), (1086, 1086), (1087, 0), (1113, 0)):
+    for card, want in ((0, 0), (1, 1), (1086, 1086), (1087, 0), (1113, 0), (1128, 0)):
         m = U.Uc(U.UC_ARCH_ARM, U.UC_MODE_THUMB); m.mem_map(0x8000000, 1 << 25); m.mem_write(0x8000000, T.ROM); m.mem_map(0x2000000, 0x40000); m.mem_map(0x3000000, 0x8000)
         m.mem_write(0x3000040 + 0x4872, struct.pack("<H", card)); m.reg_write(A.UC_ARM_REG_SP, 0x3007E00)
         m.emu_start(0x8092B04 | 1, 0x8092B5A, count=200)
@@ -408,6 +484,6 @@ def trade():
         check(f"card {card} chosen for a trade: {'accepted' if want else 'none'}", got == want and flags & 1 == bool(want), (got, flags))
 
 
-PARTS = dict(arrivals_1=lambda: arrivals(0), arrivals_2=lambda: arrivals(1), arrivals_3=lambda: arrivals(2), rules=rules, battles=battles, activated=activated, computer=computer, toon=toon, toon_computer=toon_computer, deck=deck, trade=trade)
+PARTS = dict(collection_1=lambda: collection(0), collection_2=lambda: collection(1), collection_3=lambda: collection(2), aegis=aegis, arrivals_1=lambda: arrivals(0), arrivals_2=lambda: arrivals(1), arrivals_3=lambda: arrivals(2), rules=rules, battles=battles, activated=activated, computer=computer, toon=toon, toon_computer=toon_computer, deck=deck, trade=trade)
 if __name__ == "__main__":
     T.main(__doc__, PARTS)

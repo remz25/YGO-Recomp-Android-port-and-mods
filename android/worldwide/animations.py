@@ -29,7 +29,7 @@ def slower(sound):
 
 
 def lay(rom, table, count, number, id_of, raigeki, film_step, mixer):
-    """`table`: where the effect table is. -> the larger ROM"""
+    """`table`: where the effect table is. -> the ROM with them"""
     films = lzma.decompress(open(os.path.join(HERE, "../gba/films.xz"), "rb").read())
     entries, at = {}, 0
     while True:
@@ -64,11 +64,13 @@ def lay(rom, table, count, number, id_of, raigeki, film_step, mixer):
         struct.pack_into("<I", rom, entry + 4, 0x8000000 + WAYS + 64 * n | 1)
     assert WAYS + len(ways) <= DATA
     data[:len(list_)] = list_
-    out = bytearray(rom) + bytes(SIZE - len(rom))
+    out = bytearray(rom)
     own = pictures + thunder; own += bytes(-len(own) % 4)
     struct.pack_into("<4I", out, AT, *(0x8000000 + DATA + n for n in (0, len(pictures), len(pictures) + len(thunder), len(own))))
     out[WAYS:WAYS + len(ways)] = ways
-    out[DATA:DATA + len(own) + len(data)] = own + data
+    end = DATA + len(own) + len(data)
+    assert not bytes(rom[AT:end]).strip(b"\0"), "The space for the animations is not free."
+    out[DATA:end] = own + data
     assert len(out) == SIZE
     assert out[MIXER:MIXER + 8].hex() == "f05fbde81eff2fe1", out[MIXER:MIXER + 8].hex()
     out[MIXER:MIXER + 8] = struct.pack("<2I", 0xE51FF004, mixer)    # ldr pc, [pc, #-4]

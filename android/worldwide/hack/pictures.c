@@ -3,7 +3,7 @@
 // And the animations of the key cards, by ../../gba/animations.h, with what adds their sounds to the game's.
 typedef unsigned char u8; typedef signed char s8; typedef unsigned short u16; typedef unsigned int u32;
 
-enum { CARDS = 1113, W = 16, H = 25, COLOURS = 11, FIRST_OURS = 1087, LAST_OURS = 1112 };
+enum { CARDS = 1128, W = 16, H = 25, COLOURS = 11, FIRST_OURS = 1087, TOON_KINGDOM = 1113 };
 typedef struct {
     u16 colour[COLOURS];
     u8 count[COLOURS + 3];                                      // how much of the picture each has, 0-255
@@ -59,7 +59,7 @@ enum { WINDOW = 15, SIDEWAYS = 0x30, FIELD_FACES = 0xB0, SPRITE_FACES_AT = 0x80,
 #define FIELD_CARD S.field_card
 #define SPRITE_CARD S.sprite_card
 enum { BRIGHT = 21 | 2 << 5 | 5 << 10, DARK = 8 | 2 << 10 };    // crimson; the frame's lines have the colours 7 and 13
-#define IS_OURS(card) ((card) >= FIRST_OURS && (card) <= LAST_OURS)
+#define IS_OURS(card) ((card) >= FIRST_OURS && (card) != TOON_KINGDOM)
 #define AROUND(card, f, first) (IS_OURS(card) && is_crimson(FIELD_COLOURS + 16 * (f)->palette) ? ((first) & 0xFFF) | (f)->palette << 12 : (first))
 #define TINT(card, row) do { if (IS_OURS(card)) crimson(row); } while (0)
 #define SPRITE_ROW tinted_row

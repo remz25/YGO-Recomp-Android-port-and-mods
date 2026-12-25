@@ -10,3 +10,159 @@ cards = [
 ]
 # A Field Spell, right behind them. Its effect: monster_with_bonus in hack/converge.c.
 spells = ["Toon Kingdom"]
+# The Two-Material Collection, behind that: two monsters of one Attribute, no bonus on the field, one Arrival Effect (collection_arrival in hack/converge.c).
+two_material = [
+    "Blazewing Emperor", "Magma Breaker", "Inferno Phoenix", "Abyssal Leviathan", "Tidal Archivist",
+    "Emerald Lifeweaver", "Gaia's Bastion", "Tempest Gryphon", "Gale Edge Samurai", "Celestial Herald",
+    "Radiant Aegis Knight", "Dawnscale Dragon", "Void Spellbinder", "Infernal Debt Collector", "Graveflame Reclaimer",
+]
+
+[[card]]
+name = "Blazewing Emperor"
+attribute = "FIRE"
+type = "Dragon"
+level = 8
+atk = 2500
+def = 2000
+art = "collection/blazewing_emperor.png"
+text = "Convergence Monster: 2 FIRE monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: destroy 1 card your opponent controls."
+
+[[card]]
+name = "Magma Breaker"
+attribute = "FIRE"
+type = "Rock"
+level = 7
+atk = 2400
+def = 2200
+art = "collection/magma_breaker.png"
+text = "Convergence Monster: 2 FIRE monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: destroy 1 face-up monster your opponent controls."
+
+[[card]]
+name = "Inferno Phoenix"
+attribute = "FIRE"
+type = "Winged Beast"
+level = 7
+atk = 2300
+def = 1900
+art = "collection/inferno_phoenix.png"
+text = "Convergence Monster: 2 FIRE monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: inflict 1000 damage to your opponent."
+
+[[card]]
+name = "Abyssal Leviathan"
+attribute = "WATER"
+type = "Sea Serpent"
+level = 8
+atk = 2600
+def = 2100
+art = "collection/abyssal_leviathan.png"
+text = "Convergence Monster: 2 WATER monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: return 1 monster your opponent controls to their hand."
+
+[[card]]
+name = "Tidal Archivist"
+attribute = "WATER"
+type = "Spellcaster"
+level = 7
+atk = 2300
+def = 2000
+art = "collection/tidal_archivist.png"
+text = "Convergence Monster: 2 WATER monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: draw 2 cards, then discard 1 card."
+
+[[card]]
+name = "Emerald Lifeweaver"
+attribute = "EARTH"
+type = "Plant"
+level = 7
+atk = 2300
+def = 2400
+art = "collection/emerald_lifeweaver.png"
+text = "Convergence Monster: 2 EARTH monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: add 1 monster from your Graveyard to your hand."
+
+[[card]]
+name = "Gaia's Bastion"
+attribute = "EARTH"
+type = "Rock"
+level = 8
+atk = 2500
+def = 2700
+art = "collection/gaias_bastion.png"
+text = "Convergence Monster: 2 EARTH monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: gain 1500 Life Points."
+
+[[card]]
+name = "Tempest Gryphon"
+attribute = "WIND"
+type = "Winged Beast"
+level = 7
+atk = 2400
+def = 2000
+art = "collection/tempest_gryphon.png"
+text = "Convergence Monster: 2 WIND monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: destroy 1 Spell or Trap Card your opponent controls."
+
+[[card]]
+name = "Gale Edge Samurai"
+attribute = "WIND"
+type = "Warrior"
+level = 7
+atk = 2300
+def = 1900
+art = "collection/gale_edge_samurai.png"
+text = "Convergence Monster: 2 WIND monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: add 1 Level 4 or lower monster from your Deck to your hand."
+
+[[card]]
+name = "Celestial Herald"
+attribute = "LIGHT"
+type = "Fairy"
+level = 8
+atk = 2500
+def = 2200
+art = "collection/celestial_herald.png"
+text = "Convergence Monster: 2 LIGHT monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: add 1 Spell Card from your Deck to your hand."
+
+[[card]]
+name = "Radiant Aegis Knight"
+attribute = "LIGHT"
+type = "Warrior"
+level = 7
+atk = 2400
+def = 2300
+art = "collection/radiant_aegis_knight.png"
+text = "Convergence Monster: 2 LIGHT monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: your opponent cannot select another monster you control as an attack target until the end of their next turn."
+
+[[card]]
+name = "Dawnscale Dragon"
+attribute = "LIGHT"
+type = "Dragon"
+level = 8
+atk = 2600
+def = 2000
+art = "collection/dawnscale_dragon.png"
+text = "Convergence Monster: 2 LIGHT monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: draw 1 card."
+
+[[card]]
+name = "Void Spellbinder"
+attribute = "DARK"
+type = "Spellcaster"
+level = 7
+atk = 2400
+def = 1900
+art = "collection/void_spellbinder.png"
+text = "Convergence Monster: 2 DARK monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: draw 2 cards, then discard 1 card."
+
+[[card]]
+name = "Infernal Debt Collector"
+attribute = "DARK"
+type = "Fiend"
+level = 8
+atk = 2600
+def = 2000
+art = "collection/infernal_debt_collector.png"
+text = "Convergence Monster: 2 DARK monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: inflict 800 damage to your opponent."
+
+[[card]]
+name = "Graveflame Reclaimer"
+attribute = "DARK"
+type = "Zombie"
+level = 8
+atk = 2500
+def = 1800
+art = "collection/graveflame_reclaimer.png"
+text = "Convergence Monster: 2 DARK monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: Special Summon 1 monster from your Graveyard."

@@ -123,7 +123,7 @@ def patch(rom):
     code = open(os.path.join(HERE, "hack", "wwe.bin"), "rb").read()
     rom[CODE:CODE + len(code)] = code
     day_begins, map_step, map_chosen, map_duel_over, make_deck, make_our_pack, new_game, speech_, background = struct.unpack_from("<9I", code)
-    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<29I", code, 36)
+    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<31I", code, 36)
 
     def pointer(at, old, new):
         assert u32(at) == old, hex(at)
@@ -165,7 +165,7 @@ def patch(rom):
     rom[0x39752:0x39756] = bl(0x39752, far(rest[11]))
     # ---- Convergence Summoning, hack/converge.c ----
     first = min(new.values())
-    assert first == 1087 and len(new) == 27 and new["Toon Kingdom"] == 1113 and u32(0xC00000 + 4 * first) >> 18 & 3 == 2, "converge.c: FIRST_CARD, CARDS, STATS, TOON_KINGDOM"
+    assert first == 1087 and new["Toon Kingdom"] == 1113 and new["Blazewing Emperor"] == 1114 and len(new) == 42 and u32(0xC00000 + 4 * first) >> 18 & 3 == 2, "converge.c: FIRST_CARD, CARDS, STATS, TOON_KINGDOM, COLLECTION"
     assert sorted(n for c, n in number.items() if ("Toon" in c or "Manga" in c) and c not in ("Toon World", "Toon Kingdom")) == [608, 609, 610, 611, 801], "converge.c: is_toon"
 
     def calls(old, to, count):                                      # every call of a routine goes to ours, which calls it itself
@@ -184,6 +184,8 @@ def patch(rom):
     calls(0x385A8, destroy_card, 31)
     calls(0x249E8, battle, 4)
     call(0x22098, 0x53724, far(won_battle))
+    call(0x58CF8, 0x6164C, far(rest[15]))                           # Radiant Aegis Knight: the player's cursor for a target,
+    call(0x66766, 0x6640C, far(rest[16]))                           # and whom each of the computer's monsters would attack
     # link trade: adds r0, r1, r2; ldrh r3, [r0] (the card chosen)
     assert u16(0x92B08) == 0x1888 and u16(0x92B0A) == 0x8803, "trade"
     rom[0x92B08:0x92B0C] = bl(0x92B08, far(trade_card))
@@ -200,9 +202,9 @@ def patch(rom):
         rom[a:a + 4] = bl(a, there)
     # ---- pictures on the small cards, hack/pictures.c ----
     PALETTE_AT, last = added_cards.NEW_PALETTES, max(new.values())
-    make_gba.PALETTES, make_gba.PICTURES = PALETTE_AT, added_cards.PICTURES
+    make_gba.PALETTES, make_gba.PICTURES = PALETTE_AT, added_cards.NEW_PICTURES
     thumbs = b"".join(make_gba.thumb(rom, n) for n in range(1, last + 1))
-    assert last == 1113 and not bytes(rom[THUMBS:THUMBS + len(thumbs)]).strip(b"\0\xff"), "pictures.c: CARDS, THUMBS"
+    assert last == 1128 and not bytes(rom[THUMBS:THUMBS + len(thumbs)]).strip(b"\0\xff"), "pictures.c: CARDS, THUMBS"
     rom[THUMBS:THUMBS + len(thumbs)] = thumbs
     for at, there, to in ((0x74E94, "0004020c", rest[5]), (0x74FC0, "0004030c", rest[6]), (0x73B80, "10b512040004000c", rest[7]), (0x89C08, "f0b50904090c1204", rest[8]), (0x896B0, "f0b5474680b40024", rest[10])):
         there = bytes.fromhex(there)
@@ -214,9 +216,10 @@ def patch(rom):
     EFFECTS, COUNT = 0x232BF4, 425
     ids = [u16(added_cards.NEW_NUMBERS + 2 * n) for n in sorted(new.values())]
     assert ids == sorted(ids) and ids[0] > u32(EFFECTS + 24 * COUNT - 24)
-    yami = [u32(EFFECTS + 24 * i) for i in range(COUNT)].index(0x14E)                          # the last one is a Field Spell and resolves like Yami
-    assert ids[-1] == 0x71A, "wwe.c: TOON_KINGDOM_ID"
-    table = bytes(rom[EFFECTS:EFFECTS + 24 * COUNT]) + b"".join(struct.pack("<6I", i, u32(EFFECTS + 24 * yami + 4) if i == ids[-1] else resolve, 0, 0, 0, 0) for i in ids)
+    yami = [u32(EFFECTS + 24 * i) for i in range(COUNT)].index(0x14E)                          # Toon Kingdom is a Field Spell and resolves like Yami
+    kingdom = u16(added_cards.NEW_NUMBERS + 2 * new["Toon Kingdom"])
+    assert kingdom == 0x71A and added_cards.NEW_NUMBERS == 0xC01400, "wwe.c: TOON_KINGDOM_ID, card_id"
+    table = bytes(rom[EFFECTS:EFFECTS + 24 * COUNT]) + b"".join(struct.pack("<6I", i, u32(EFFECTS + 24 * yami + 4) if i == kingdom else resolve, 0, 0, 0, 0) for i in ids)
     free = free + 3 & ~3
     assert not bytes(rom[free:free + len(table)]).strip(b"\0\xff")
     rom[free:free + len(table)] = table
@@ -228,13 +231,13 @@ def patch(rom):
     for p in where[0x8000000 + EFFECTS]: pointer(p, 0x8000000 + EFFECTS, 0x8000000 + free)
     free += len(table)
     assert u16(0x53B60) == 0x24D4 and u16(0x53B62) == 0x0064        # movs r4, #212; lsls r4, #1: the last place
-    rom[0x53B60:0x53B62] = struct.pack("<H", 0x2400 | (COUNT + len(ids)) // 2)          # places in pairs: with 452 it may look at one behind them, which is 0
+    rom[0x53B60:0x53B62] = struct.pack("<H", 0x2400 | (COUNT + len(ids)) // 2)          # places in pairs: with an even number it may look at one behind them, which is 0
     free += 4                                                       # stays 0
     # The Spells the computer tries one after the other when it cannot win the battle as things stand: Toon Kingdom before the other Field Spells.
     TRIED, TRY = 0x175194, 53
     assert u16(TRIED + 10) == 0x149 and len(where[0x8000000 + TRIED]) == 1 and u16(0x6C3FC) == 0x2800 | TRY - 1
     tried = free + 3 & ~3
-    rom[tried:tried + 2 * TRY + 2] = rom[TRIED:TRIED + 10] + struct.pack("<H", ids[-1]) + rom[TRIED + 10:TRIED + 2 * TRY]
+    rom[tried:tried + 2 * TRY + 2] = rom[TRIED:TRIED + 10] + struct.pack("<H", kingdom) + rom[TRIED + 10:TRIED + 2 * TRY]
     pointer(by[0x6C3DC], 0x8000000 + TRIED, 0x8000000 + tried)
     rom[0x6C3FC:0x6C3FE] = struct.pack("<H", 0x2800 | TRY)
     free = tried + 2 * TRY + 2

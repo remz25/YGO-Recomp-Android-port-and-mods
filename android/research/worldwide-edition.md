@@ -13,6 +13,7 @@ GBA ROM for emulators, a second game beside the 2004 one. The game's own cards, 
 | Shadow Encounters: 9 bosses with a deck, a field, a Field Spell, a pack and Convergence Monsters of their own; the first victory gives a Convergence Monster for certain | implemented, tested |
 | Grand Championship: groups, semi-finals, final best of three; an interrupted duel is replayed; never a Convergence Monster as prize | implemented, tested |
 | Convergence Summoning: 26 added monsters, two materials of one Attribute or Type, every effect; the computer uses them | implemented, tested |
+| Two-Material Collection: 15 further Convergence Monsters, two monsters of one Attribute, one Arrival Effect each, no bonus on the field. Won from the bosses, who also play some of them | implemented, tested |
 | Their frame in black and crimson, on large and small cards | implemented, seen in pictures |
 | Real pictures on the small cards of a duel, instead of black | implemented, tested |
 | Toon Kingdom, a new Field Spell: all Toon monsters on the field gain 500 ATK and DEF. Pegasus' field and in his pack; the computer plays it | implemented, tested |
@@ -30,7 +31,8 @@ All in mGBA with the built ROM; the last build, except for the idle duels (an ea
 | Program | Looks at | Result |
 |---|---|---|
 | `test_wwe.py`, 11 parts | overview, victories, defeats, all bosses and their packs, repeated victories, Championship won and lost, dates, damaged saves, switched off in the middle, old content | PASS |
-| `test_converge.py`, 11 parts | each of the 26 monsters, what must be refused, battles, activated effects, the computer, deck editor and save, trade, Toon Kingdom | PASS, 137 checks |
+| `test_converge.py`, `collection_1` to `3` and `aegis` | each of the 15 of the Two-Material Collection summoned by the player and by the computer, every effect; Radiant Aegis Knight against the computer's attacks and the player's | PASS, 68 checks |
+| `test_converge.py`, the other 11 parts | each of the 26 monsters, what must be refused, battles, activated effects, the computer, deck editor and save, trade, Toon Kingdom | PASS, 137 checks |
 | `test_pictures.py`, 10 parts | 16 and 17 different cards at once; a long duel against each of the 9 bosses: every face-up card shows its own picture | PASS |
 | `test_opponents.py` | all 26 lists: the deck in the duel is the one in the file, card by card; the computer plays it through against a player who only draws and has 30000 Life Points | PASS, 52 checks; it won all 26, in turn 5 to 27 |
 | Whether the new decks are as hard as intended for a person | | NOT TESTED |
@@ -42,6 +44,14 @@ All in mGBA with the built ROM; the last build, except for the idle duels (an ea
 | Trade between two consoles | | NOT TESTED |
 | The game's own tournaments played from beginning to end | | NOT TESTED |
 | Real hardware, other emulators than mGBA | | NOT TESTED |
+
+## Room for cards
+
+`worldwide/added_cards.py` has 1280 places: stats 0xC00000, IDs 0xC01400, palettes 0xC01E00, then the names and texts; pictures at 0x1400000, behind the animations. IDs from 0x700 to 0x7CF can be used
+(from 0x7D0 on an ID means a second picture), so 208 cards at most; 42 are taken. The save counts 2047 numbers.
+
+Radiant Aegis Knight ("the opponent cannot select another monster"): the player's cursor for a target is asked at 0x58CF8, the computer weighs each of its attackers at 0x6640C. With the knight there it
+attacks the knight if that monster is stronger, else not with this monster. The game's own Legendary Fisherman binds only the player.
 
 ## Small pictures
 
