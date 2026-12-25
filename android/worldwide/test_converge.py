@@ -71,7 +71,9 @@ class Duel:
         for _ in range(40):
             if phase(g) == (0, 2): break
             to(g, 0, 13); g.press("a", 40)
-        g.run(100); self.point = save(g)
+        g.run(100)
+        for z in range(11): g.write(zone(0, z), bytes(0x94)); g.write(zone(1, z), bytes(0x94))     # the opponent may have begun and set cards
+        g.run(10); self.point = save(g)
         if not later: return
         g.press("b", 50); g.press("a", 60)                          # nobody can attack in the first turn: play on to the player's next one
         for _ in range(400):
@@ -106,10 +108,11 @@ class Duel:
         g.shot()
         return g.u8(OURS + 13) == sum(1 << z for z in zones) and bool(message(g))
 
-    def leave(self):                                                # after a refusal: closes whatever the remaining keys have opened
-        for _ in range(3): self.g.press("b", 50)
-        if message(self.g): self.g.press("b", 50)
-        return quiet(self.g)
+    def leave(self):                                                # after a refusal: closes whatever the remaining keys have opened, and nothing more
+        for _ in range(10):
+            if quiet(self.g): return True
+            self.g.press("b", 60)
+        return False
 
     def resolve(self, targets=(), stop=False, answers=()):
         """Answers everything with A, puts the cursor on the targets. stop: B at the second choice."""

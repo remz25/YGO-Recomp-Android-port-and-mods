@@ -35,7 +35,10 @@ def play(k, expected, measure):
         if side and still > 120: g.press(("b", "right", "a", "start", "a")[i % 5], 30)       # the player has to choose something, a card to discard perhaps
         elif side: g.press("a", 8) if V.message(g) else g.run(12)
         elif part < 2 and not V.message(g): V.to(g, 0, 13); g.press("a", 16)
-        elif V.quiet(g): g.press("b", 50); g.press("a", 40)          # end the turn
+        elif V.quiet(g):                                            # end the turn; in the End Phase it may be asked whether to activate something: NO
+            g.press("b", 50)
+            if part == 5 and still > 20 and V.message(g): g.press("right", 14)
+            g.press("a", 40)
         else: g.press("a" if i % 3 else "b", 12)
     won = V.points(g, 0) == 0
     print(f"       list {k}: {'won' if won else 'not won'} in turn {g.u16(V.TURN)}; {V.points(g, 0)} : {V.points(g, 1)}; {len(seen)} different cards used: "

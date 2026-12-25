@@ -85,7 +85,7 @@ def servants():
     d.case([], [], hand=[CLOWN], grave=[SERVANT], deck=[22] * 5); ok = play(d, 0, SET); d.leave(); check("  Set: nothing", ok and not g.u32(zone(0, 0) + 4) >> 17 & 1 and on_field(g, 0)[:5].count(0) == 4 and quiet(g), (ok, message(g), resolving(g), on_field(g, 0)[:5], g.read(zone(0, 0), 8).hex()))
     d.case([LORD, 1], [], grave=[SERVANT, MOUSE, 22, SERVANT]); w = d.worth(0, 0); check("Lord of the Skull Servants: 600 ATK for each in the Graveyard", w[0] == 1800, w)
     d.case([LORD, 1], [cards(1, atk=1700, level=4)[0]], grave=[SERVANT, MOUSE, 22, SERVANT]); battle(d, 0, 0); check("  and in battle", on_field(g, 1)[0] == 0 and points(g, 1) == 7900, (on_field(g, 1)[:5], points(g, 1)))
-    d.case([], []); pile(g, 1, HAND, [CLOWN]); pile(g, 1, GRAVE, [SERVANT]); pile(g, 1, DECK, [23] * 20); g.run(5); seen = computer_turn(d)
+    d.case([], []); pile(g, 1, HAND, [CLOWN]); pile(g, 1, GRAVE, [SERVANT]); pile(g, 1, DECK, cards(1, most=400, level=3) * 20); g.run(5); seen = computer_turn(d)
     check("the computer's Clown Zombie brings one too", any(SERVANT in f for f in seen), seen)
     g.sheet("servants", 6)
 

@@ -1,7 +1,7 @@
 # Worldwide Edition – Expanded Championship Edition
 
 *Yu-Gi-Oh! Worldwide Edition - Stairway to the Destined Duel* (USA, AYWE, SHA-1 53d4ae06d1b605f8925c53d6c585478d73ff55c0), made larger by [worldwide/make_wwe.py](../worldwide/make_wwe.py). The result is a
-GBA ROM for emulators, a second game beside the 2004 one. The game's own cards, values, tournaments and days stay as they are.
+GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and days stay as they are; ATK and DEF are those of the 2004 version.
 
     python3 worldwide/make_wwe.py "Worldwide Edition.gba" expanded.gba
 
@@ -15,7 +15,7 @@ GBA ROM for emulators, a second game beside the 2004 one. The game's own cards, 
 | Convergence Summoning: 26 added monsters, two materials of one Attribute or Type, every effect; the computer uses them | implemented, tested |
 | Two-Material Collection: 15 further Convergence Monsters, two monsters of one Attribute, one Arrival Effect each, no bonus on the field. Won from the bosses, who also play some of them | implemented, tested |
 | 16 further cards of the 2004 version: Arcane Suppression, Crimson Avenger, Abyssal Collector, Guardian of the Last Light, Lord of the Skull Servants, five Spell Cards around Rituals and the Graveyard, six monsters without an effect. In the bosses' packs | implemented, tested |
-| Bone Mouse and Clown Zombie have an effect, as in the 2004 version (values unchanged). Clown Zombie's Skull Servant may be summoned in either position, in 2004 only in Defense Position | implemented, tested |
+| Bone Mouse and Clown Zombie have an effect, as in the 2004 version . Clown Zombie's Skull Servant may be summoned in either position, in 2004 only in Defense Position | implemented, tested |
 | A new game offers the decks WATER, FIRE and EARTH, with their names on the boxes. Games already begun are not touched | implemented, tested |
 | Their frame in black and crimson, on large and small cards | implemented, seen in pictures |
 | Real pictures on the small cards of a duel, instead of black | implemented, tested |
@@ -26,13 +26,16 @@ GBA ROM for emulators, a second game beside the 2004 one. The game's own cards, 
 | Battle City, a screen in the overview: rank with 8 titles, 14 achievements, points from every victory | implemented, tested |
 | 14 challenges: no Spells, no Traps, Level 4 at most, no Fusion Deck, one Type or Attribute, 4000 Life Points, and five "Legends" that wait on the other side (Dark Magician, Perfectly Ultimate Great Moth, B. Skull Dragon, Gate Guardian, Blue-Eyes Ultimate Dragon) | implemented, tested |
 | Champion's Ladder: once all bosses were beaten, all of them again in a row with 9000 to 12000 Life Points | implemented, tested |
-| Booster Shop: 11 packs by Type, Spell and Trap for Battle Points, and the packs of beaten bosses. Never a Convergence Monster, never a card no pack of the game has | implemented, tested |
 | 16 collections (Types, Attribute, Level, rarity, groups) worth points once complete | implemented, tested |
 | Duel mats (the fields of beaten bosses) and card backs in 6 colours, one more with each rank | implemented, tested |
 | Rivals: words of their own before a duel you ask for, and after the fifth victory | implemented, tested |
 | Egyptian God Cards | not in this game: neither the cards nor their names are in the ROM. They would have to be made as new cards |
 
 Data: [expanded.toml](../worldwide/expanded.toml) (bosses, Championship), [opponents.toml](../worldwide/opponents.toml) (the others' decks), [convergence.toml](../worldwide/convergence.toml) (added cards), [starter_decks.toml](../worldwide/starter_decks.toml), [city.toml](../worldwide/city.toml) (Battle City). Code: [worldwide/hack](../worldwide/hack). What was found out before: `worldwide/audit`.
+| New ATK and DEF for 504 monsters: 479 as in the 2004 version, 25 rounded down to full hundreds, so all monsters have full hundreds. Sangan and the six recruiters find monsters up to 1700 ATK, in all six languages' texts (`stats.toml`, `../cards/balance.toml`) | implemented, tested |
+| Duelist Points (DP): one balance for everything, up to 999,999; a note on the map after each duel (`economy.toml`) | implemented, tested |
+| Four merchants who move every week, seen on the map; packs, weekly single cards, stock with conditions; Convergence Pack 2,000 DP, featured Convergence Monster 8,000 DP | implemented, tested |
+| Underground Duels: three fixed wagers and a hidden champion after 8 victories there, at a place that changes every week | implemented, tested |
 
 ## Tests
 
@@ -44,18 +47,21 @@ All in mGBA with the built ROM; the last build, except for the idle duels (an ea
 | `test_converge.py`, `collection_1` to `3` and `aegis` | each of the 15 of the Two-Material Collection summoned by the player and by the computer, every effect; Radiant Aegis Knight against the computer's attacks and the player's | PASS, 68 checks |
 | `test_others.py`, 7 parts | the 16 other cards, Bone Mouse and Clown Zombie: effect, what must not happen, what the computer does with them | PASS, 55 checks |
 | `test_starters.py` | each box: exact cards, saved, first duel | PASS, 9 checks |
-| `test_city.py`, 18 parts | every page; points, ranks, shop (also switched off after buying), collections, mats, backs; each kind of rule with a wrong and a right deck; all 14 challenges and the ladder won, lost, drawn, interrupted; three Legends played to the end by the computer | PASS, 117 checks |
+| `test_city.py`, 19 parts | every page; points, ranks, collections, mats, backs; each kind of rule with a wrong and a right deck; all 14 challenges and the ladder won, lost, drawn, interrupted; three Legends played to the end by the computer | PASS, 117 checks |
 | `test_converge.py`, the other 11 parts | each of the 26 monsters, what must be refused, battles, activated effects, the computer, deck editor and save, trade, Toon Kingdom | PASS, 137 checks |
 | `test_pictures.py`, 10 parts | 16 and 17 different cards at once; a long duel against each of the 9 bosses: every face-up card shows its own picture | PASS |
-| `test_opponents.py` | all 26 lists: the deck in the duel is the one in the file, card by card; the computer plays it through against a player who only draws and has 30000 Life Points | PASS, 52 checks; it won all 26, in turn 5 to 27 |
+| `test_opponents.py` | all 26 lists: the deck in the duel is the one in the file, card by card; the computer plays it through against a player who only draws and has 30000 Life Points | PASS, 52 checks; it won all 26, in turn 10 to 40 |
 | Whether the new decks are as hard as intended for a person | | NOT TESTED |
 | Idle duels against all 9 bosses | hangs: none; 8 of 9 summoned a Convergence Monster, the Rare Hunter did not | PASS |
 | Speed with and without small pictures, two duels (earlier build) | frames without a new picture: 95 and 128 of 5800 with, 76 and 179 without | no difference to be seen |
 | Speed of duels before and after the animations came in, bosses 2 and 9 | 274 and 283 before, 257 and 285 after, of 12400 | no difference to be seen |
 | Animation when there is no room for its tiles | | NOT TESTED |
 | `test_animations.py`, 9 parts | each of the 24 cards: shown to its end, then its effect; ended with B, effect and screen are the same afterwards; negated by Solemn Judgment: nothing shown; played by the computer; six sounds compared sample by sample | PASS, 63 checks |
+| `test_stats.py`, 3 parts | every card's values against the lists, no other card changed; each of the seven searches offers 1700 and not more; texts | PASS, 23 checks |
+| `test_economy.py`, 20 parts | see "Duelist Points" | PASS, see there |
 | Trade between two consoles | | NOT TESTED |
-| The game's own tournaments played from beginning to end | | NOT TESTED |
+| The game's own tournaments from beginning to end, every match won (`test_economy.py`) | Saturday, all three rounds of the Challenge Cup and of the K.C. Cup | PASS |
+| Limitation tests and a raid's first three duels: their DP | begun by the event's number, not found on the map by play; the 250 DP extra for a raid's fifth duel were not reached | PASS; the extra NOT TESTED |
 | Real hardware, other emulators than mGBA | | NOT TESTED |
 
 ## Room for cards
@@ -86,6 +92,57 @@ a boss's pack does, so switching off neither loses nor doubles them. The rules l
 commands for damage and gain (0x22F18, 0x23038), the only ones that draw the number. A mat takes the place of the game's background 0, so a Field Spell still shows its own. The backs' 16 colours are
 at 0x9AEE94, on the screen in palette 1 of the field and palette 0 of the sprites; `pictures.c` changes them there, and only where the game's own lie. The packs' cards: 0x23D298, 32 packs with 8 lists each, the
 rarest first.
+
+## Duelist Points, merchants, Underground Duels
+
+Everything is in `worldwide/economy.toml`; `hack/economy.c` carries it out. On the map, L visits whoever is at the place the player looks at (standing there, or holding a direction). T, D, K, R and U mark the
+places. Battle City > Merchants shows the week's places on a small map.
+
+**The game's own "duelist points"** (profile +0x215C, needed for the Challenge Cup) are something else and are left alone.
+
+| Merchant | Always | Another one each week | With a condition |
+|---|---|---|---|
+| Card Trader | 3 packs, 250 | 2 packs, 250; 2 single cards, 300 | |
+| Underground Dealer | Black Case (rare cards), 750 | single cards, 800 and 1,500 | a second very rare card, 1,200: 3 Underground wins |
+| KC Exchange | Spell Archive, Hidden Snares, 375 | a Spell and a Trap Card, 500 each | Champion's Case, 600: a Grand Championship title |
+| Relic Merchant | Convergence Pack, 2,000 | the featured Convergence Monster, 8,000 | there only once a boss was beaten; the packs of the beaten bosses, 375 |
+
+Single cards are sold once a week; packs without a limit. Where everybody is and what they sell follows from the day counter alone (twelve weeks, then again; each list of cards in a fixed shuffled order), so
+nothing of it is saved but the purchases of the week.
+
+**Nothing can be lost or doubled.**
+* Purchase: paid and drawn in one store of our block; the cards then come the way a boss's pack does. A single card is put into the trunk by us; whether it had arrived is seen by counting the cards.
+* DP of a duel in the game's own hands: the game saves such a duel only a little later, a raid's only when the next one begins. So they are promised for the following day, and paid once the save itself
+  holds that day (0x0E002150). Switched off before, neither the day nor the DP are there; behind it, both are.
+* Wager: written down when it is accepted, paid once the hands are dealt, settled with the result in one store. Switched off before the hands are dealt: nothing lost. Behind that: the stake is lost, and it is
+  said at the next start, because the ROM cannot tell a crash from leaving. The day is not used up then. A draw gives the stake back.
+
+| Place | What |
+|---|---|
+| 0x230338 -> 0xCA68 | result of a match in the game's own tournaments; afterwards the number of what is said next tells: 432 won for good, 420 and 426 a round won, 414 lost |
+| 0x23040C -> 0xA030, 0x230388 -> 0xDE88 | results of limitation tests and of encounters |
+| 0x03004470 | the sprites' list the game copies to the screen; the map uses its first 20 |
+| sprite tiles 528 to 575, 848 to 895 (columns 16 to 31), sprite palette 15 | not used by the map on any of 14 days looked at |
+| 0x173A88 | the 14 places' neighbours, four each |
+
+**Where Convergence Monsters come from:** boss packs (the first victory's one is certain, as before), the Relic Merchant's two wares. All other wares, the packs of the challenges, the hidden champion's prize and the game's own
+32 packs were looked through: none. Link trade refuses them.
+
+**Old saves:** Battle Points of build 0.5 become DP, 25 for each, once. The save of build 0.6 should not be used with an older build again: that one would not know the DP.
+
+`economy.py` simulates 52 weeks. How often a player wins is assumed there, not measured:
+
+| Player | DP a week without wagers | with careful wagers | Weeks to the first 2,000 / 8,000 DP, without wagers |
+|---|---:|---:|---:|
+| beginner | 510 | 75 | 4 / 13 |
+| average | 818 | 460 | 3 / 8 |
+| expert | 1,250 | 2,266 | 2 / 5 |
+
+So wagers are for those who win more than they lose. Nobody gets stuck: every ordinary victory brings at least 50 DP.
+
+`test_economy.py`, by the list of the specification: each tier won, lost, drawn and with 1 DP too few; left in the duel and before it; a duel's result counted twice, also after switching off at every moment between the
+duel and the next day; places early and late in the week and in the next one; restocking; sold out; 40 and 41 of 41 Convergence Monsters owned; first victory over a boss; every list of cards searched for Convergence Monsters;
+Saturday tournament and both cups won to the end; limitation tests; three duels of a raid, switched off after each. Full trunk: refused from 999 copies on, NOT TESTED.
 
 ## Small pictures
 

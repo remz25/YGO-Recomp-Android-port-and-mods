@@ -10,16 +10,23 @@ static void balance(void) { dp_text(180, 2, WHITE, b_->dp); }
 
 // ---- duels of the game's own days ----
 
-// The game saves such a duel a little later, by itself. So the DP are only promised here, for the day that follows: if the game was switched off before it
-// saved, that day has not come, and the promise lapses. Neither can be had without the other.
+// The game saves such a duel a little later, by itself, and between the duels of a raid not at all. So the DP are only promised here, for the day that follows, and
+// paid once the save chip holds that day. If the game was switched off before, that day has not come, and the promise lapses. Neither can be had without the other.
+#define SAVED_DAY (*(volatile u8 *)0x0E002150 | *(volatile u8 *)0x0E002151 << 8)
+static void settle_owed(void) {
+    Block *b = b_;
+    if (!b->money) return;
+    if (b->owed_day <= SAVED_DAY) gain_dp(b->money);
+    else if (b->owed_day <= TODAY) return;                          // it has come, but is not saved yet
+    b->money = 0; store();
+}
 static void owe(u32 n) {
     Block *b = b_;
-    if (b->owed_day != TODAY) b->money = 0;
+    settle_owed();                                                  // of the duel before, whose day is saved by now
     b->owed_day = TODAY; b->money += n; store();
 }
 static void arrived_today(void) {                                   // the first step of a day, and when the map comes back
-    Block *b = b_;
-    if (b->money) { if (b->owed_day == TODAY) gain_dp(b->money); b->money = 0; store(); }
+    settle_owed();
     room->toast = 200; room->shown = 0xFFFF;
 }
 static u32 worth(void) { return economy->dp[ENCOUNTER & 1 ? DP_GHOUL : economy->kind[DUEL_INFO >> 12 & 31]]; }
@@ -309,6 +316,7 @@ static void sprite(u32 i, u32 x, u32 y, u32 wide, u32 tile) {
     SPRITE(i, 0) = (y & 255) | wide << 14; SPRITE(i, 1) = (x & 511) | (wide ? 2 : 1) << 14; SPRITE(i, 2) = tile | 0xF000 | (wide ? 0 : 1) << 10;
 }
 static void map_notes(void) {                                       // once a picture, while the map waits for the player
+    settle_owed();                                                  // from a raid the game comes back to the map without beginning the day
     u32 who = here(area_now() & 0xFF), id = room->toast && room->gained ? 100 : who ? who : room->toast && !weekday() && week() > 1 ? 101 : 0;
     if (room->toast) { if (!--room->toast) room->gained = 0; }
     volatile u16 *colour = (volatile u16 *)0x050003E0;

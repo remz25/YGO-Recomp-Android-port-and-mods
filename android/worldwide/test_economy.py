@@ -239,6 +239,27 @@ def tournament(day, points, rounds, how="won"):
             g.press("b" if event == 32 and step == 3 or step > 9 and k % 5 > 2 else "a", 18)      # step 3: the deck between two duels, B leaves it; later the prize
         g.map(); got.append((what, duels, g.block()["dp"] - before, g.day() - now))
     return g, got
+def started(g, event, won, duels=0):                                # an event of the day's list, begun by its number, as nothing on the map leads there on a chosen day
+    g.write(0x030048BC, struct.pack("<I", g.u32(0x030048BC) & ~(31 << 12 | 7 << 2) | 6 << 12 | 4 << 2)); g.write(0x030048B8, bytes([event, 0])); now = g.day()
+    for i in range(160):
+        if g.dueling(): g.run(120); g.write(SIDE(won), b"\0\0"); g.run(10); g.until(lambda: not g.dueling(), "a", 40, 14)
+        if g.day() == now + 1 and g.u8(0x030048B8) == 3: break
+        g.press("b" if i % 5 > 2 else "a", 18)
+    g.run(60)
+def limits():
+    for won, dp in ((True, 150), (False, 0)):
+        g = T.Game(10, blk=blk(dp=0)); g.map(); started(g, 42, won); b = g.block(); check(f"limitation test {'passed' if won else 'failed'}: {dp} DP", (g.day(), b["dp"] + b["money"]) == (11, dp), (g.day(), b))
+def raid():
+    """The game does not save between a raid's duels until the next one begins."""
+    g = T.Game(10, blk=blk(dp=0)); g.map(); chips = []
+    for k in range(3):
+        g.write(0x02011C20 + 0x215A, bytes([g.u8(0x02011C20 + 0x215A) & 0xF0 | k + 1])); started(g, 36, True); b = g.block(); chips.append(g.chip())
+        check(f"raid, duel {k + 1} won: 150 DP more, paid or promised", (g.day(), b["dp"] + b["money"]) == (11 + k, 150 * (k + 1)), (g.day(), b))
+    ordinary(g, "won"); g.map(); g.run(60); b = g.block(); check("the day after, all are paid", b["dp"] - 450 in (50, 100, 200) and not b["money"], b)
+    for k, c in enumerate(chips):
+        h = T.Game(chip=c); h.map(); h.run(60); b = h.block(); check(f"  switched off after duel {k + 1}: as many DP as saved days", b["dp"] == 150 * (h.day() - 10) and not b["money"], (h.day(), b))
+
+
 def saturday():
     g, got = tournament(6, 0, 1); check("Saturday tournament won, two duels: 150 + 150 DP", got == [(1, 2, 300, 1)], got); g.run(20); g.shot()
     g, got = tournament(6, 0, 1, "lost"); check("  lost: nothing", got == [(1, 2, 0, 1)], got); g.sheet("eco_saturday", 6)
@@ -249,5 +270,5 @@ def cup_2():
 
 
 PARTS = dict(screens=screens, data=data, wins=wins, cut=cut, old_save=old_save, packs=packs, singles=singles, relics=relics, moves=moves, under_1=lambda: under((0,)), under_2=lambda: under((1,)), under_3=lambda: under((2,)), leaving=leaving, hidden=hidden,
-             rewards=rewards, saturday=saturday, cup_1=cup_1, cup_2=cup_2)
+             rewards=rewards, limits=limits, raid=raid, saturday=saturday, cup_1=cup_1, cup_2=cup_2)
 if __name__ == "__main__": T.main(__doc__, PARTS)

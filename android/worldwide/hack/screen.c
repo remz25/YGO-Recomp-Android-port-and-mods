@@ -34,6 +34,7 @@ static u32 letter(u32 x, u32 y, u32 c, u32 ch) {                    // -> width
     const u8 *g = FONT + 8 * glyph(ch);
     u32 any = 0, left = 0, right = 7;
     if (ch == ' ') return 4;
+    if (ch == ',') y += 2;                                          // the Japanese one hangs higher
     for (u32 i = 0; i < 8; i++) any |= g[i];
     if (!any) return 4;
     while (!(any >> (7 - left) & 1)) left++;

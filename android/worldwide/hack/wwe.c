@@ -235,7 +235,8 @@ static void map_notes(void);
 static void owe(u32 n);
 static u32 worth(void);
 u32 day_begins(void) {
-    if ((P(0x215E, u16) & 0x180) != 0x100) { load(); arrived_today(); if (something_new()) return 0; }
+    load(); arrived_today();
+    if ((P(0x215E, u16) & 0x180) != 0x100) { if (something_new()) return 0; }
     return day_starts();
 }
 // The map, while the player looks around. SELECT, which does nothing there, opens the overview.
