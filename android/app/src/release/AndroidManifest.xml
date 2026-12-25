@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Beside the engine's screens: the one that takes over the boss music file (research/boss-music.md). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- The engine's start screen; here only for the entry on a long press of the app's icon. -->
+        <activity android:name="org.gbarecomp.GbaSetupActivity" android:exported="true">
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity>
+        <activity
+            android:name="fan.ygorecomp.BossMusicActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/boss_music"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.DeviceDefault.Dialog.Alert">
+            <intent-filter android:label="@string/boss_music_add">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter android:label="@string/boss_music_add">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

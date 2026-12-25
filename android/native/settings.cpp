@@ -1,5 +1,6 @@
 #include "settings.h"
 
+#include "boss_music.h"
 #include "card_art.h"
 #include "duel_effects.h"
 #include "game_speed.h"
@@ -26,6 +27,7 @@ struct Setting {
 };
 
 constexpr const char* kEffects[] = {"Full", "Short", "Off"};
+constexpr const char* kMusic[] = {"Themes", "Original"};
 constexpr const char* kPictures[] = {"Fill the card", "Small"};
 const Setting kSettings[] = {
     {"wct2004.game_speed", "Game speed", "How fast duels, menus and text move. Music keeps its normal speed.",
@@ -34,6 +36,8 @@ const Setting kSettings[] = {
      kEffects, static_cast<int>(std::size(kEffects)), "duel_effects.txt", duel_effects::level, duel_effects::set_level},
     {"wct2004.card_pictures", "Card pictures", "The cards on the field and in the hand: the picture fills the card, or is small in a wide frame. Cards already on the field change when they are drawn again.",
      kPictures, static_cast<int>(std::size(kPictures)), "card_pictures.txt", card_art::picture_size, card_art::set_picture_size},
+    {"wct2004.boss_music", "Boss music", "Duels against Yugi, Kaiba, Bakura and the bosses: their themes from Worldwide Edition, or this game's own music. The themes need the boss music file.",
+     kMusic, static_cast<int>(std::size(kMusic)), "boss_music.txt", boss_music::choice, boss_music::set_choice},
 };
 constexpr std::size_t kCount = std::size(kSettings);
 RecompRuntimeUiItem items[kCount + 1];

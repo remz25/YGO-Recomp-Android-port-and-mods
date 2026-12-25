@@ -1,3 +1,4 @@
+#include "boss_music.h"
 #include "card_art.h"
 #include "card_effects.h"
 #include "duel_effects.h"
@@ -38,6 +39,7 @@ std::uint32_t frame_wait_pc = 0;
 
 int interpret_guest_code(std::uint32_t pc, int) {
     game_speed::on_instruction();
+    boss_music::on_instruction();
     if (pc == frame_wait_pc && pc) {
         if (!game_speed::on_frame_wait()) runtime_idle_backedge(pc);
     }
@@ -80,6 +82,7 @@ int select_release(std::vector<std::string>& args, gbarecomp::RunOptions& opts, 
         if (std::string_view(release->code) == "BYWP") {
             card_effects::enable_for_europe();
             duel_effects::enable_for_europe();
+            boss_music::enable_for_europe();
             card_art::enable_for_europe();
         }
         opts.builtin_rom_sha1 = release->sha1;

@@ -17,7 +17,7 @@ Android app. It holds no ROM. Same code as on the phone: `native/`, with the par
 | Menu ☰ / View ⧉ | Start / Select |
 | Click a stick (L3, R3) | the app's menu: game speed, effects, card pictures, Quit game |
 
-Everything of the player's is in `~/Games/WCT2004`: `roms`, `saves/wct2004.sav`, settings, `log.txt`. A new version of the app takes the
+Everything of the player's is in `~/Games/WCT2004`: `roms`, `saves/wct2004.sav`, `music` ([boss-music.md](boss-music.md)), settings, `log.txt`. A new version of the app takes the
 old one's place and uses the same folder; an existing save is never overwritten. The phone and the Deck do not exchange saves by themselves.
 
 Leaving through Steam, closing the window and a crash all lead back to the last snapshot (a new one every 30 seconds of play); *Quit game* in the menu ends for good.

@@ -9,7 +9,7 @@ TITLE="WCT 2004 Recomp"
 SIZE=16777216
 KNOWN="97a2e7cf6613538216dc807ae5ed92eaa4b9d7a8 3a7fceffa1405640fe4606e006d272d1af542f2b"    # Europe, USA
 
-if ! mkdir -p "$FOLDER"/{roms,saves,variants/wct2004,mods/card-patches}; then echo "cannot write to $FOLDER" >&2; exit 1; fi
+if ! mkdir -p "$FOLDER"/{roms,saves,music,variants/wct2004,mods/card-patches}; then echo "cannot write to $FOLDER" >&2; exit 1; fi
 cd "$FOLDER" || exit 1
 exec 9> "$FOLDER/.running"
 flock -n 9 || { echo "already running" >&2; exit 0; }
@@ -77,6 +77,14 @@ if [ ! -e "$SAVE" ]; then
 
 Go on with it here?"; then cp -- "$file" "$SAVE.new" && mv -- "$SAVE.new" "$SAVE"; break; fi
     done < <(find "$HOME/Downloads" "$HOME/Desktop" "$HOME/Documents" -maxdepth 1 -iname '*wct2004*.sav' -size 32768c -print0 2> /dev/null)
+fi
+
+# The boss music file, if the player made one (research/boss-music.md). The game checks it itself.
+if [ ! -e music/boss-music.wctmusic ]; then
+    while IFS= read -r -d '' file; do
+        cp -- "$file" music/new && mv -- music/new music/boss-music.wctmusic && echo "boss music taken from $file" >&2
+        break
+    done < <(find "$HOME/Downloads" "$HOME/Desktop" "$HOME/Documents" -maxdepth 1 -iname '*.wctmusic' -size -32M -print0 2> /dev/null)
 fi
 
 # The card patch and the settings of this version. Other patches a player put there stay.

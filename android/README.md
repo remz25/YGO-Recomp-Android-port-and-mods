@@ -13,6 +13,10 @@
 
 Needs Android 9 or later on a 64-bit ARM phone.
 
+## Boss music
+
+Themes from Worldwide Edition against Yugi, Kaiba, Bakura and the bosses, from a file each player makes from their own ROM: [research/boss-music.md](research/boss-music.md).
+
 ## Steam Deck
 
 The same game as one AppImage, built with `steamdeck/build.sh`: [research/steam-deck.md](research/steam-deck.md).

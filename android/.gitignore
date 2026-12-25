@@ -6,3 +6,6 @@ local.properties
 signing.local.properties
 *.keystore
 __pycache__/
+
+# The boss music file holds the music of the player's own game
+*.wctmusic
