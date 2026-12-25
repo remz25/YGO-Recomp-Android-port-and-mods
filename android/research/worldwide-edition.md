@@ -190,6 +190,8 @@ two (B stops before anything is paid), then all of the opponent's monsters are d
 game checks if the card can be activated, his zone reads as empty, for person and computer alike. Left out: routines that choose a Tribute or a card in the Graveyard. Magic Cylinder,
 Enchanted Javelin and Mask of Weakness target the attacker without a routine, so they cannot be activated while he attacks. Cards that do not target (Raigeki, Fissure) take him.
 The computer pays for the effect against three monsters or more, or one of 4000 ATK; else it attacks.
+*Found by the full run and mended:* the game asks "may this card of the hand be activated?" (0x35524) with an entry on the stack it fills only in part. What our code left there read as
+"kind 0x11", and Swords of Revealing Light was refused as the last card of the hand. The rest of the entry is now cleared first.
 Limits: only the cards named in the test were played against him, the others share their routines or were read in the code. Equip cards' routines count as targeting too, your own included.
 Nobleman of Crossout is wasted when a face-up monster is chosen with it; the build before Obelisk does the same.
 

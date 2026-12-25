@@ -695,7 +695,8 @@ static u32 suppressed(Entry *e) {
     for (u32 z = 0; z < 5; z++) if (stands(!p, z, ARCANE_SUPPRESSION)) return 1;
     return 0;
 }
-u32 activable_in_hand(Entry *e, u32 a, u32 b) { return suppressed(e) ? 0 : can_activate(e, a, b); }
+// The game leaves the zone and the kind of such an entry as the stack had them; kind 0x11 by chance, and Swords of Revealing Light was refused.
+u32 activable_in_hand(Entry *e, u32 a, u32 b) { e->who &= 1; return suppressed(e) ? 0 : can_activate(e, a, b); }
 u32 activable(Entry *e, u32 a, u32 b) {
     u32 p = e->who & 1, z = e->who >> 4 & 63;
     if (z >= 5 && z < 11 && face_up(p, z) && (word_at(p, z) & 0xFFF) == (e->card & 0xFFF)) return can_activate(e, a, b);
