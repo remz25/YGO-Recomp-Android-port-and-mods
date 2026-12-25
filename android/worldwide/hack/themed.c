@@ -89,7 +89,7 @@ static u32 held_back(Entry *e) {                                    // no Spell 
     u32 p = e->who & 1;
     return td->golem == 2 - p && phase_now() == 3 && (STATS[number_of(e->card)] >> 20 & 31) > REPTILE && stands(!p, td->golem_zone, GEAR_GOLEM);
 }
-u32 not_special(u32 card) { return number_of(card) == GEAR_GOLEM ? 1 : game_no_special(card); }
+u32 not_special(u32 card) { return number_of(card) == GEAR_GOLEM || number_of(card) == RA ? 1 : game_no_special(card); }
 
 // ---- Cyber Dragon: out of the hand, if only the opponent has a monster ----
 static u32 cyber_ready(u32 p) {

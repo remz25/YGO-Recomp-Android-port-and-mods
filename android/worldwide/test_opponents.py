@@ -21,7 +21,7 @@ def play(k, expected, measure):
     style = g.u32(0x02015BEC)
     cards = collections.Counter(c for w in (V.HAND, V.DECK, V.FUSION) for c in V.in_pile(g, 1, w))
     if not measure: T.check(f"list {k}: the {sum(cards.values())} cards of its deck and nothing else, play {style:#x}", cards == collections.Counter(expected[0]) and style == expected[1],
-                            (style, {V.name(c): n for c, n in ((cards - collections.Counter(expected[0])) + (collections.Counter(expected[0]) - cards)).items()}))
+                            (style, {V.name_of(c): n for c, n in ((cards - collections.Counter(expected[0])) + (collections.Counter(expected[0]) - cards)).items()}))
     through(g, f"list {k}", measure)
 
 
@@ -48,7 +48,7 @@ def through(g, name, measure=False):
         else: g.press("a" if i % 3 else "b", 12)
     won = V.points(g, 0) == 0
     print(f"       {name}: {'won' if won else 'not won'} in turn {g.u16(V.TURN)}; {V.points(g, 0)} : {V.points(g, 1)}; {len(seen)} different cards used: "
-          + ", ".join(sorted(V.name(c) for c in seen)), flush=True)
+          + ", ".join(sorted(V.name_of(c) for c in seen)), flush=True)
     if not measure: T.check(f"{name}: the computer plays the duel through", over() or g.u16(V.TURN) > TURNS, (last, V.on_field(g, 0), V.on_field(g, 1)))
 
 

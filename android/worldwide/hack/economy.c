@@ -114,10 +114,10 @@ static u32 buy(void) {
     store();
     return b->reward_from;
 }
-static void give(void) {                                            // a single card, as P_PACK does with a pack: something_new() finds out what came of it if this is interrupted
+static void give(void) {                                            // a single card, or those of a themed duelist, as P_PACK does with a pack: something_new() finds out what came of it if this is interrupted
     Block *b = b_;
     b->owned = owned(); b->reward = GIVING; store();
-    TRUNK(b->card[0]) = TRUNK(b->card[0]) + 1;
+    for (u32 i = 0; i < PACK; i++) if (b->card[i]) TRUNK(b->card[i]) = TRUNK(b->card[i]) + 1;
     new_step();
     b->reward = NOTHING; store();
 }
@@ -255,9 +255,12 @@ static void draw_done(void) {
     u32 x;
     frame(20, 40, 200, 72);
     if (room->page == P_GOT) {
-        u32 god = b_->card[0] - SLIFER < GODS;
-        title(god ? "A GOD IS WITH YOU" : "PURCHASE"); balance();
-        text(32, 50, WHITE, "You received:"); text(32, 66, YELLOW, economy->card[b_->card[0]]); text(32, 92, GREY, "It is in your trunk.");
+        u32 god = b_->card[0] - SLIFER <= OBELISK - SLIFER || b_->card[0] == RA;
+        const u16 *c = b_->card;
+        title(god ? "A GOD IS WITH YOU" : room->merchant == 255 ? "REWARD" : "PURCHASE"); balance();
+        text(32, 46, WHITE, "You received:");
+        for (u32 i = 0; i < PACK && c[i]; i++) text(32, 60 + 10 * i, YELLOW, economy->card[c[i]]);
+        text(32, 98, GREY, c[1] ? "They are in your trunk." : "It is in your trunk.");
         help("A Go on");
         return;
     }
@@ -306,6 +309,7 @@ static void economy_leave(void) {
 }
 
 #include "quests.c"
+#include "duels.c"
 
 // ---- the map ----
 

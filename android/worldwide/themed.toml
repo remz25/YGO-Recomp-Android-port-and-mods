@@ -1,0 +1,117 @@
+# The themed duelists: page "Themed Duelists" of Battle City. make_wwe.py checks them and puts them into the ROM; the code: hack/duels.c. The cards: convergence.toml, `themed`.
+# The save keeps one bit for each, by its place here: add new ones only at the end, nine are the most.
+#
+# wins: ordinary campaign wins until it opens. reward: the cards of the first victory. A rematch brings one more of each card of which the player owns fewer than three.
+# text, prize: a line each, as wide as the page allows (make_wwe.py measures them).
+# Decks: 40 to 60 cards, only such as the computer has been seen to play (opponents.py, and test_themed.py for the themed cards).
+
+speaker = "announcer"
+opens = "Attention, duelist! Somebody with a very special deck wants to duel you, and the cards of that deck can be yours! Press SELECT, then look under Battle City, Themed Duelists!"
+
+[[duel]]
+name = "Cyber Dragon"
+opponent = "Espa Roba"
+wins = 5
+text = "Machines and a dragon without Tributes."
+prize = "Cyber Dragon x 3"
+reward = ["Cyber Dragon", "Cyber Dragon", "Cyber Dragon"]
+say = "I can feel it... You want to know what flies above my machines! It waits for nobody and asks for no Tribute. Show a monster, and it is there!"
+won = "My waves told me everything, only not this... Here, take the dragons. In your hands they may fly even higher."
+lost = "I saw it coming! Whoever plays first against my dragon plays against himself. Come back when your mind is quieter."
+deck = {"Cyber Dragon" = 3, "Mechanicalchaser" = 3, "Overdrive" = 3, "Gradius" = 2, "Oni Tank T-34" = 2, "Cannon Soldier" = 2, "Blocker" = 2, "Cyber Falcon" = 2, "Giga-tech Wolf" = 2, "Guardian of the Throne Room" = 2, "Jinzo" = 1, "Yaiba Robo" = 1, "Machine Conversion Factory" = 2, "Limiter Removal" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Mystical Space Typhoon" = 1, "Fissure" = 2, "Trap Hole" = 2, "Mirror Force" = 1, "Call Of The Haunted" = 1, "Megasonic Eye" = 1}
+
+[[duel]]
+name = "Ancient Gear"
+opponent = "Bandit Keith"
+wins = 20
+text = "Heavy machines. No Trap stops the Golem."
+prize = "Ancient Gear Golem"
+reward = ["Ancient Gear Golem"]
+say = "Hey, you! See this heap of cogs? Older than America, and it hits harder than anything you own. And your precious Traps? They will not even click!"
+won = "No way! You broke my Golem?! Fine, take the scrap. But if anybody asks, you found it on the street!"
+lost = "Ha! Crushed like a tin can! Go home, kid, and bring a bigger wrench next time!"
+deck = {"Ancient Gear Golem" = 3, "Mechanicalchaser" = 3, "Overdrive" = 3, "Oni Tank T-34" = 3, "Gradius" = 2, "Cannon Soldier" = 2, "Brave Scizzar" = 2, "Cyber Soldier of Darkworld" = 2, "Blocker" = 1, "Machine King" = 1, "Steel Ogre Grotto #1" = 1, "Machine Conversion Factory" = 3, "Limiter Removal" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Monster Reborn" = 1, "Dark Hole" = 1, "Mystical Space Typhoon" = 1, "Heavy Storm" = 1, "Premature Burial" = 1, "Fissure" = 1, "Trap Hole" = 1, "Mirror Force" = 1, "Call Of The Haunted" = 1}
+
+[[duel]]
+name = "Thunder Monarch"
+opponent = "Tea Gardner"
+wins = 25
+text = "LIGHT. Zaborg strikes monsters down."
+prize = "Zaborg the Thunder Monarch"
+reward = ["Zaborg the Thunder Monarch"]
+say = "Hi! Do not let my fairies fool you. Behind all that light a thunderstorm is waiting, and no monster of yours is tall enough to hide from it!"
+won = "Wow, you danced right through my storm! Zaborg would like to go with you. Take good care of him!"
+lost = "And that was the thunder! Do not be sad. Every storm passes, and then we can duel again."
+deck = {"Zaborg the Thunder Monarch" = 3, "Dunames Dark Witch" = 3, "Neo the Magic Swordsman" = 3, "Hysteric Fairy" = 2, "Shining Abyss" = 3, "Skelengel" = 2, "Magician of Faith" = 1, "Shining Fairy" = 2, "Spirit of the Harp" = 1, "Mystical Elf" = 1, "Soul of Purity and Light" = 1, "Moon Envoy" = 1, "Luminous Spark" = 2, "Fissure" = 2, "Tribute to The Doomed" = 2, "Nobleman of Crossout" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Change of Heart" = 1, "Monster Reborn" = 1, "Mystical Space Typhoon" = 1, "Trap Hole" = 2, "Mirror Force" = 1}
+
+[[duel]]
+name = "Rock Monarch"
+opponent = "Odion"
+wins = 32
+text = "EARTH. High walls, and nothing Set is safe."
+prize = "Granmarg the Rock Monarch"
+reward = ["Granmarg the Rock Monarch"]
+say = "I have guarded a tomb all my life. I know how to wait behind stone, and I know what others bury in the ground. Nothing you hide from me will stay hidden."
+won = "The wall has fallen. You did not run against it, you looked for the loose stone. Granmarg shall guard you from now on."
+lost = "Stone does not hurry. You did. Return when you have learned to wait."
+deck = {"Granmarg the Rock Monarch" = 3, "Giant Soldier of Stone" = 3, "Gearfried the Iron Knight" = 2, "Alpha The Magnet Warrior" = 2, "Beta The Magnet Warrior" = 2, "Gamma The Magnet Warrior" = 3, "Earthbound Spirit" = 2, "Gemini Elf" = 3, "Man-Eater Bug" = 2, "Morphing Jar" = 1, "Headless Knight" = 1, "Wasteland" = 2, "Nobleman of Crossout" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Swords of Revealing Light" = 1, "Mystical Space Typhoon" = 1, "Fissure" = 1, "Change of Heart" = 1, "Waboku" = 2, "Trap Hole" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1}
+
+[[duel]]
+name = "Frost Monarch"
+opponent = "Mako Tsunami"
+wins = 40
+text = "WATER. Mobius sweeps Spells and Traps."
+prize = "Mobius the Frost Monarch"
+reward = ["Mobius the Frost Monarch"]
+say = "Ahoy! Far in the north I met the one who rules the ice. Where he sets his foot, Spells and Traps shatter like thin glass. Let us see how you swim without them!"
+won = "What a catch you are! The Frost Monarch bows to you, and so does Mako Tsunami. Take him along, my friend!"
+lost = "The ice has closed above you! Come up for air, then try the cold water once more!"
+deck = {"Mobius the Frost Monarch" = 3, "7 Colored Fish" = 3, "Giant Red Seasnake" = 3, "Great White" = 2, "High Tide Gyojin" = 2, "Mother Grizzly" = 3, "Penguin Soldier" = 2, "Aqua Madoor" = 2, "Sinister Serpent" = 1, "Cure Mermaid" = 1, "Skull Mariner" = 1, "Umi" = 3, "Heavy Storm" = 1, "Mystical Space Typhoon" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Change of Heart" = 1, "Fissure" = 1, "Tornado Wall" = 2, "Trap Hole" = 1, "Mirror Force" = 1, "Torrential Tribute" = 1}
+
+[[duel]]
+name = "Firestorm Monarch"
+opponent = "Joey Wheeler"
+wins = 48
+text = "FIRE. Thestalos burns the cards you hold."
+prize = "Thestalos the Firestorm Monarch"
+reward = ["Thestalos the Firestorm Monarch"]
+say = "Yo! You think you are safe as long as you hold good cards? Not today, pal! My new buddy Thestalos sets your hand on fire, and it is gonna sting!"
+won = "Aw, man! I turned up the heat and got burned myself! You earned him, fair and square. Thestalos is yours!"
+lost = "Yeah! That is what I call a barbecue! Put some ice on it and come back, okay?"
+deck = {"Thestalos the Firestorm Monarch" = 3, "Darkfire Soldier #1" = 3, "Darkfire Soldier #2" = 3, "Fire Kraken" = 3, "Lady Assailant of Flames" = 2, "Fireyarou" = 2, "Giga-tech Wolf" = 2, "Flame Manipulator" = 2, "Gemini Elf" = 2, "Delinquent Duo" = 1, "Tremendous Fire" = 2, "Hinotama" = 1, "Card Destruction" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Change of Heart" = 1, "Premature Burial" = 1, "Fissure" = 1, "Mystical Space Typhoon" = 1, "Trap Hole" = 2, "Mirror Force" = 1, "Call Of The Haunted" = 1}
+
+[[duel]]
+name = "Storm Monarch"
+opponent = "Mai Valentine"
+wins = 56
+text = "WIND. Raiza sends cards back to the Deck."
+prize = "Raiza the Storm Monarch"
+reward = ["Raiza the Storm Monarch"]
+say = "So you are the one they all talk about, hon. My Harpies brought a storm along today. Do you like your last draw? You are going to see it again, and again!"
+won = "You kept your feet on the ground, hon. I like that. The Storm Monarch flies with you now. Do not disappoint him!"
+lost = "Blown away! Tidy up your hair and come back when you can stand in the wind, hon."
+deck = {"Raiza the Storm Monarch" = 3, "Harpie's Brother" = 3, "Cyber Harpie" = 1, "Harpie Lady" = 2, "Slate Warrior" = 1, "Dancing Fairy" = 3, "Flying Kamakiri #1" = 3, "Girochin Kuwagata" = 3, "Blue-Winged Crown" = 3, "Winged Dragon,Guardian of the Fortress #1" = 1, "Rising Air Current" = 2, "Harpie's Feather Duster" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Monster Reborn" = 1, "Change of Heart" = 1, "Mystical Space Typhoon" = 1, "Premature Burial" = 1, "Fissure" = 1, "Nobleman of Crossout" = 1, "Trap Hole" = 2, "Mirror Force" = 1, "Call Of The Haunted" = 1}
+
+[[duel]]
+name = "Shadow Monarch"
+opponent = "Arkana"
+wins = 64
+text = "DARK. What Caius takes is gone from play."
+prize = "Caius the Shadow Monarch"
+reward = ["Caius the Shadow Monarch"]
+say = "Ladies and gentlemen, my newest trick! I take a card, any card. I close my hand. And it is gone, not in the Graveyard, not in the Deck, but nowhere at all!"
+won = "Impossible! You looked up my sleeve! A magician keeps his word, though. My shadow follows you from this day on."
+lost = "Thank you, thank you! For my next trick, I make a duelist disappear. Oh, I just did!"
+deck = {"Caius the Shadow Monarch" = 3, "Vorse Raider" = 3, "La Jinn the Mystical Genie of the Lamp" = 3, "Dark Elf" = 2, "Mystic Tomato" = 3, "Sangan" = 1, "Witch of the Black Forest" = 1, "Cannon Soldier" = 1, "Mechanicalchaser" = 1, "Wall of Illusion" = 2, "Summoned Skull" = 1, "Jinzo" = 1, "Mystic Plasma Zone" = 2, "Pot of Greed" = 1, "Graceful Charity" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Delinquent Duo" = 1, "Heavy Storm" = 1, "Mystical Space Typhoon" = 1, "Premature Burial" = 1, "Nobleman of Crossout" = 1, "Fissure" = 1, "Trap Hole" = 1, "Mirror Force" = 1, "Call Of The Haunted" = 1}
+
+[[duel]]
+name = "Cyber End"
+opponent = "Espa Roba"
+wins = 70
+text = "The machines again, two and three heads."
+prize = "Cyber Twin, Cyber End, Power Bond"
+reward = ["Cyber Twin Dragon", "Cyber End Dragon", "Power Bond"]
+say = "You again! I felt it for weeks. Since our duel I have not slept, I have only built. One head was not enough for you? Then try two. Or three!"
+won = "My strongest machine, and you shut it off... The waves are silent. Take the plans, all of them. Nobody but you should build it again."
+lost = "Do you hear the bond humming? That was the price for my power, and you paid it! Come back, I will keep it charged!"
+deck = {"Cyber Dragon" = 3, "Cyber Twin Dragon" = 2, "Cyber End Dragon" = 1, "Power Bond" = 3, "Polymerization" = 2, "Mechanicalchaser" = 3, "Overdrive" = 2, "Gradius" = 2, "Oni Tank T-34" = 2, "Cannon Soldier" = 2, "Jinzo" = 1, "Machine King" = 1, "Blocker" = 1, "Sangan" = 1, "Witch of the Black Forest" = 1, "Machine Conversion Factory" = 1, "Limiter Removal" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Mystical Space Typhoon" = 1, "Heavy Storm" = 1, "Premature Burial" = 1, "Fissure" = 1, "Mirror Force" = 1, "Call Of The Haunted" = 1, "Trap Hole" = 1}

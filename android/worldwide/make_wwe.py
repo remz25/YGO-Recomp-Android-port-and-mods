@@ -23,7 +23,8 @@ IDS, NUMBERS, STATS, NAMES, CARDS = 0x833C80, 0x8355FC, 0x832B84, 0x385524, 1086
 # The person who speaks, as the game's own dialogues number the pictures.
 ACTOR = {"Kaiba Seto": 1, "Bandit Keith": 7, "Maximillion Pegasus": 8, "Rare Hunter": 13, "Weevil Underwood": 17, "Rex Raptor": 19, "Mako Tsunami": 21,
          "Bakura Ryou": 24, "Marik Ishtar": 28, "Ishizu Ishtar": 34, "announcer": 35,
-         "Strings": 23, "Duke Devlin": 10, "Shadi": 27, "Antiquarian": 37}                                             # 37: the hooded figure in chains
+         "Strings": 23, "Duke Devlin": 10, "Shadi": 27, "Antiquarian": 37,
+         "Joey Wheeler": 2, "Arkana": 12, "Tea Gardner": 14, "Espa Roba": 20, "Mai Valentine": 22, "Odion": 33}                                             # 37: the hooded figure in chains
 STAKE_LOST = "You left an Underground Duel before it was over. Down there that counts as a defeat: your stake is gone!"
 SPEECHES = [  # in the order of the enum in wwe.c
     "Attention, duelists! The Grand Championship begins this week! Eight duelists, two groups and one final. Open the Weekly Overview with SELECT and take part by Saturday!",
@@ -118,12 +119,13 @@ def patch(rom):
                               ids(cards + own), ids([card(c) for c in b["theme"]]), ids([card(c) for c in b.get("convergence", [])]))
         speeches += [speech(b["duelist"], b[w]) for w in ("intro", "beaten", "wins", "draw", "again", "friend")]
     quests, more = quest_data(rom, config, duelists, card, ids, string, put, speech, len(speeches), limit, number, new, lambda k: u8_deck(rom, k)); speeches += more
+    duels, more = duel_data(rom, config, duelists, card, ids, string, put, speech, len(speeches), limit, number, new, lambda k: u8_deck(rom, k)); speeches += more
     table = put(struct.pack(f"<{len(speeches)}I", *speeches))
     names = [string(n) for n in duelists]
     lists = [0] + [put(struct.pack(f"<{len(c) + 2}H", play, *c, 0)) for _, (c, play) in sorted(opponents.read(rom, number, config["boss"]).items())]
     head = struct.pack("<I4B", 0x44455857, config["wins"], config["weeks"], len(config["boss"]), 0) + bosses.ljust(16 * 36, b"\0")
     head += struct.pack("<24I", *names) + bytes([0] + [config["strength"][n] for n in duelists[1:]]) + struct.pack("<3I", table, len(speeches), put(struct.pack(f"<{len(lists)}I", *lists)))
-    head += struct.pack("<I", put(city_data(rom, city, config, number, new, duelists, card, ids, string, put, lambda n: field(n)) + quests))
+    head += struct.pack("<I", put(city_data(rom, city, config, number, new, duelists, card, ids, string, put, lambda n: field(n)) + quests + duels))
     starters = tomllib.load(open(os.path.join(HERE, "starter_decks.toml"), "rb"))["deck"]
     for d in starters:
         l = {**d["monsters"], **d["spells"], **d["traps"]}
@@ -191,7 +193,7 @@ def patch(rom):
     rom[0x39752:0x39756] = bl(0x39752, far(rest[11]))
     # ---- Convergence Summoning, hack/converge.c ----
     first = min(new.values())
-    assert first == 1087 and new["Toon Kingdom"] == 1113 and new["Blazewing Emperor"] == 1114 and len(new) == 71 and new["Slifer the Sky Dragon"] == 1145 and new["Cyber Dragon"] == 1147 and new["Caius the Shadow Monarch"] == 1157 and u32(0xC00000 + 4 * first) >> 18 & 3 == 2, "converge.c: FIRST_CARD, CARDS, STATS, TOON_KINGDOM, COLLECTION"
+    assert first == 1087 and new["Toon Kingdom"] == 1113 and new["Blazewing Emperor"] == 1114 and len(new) == 72 and new["Slifer the Sky Dragon"] == 1145 and new["Cyber Dragon"] == 1147 and new["Caius the Shadow Monarch"] == 1157 and new["The Winged Dragon of Ra"] == 1158 and u32(0xC00000 + 4 * first) >> 18 & 3 == 2, "converge.c: FIRST_CARD, CARDS, STATS, TOON_KINGDOM, COLLECTION"
     assert sorted(n for c, n in number.items() if ("Toon" in c or "Manga" in c) and c not in ("Toon World", "Toon Kingdom")) == [608, 609, 610, 611, 801], "converge.c: is_toon"
 
     def calls(old, to, count, far=far):                                      # every call of a routine goes to ours, which calls it itself
@@ -272,7 +274,7 @@ def patch(rom):
     PALETTE_AT, last = added_cards.NEW_PALETTES, max(new.values())
     make_gba.PALETTES, make_gba.PICTURES = PALETTE_AT, added_cards.NEW_PICTURES
     thumbs = b"".join(make_gba.thumb(rom, n) for n in range(1, last + 1))
-    assert last == 1157 and not bytes(rom[THUMBS:THUMBS + len(thumbs)]).strip(b"\0\xff"), "pictures.c: CARDS, THUMBS"
+    assert last == 1158 and not bytes(rom[THUMBS:THUMBS + len(thumbs)]).strip(b"\0\xff"), "pictures.c: CARDS, THUMBS"
     rom[THUMBS:THUMBS + len(thumbs)] = thumbs
     for at, there, to in ((0x74E94, "0004020c", rest[5]), (0x74FC0, "0004030c", rest[6]), (0x73B80, "10b512040004000c", rest[7]), (0x89C08, "f0b50904090c1204", rest[8]), (0x896B0, "f0b5474680b40024", rest[10])):
         there = bytes.fromhex(there)
@@ -396,9 +398,33 @@ def quest_data(rom, config, duelists, card, ids, string, put, speech, first, lim
             k = duelists.index(s["opponent"]) if deck else 0
             stages += struct.pack("<4B4H4I", places.index(s["place"]), k, music(k) if deck else 0, 0, say(s["speaker"], s["say"]), say(s["speaker"], s["won"]) if deck else 0,
                                   say(s["speaker"], s["lost"]) if deck else 0, 0, string(s["who"]), *map(string, s["goal"]), ids([card(c) for c, n in deck.items() for _ in range(n)]) if deck else 0)
-        if not 1145 <= new.get(q["card"], 0) <= 1146: sys.exit(f"{q['name']}: the reward must be a God.")
+        if new.get(q["card"]) not in (1145, 1146, 1158): sys.exit(f"{q['name']}: the reward must be a God.")
         out += struct.pack("<2I4H4B", string(q["name"]), put(stages), q["wins"], card(q["card"]), say(q["speaker"], q["opens"]), say(q["speaker"], q["ever"]), len(q["stage"]), 0, 0, 0)
     return struct.pack("<2I", put(out), len(quests)) + progress_data(rom, string, put, card, ids, number, new), said
+
+
+def duel_data(rom, config, duelists, card, ids, string, put, speech, first, limit, number, new, music):
+    """themed.toml as the end of `City` and `ThemedDuel` in hack/economy.h. -> bytes, dialogues"""
+    t = tomllib.load(open(os.path.join(HERE, "themed.toml"), "rb")); said, out = [], b""
+    themed = tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["themed"]
+    played = opponents.known(config["boss"]) | set(themed)
+    word = lambda c: struct.unpack_from("<I", rom, added_cards.NEW + 4 * number[c])[0]
+    def say(actor, words): said.append(speech(actor, words)); return first + len(said) - 1
+    opens = say(t["speaker"], t["opens"])
+    if len(t["duel"]) > 9 or [q["wins"] for q in t["duel"]] != sorted(q["wins"] for q in t["duel"]): sys.exit("themed.toml: nine duels at most, in the order in which they open.")
+    for q in t["duel"]:
+        deck = q["deck"]; main = sum(n for c, n in deck.items() if word(c) >> 18 & 3 != 2 or word(c) >> 20 & 31 > 20)
+        if not 40 <= main <= 60: sys.exit(f"{q['name']}: {main} cards; 40 to 60 are needed.")
+        for c, n in deck.items():
+            if n > (limit(card(c)) if number[c] <= CARDS else 3): sys.exit(f"{q['name']}: {n} x {c}; the game would throw out all of them.")
+            if (word(c) >> 20 & 31 > 20 or word(c) >> 18 & 3 == 1) and c not in played: sys.exit(f"{q['name']}: was never seen in the computer's hands: {c}")
+        if not 1 <= len(q["reward"]) <= 5 or not set(q["reward"]) <= set(themed) & set(deck): sys.exit(f"{q['name']}: the reward must be themed cards of its own deck.")
+        for line, wide in ((q["name"], 100), (q["text"], 220), (q["prize"], 185)):
+            if width(rom, line) > wide: sys.exit(f"{q['name']}: too wide for the page: {line}")
+        k = duelists.index(q["opponent"])
+        out += struct.pack("<5I3H6B", string(q["name"]), string(q["text"]), string(q["prize"]), ids([card(c) for c, n in deck.items() for _ in range(n)]), ids([card(c) for c in q["reward"]]),
+                           *(say(q["opponent"], q[w]) for w in ("say", "won", "lost")), k, music(k), q["wins"], 0, 0, 0)
+    return struct.pack("<I2BH", put(out), len(t["duel"]), 0, opens), said
 
 
 def progress_data(rom, string, put, card, ids, number, new):

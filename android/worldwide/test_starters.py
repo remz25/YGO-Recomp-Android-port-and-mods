@@ -14,7 +14,7 @@ class Fresh(T.Game):
 def starter(box):
     decks = tomllib.load(open(os.path.join(T.HERE, "starter_decks.toml"), "rb"))["deck"]; d = decks[box]
     numbers = {}
-    for n in range(1146, 0, -1): numbers[name_of(n)] = n
+    for n in range(1158, 0, -1): numbers[name_of(n)] = n
     g = Fresh.__new__(Fresh)
     try: g.__init__(chip=bytes(0x8000))
     except StopIteration: pass

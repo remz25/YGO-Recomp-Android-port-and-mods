@@ -19,6 +19,8 @@ struct Economy {
 // ../quests.toml. say, won, lost, opens, ever: numbers of our dialogues; cards: the opponent's deck, 0 = only somebody to speak to
 typedef struct Stage { u8 place, duelist, deck, spare; u16 say, won, lost, spare_2; const char *who, *goal[2]; const u16 *cards; } Stage;
 typedef struct Quest { const char *name; const Stage *stage; u16 wins, card, opens, ever; u8 stages, spare[3]; } Quest;
+// ../themed.toml. text, prize: lines of the page; cards: the deck; reward: card numbers, 0 ends
+typedef struct ThemedDuel { const char *name, *text, *prize; const u16 *cards, *reward; u16 say, won, lost; u8 duelist, deck, wins, spare[3]; } ThemedDuel;
 static void balance(void);
 static u32 wares(void);
 static u32 economy_choice(void);

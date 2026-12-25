@@ -10,7 +10,7 @@ from test_others import hand, play, SET, SUMMON, ACTIVATE
 
 from test_animations import LIST, watch
 
-SLIFER, OBELISK, GODS = 1145, 1146, 0x0202DF00                                      # GODS: struct Gods in hack/gods.c
+SLIFER, OBELISK, RA, GODS, SUN = 1145, 1146, 1158, 0x0202DF00, 52                                      # GODS: struct Gods in hack/gods.c
 def lost(g): return struct.unpack("<10H", g.read(GODS, 20))
 def small(k, **w): return cards(k, most=1000, level=4, **w)
 
@@ -203,7 +203,59 @@ def computer_obelisk():
     g.sheet("obelisk_computer", 6)
 
 
-PARTS = {k: v for k, v in list(globals().items()) if k in ("view", "summon", "effect", "special", "computer", "deck", "obelisk", "untargeted", "computer_obelisk")}
+def life(g, p, n): g.write(T.SIDE(p), struct.pack("<H", n)); g.run(2)
+def swap(g, answer):
+    """The question of the Life Points, once it is on the screen."""
+    g.until(lambda: message(g), "", 100, 5); g.run(20); g.shot()
+    if not answer: g.press("right", 20)
+    g.press("a", 60); g.until(lambda: points(g, 0) == (100 if answer else 8000), "", 80, 5); g.run(60)
+
+
+def ra():
+    """His summon, the Life Points, the 1000 for a monster, what he cannot do."""
+    d = Duel(later=True); learn(d); g = d.g; a, b, c, e = small(4); big = cards(1, atk=3000)[0]; again, trap = named("Monster Reborn", "Trap Hole")
+    d.case(hand=[RA, 22]); to(g, 0, 11, 0); g.shot(); g.press("a", 60); g.shot(); g.press("a", 80); g.shot(); check("without three monsters: no Summon, no Set", not hand(d, 0, SUMMON) and not hand(d, 0, SET))
+    d.case([a, b, c], hand=[RA, 22]); ok = god_summon(d); swap(g, True); d.resolve(); f = on_field(g, 0)[:5]; z = f.index(RA) if RA in f else 0; g.shot()
+    check("three Tributes, all but 100 Life Points: 7900 and 7900", ok and RA in f and points(g, 0) == 100 and d.worth(0, z) == (7900, 7900) and sorted(in_pile(g, 0, GRAVE)) == sorted([a, b, c]), (f, points(g, 0), d.worth(0, z)))
+    check("  with 100 left his other effect is not offered", not act(d, z)); g.press("b", 60); d.resolve()
+    pile(g, 1, HAND, [22]); pile(g, 1, DECK, [24] * 20); computer_turn(d); check("  it stays in the next turns", RA in on_field(g, 0)[:5] and d.worth(0, on_field(g, 0).index(RA))[0] == 7900, (on_field(g, 0)[:5], points(g, 0)))
+    d.case([a, b, c], hand=[RA, 22]); ok = god_summon(d); swap(g, False); d.resolve(); f = on_field(g, 0)[:5]; z = f.index(RA) if RA in f else 0
+    check("answered No: 0 and 0, nothing paid", ok and RA in f and points(g, 0) == 8000 and d.worth(0, z) == (0, 0), (f, points(g, 0), d.worth(0, z)))
+    d.case([a, b, c], [], hand=[RA, 22]); life(g, 0, 100); ok = god_summon(d); g.run(60); d.resolve(); f = on_field(g, 0)[:5]; check("with 100 Life Points nothing is asked", RA in f and points(g, 0) == 100 and not message(g), (f, points(g, 0)))
+    d.case([a, b, c], [], hand=[RA, 22]); life(g, 0, 12000); ok = god_summon(d); swap(g, True); d.resolve(); f = on_field(g, 0)[:5]; z = f.index(RA) if RA in f else 0; to(g, 0, 0, z); g.run(30); g.shot(); check("12000 Life Points: 11900 (two digits of it in front of the place the others need)", points(g, 0) == 100 and g.u16(GODS + SUN + 2 * z) == 11900, (d.worth(0, z), g.u16(GODS + SUN + 2 * z))); g.press("a", 60); g.shot(); g.press("b", 40)
+    d.case([RA, a], [big, -e]); ok = act(d, 0); g.shot(); d.resolve([(1, 0, 0)]); g.run(100); d.resolve(); check("1000 Life Points: a chosen monster is destroyed", ok and points(g, 0) == 7000 and on_field(g, 1)[0] == 0 and on_field(g, 1)[1] != 0 and in_pile(g, 1, GRAVE) == [big], (ok, points(g, 0), on_field(g, 1)[:3]))
+    ok = act(d, 0); d.resolve([(1, 0, 1)]); g.run(100); d.resolve(); check("  again in the same turn, a face-down one", ok and points(g, 0) == 6000 and not any(on_field(g, 1)[:5]), (points(g, 0), on_field(g, 1)[:3]))
+    d.case([RA, a], [big]); ok = act(d, 0); g.run(40); g.press("b", 60); d.resolve(); check("  B: nothing is paid, nothing destroyed", ok and points(g, 0) == 8000 and on_field(g, 1)[0] == big, (points(g, 0), on_field(g, 1)[:2]))
+    d.case([RA, a], [big]); life(g, 0, 1000); check("  not with 1000 Life Points", not act(d, 0))
+    d.case([RA], [OBELISK, a]); ok = act(d, 0); g.run(40); to(g, 1, 0, 0); g.press("a", 60); still = on_field(g, 1)[0] == OBELISK and points(g, 0) == 8000; g.press("b", 60); d.resolve(); check("  Obelisk cannot be chosen", ok and still, (on_field(g, 1)[:2], points(g, 0)))
+    d.case(hand=[again, 22]); pile(g, 0, GRAVE, [RA]); check("Monster Reborn does not find him", not hand(d, 0, ACTIVATE))
+    d.case([a, b, c], hand=[RA, 22]); d.g.run(4); pile(g, 1, HAND, [22]); g.run(4)
+    g.sheet("ra", 6)
+
+
+def ra_changes():
+    """What becomes of the paid ATK when he changes sides, is turned face-down or leaves."""
+    d = Duel(later=True); learn(d); g = d.g; a, b, c, e = small(4); heart = named("Change of Heart")[0]
+    d.case([a, b, c], hand=[RA, 22]); god_summon(d); swap(g, True); d.resolve(); f = on_field(g, 0)[:5]; z = f.index(RA) if RA in f else 0
+    pile(g, 1, HAND, [heart, 22]); pile(g, 1, DECK, [24] * 20); life(g, 1, 12000)
+    computer_turn(d)
+    f = on_field(g, 0)[:5]; check("the computer's Change of Heart: with his 7900 he hits the player" if points(g, 0) == 0 else "the computer did not take him", points(g, 0) == 0 or RA in f and d.worth(0, f.index(RA))[0] == 7900, (f, points(g, 0)))
+    d.case([], [RA], hand=[heart, 22]); g.write(GODS + SUN + 2 * 5, struct.pack("<H", 5000)); g.write(GODS + SUN + 20 + 2 * 5, struct.pack("<H", g.u16(T.SIDE(1) + 0x28) & 0xFFF)); g.run(4); before = d.worth(1, 0)[0]
+    ok = hand(d, 0, ACTIVATE); g.press("a", 60); g.press("a", 200); to(g, 1, 0, 0); g.press("a", 60); g.run(300); f = on_field(g, 0)[:5]; g.shot(); check("the player's Change of Heart: the ATK comes along", before == 5000 and ok and RA in f and d.worth(0, f.index(RA))[0] == 5000, (before, f, d.worth(0, f.index(RA)) if RA in f else 0))
+    g.sheet("ra_changes", 4)
+
+
+def computer_ra():
+    d = Duel(later=True); learn(d); g = d.g; a, b, c, e = small(4); big = cards(1, atk=3000)[0]
+    def turn(mine, theirs, hand_, lp=8000, his=8000): field(d, mine, theirs, hand=[22], their_hand=hand_); life(g, 1, lp); life(g, 0, his); pile(g, 1, DECK, [24] * 20); return computer_turn(d)
+    turn([big], [a, b, c], [RA, 22]); check("8000 Life Points: the computer Summons Ra, pays and attacks", RA in on_field(g, 1)[:5] and points(g, 1) == 100 and big in in_pile(g, 0, GRAVE) and points(g, 0) == 8000 - 4900, (on_field(g, 1)[:5], points(g, 0), points(g, 1)))
+    turn([big], [a, b, c], [RA, 22], 3500); check("3500: he stays in the hand", RA in in_pile(g, 1, HAND) and points(g, 1) > 2000, (on_field(g, 1)[:5], points(g, 1)))
+    turn([], [a, b, c], [RA, 22], 3500, 3000); check("3500, but the blow ends the duel: he comes", points(g, 0) == 0, (on_field(g, 1)[:5], points(g, 0), points(g, 1)))
+    turn([big], [RA, a], [22], 8000); check("Ra on the field and 8000 Life Points: 1000 of them for the monster in his way", big in in_pile(g, 0, GRAVE) and points(g, 1) == 7000, (on_field(g, 0)[:5], points(g, 1)))
+    g.sheet("ra_computer", 5)
+
+
+PARTS = {k: v for k, v in list(globals().items()) if k in ("view", "summon", "effect", "special", "computer", "deck", "obelisk", "untargeted", "computer_obelisk", "ra", "ra_changes", "computer_ra")}
 PARTS.update(targets_1=lambda: targets("theirs"), targets_2=lambda: targets("more"))
 if __name__ == "__main__":
     T.main(__doc__, PARTS)

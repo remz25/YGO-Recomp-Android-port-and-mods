@@ -15,10 +15,11 @@ typedef struct {
     u8 dues, chosen, summoning, zone[3];                            // summoning: 1 + player, until the God is there
     u16 doomed;                                                     // Special Summoned Gods, one bit a zone: to the Graveyard in the End Phase
     u16 tired;                                                      // Obelisk used his effect in this turn, one bit a zone: no attack
+    u16 striking, sun[2][5], sun_card[2][5];                                  // Ra: ATK and DEF for the Life Points that were paid, and the card they belong to
 } Gods;
 #define gd ((volatile Gods *)0x0202DF00)
 
-static u32 is_god(u32 word) { return number_of(word) - SLIFER < GODS; }
+static u32 is_god(u32 word) { u32 n = number_of(word); return n - SLIFER <= OBELISK - SLIFER || n == RA; }
 static u32 god_tributes(u32 p) { u32 n = 0; for (u32 z = 0; z < 5; z++) n += (u16)tributable(p, z) != 0; return n; }
 static u32 god_ready(u32 p) {
     return my_turn(p) && (phase_now() == 2 || phase_now() == 4) && !(SIDE(p, 8, u8) & 0x10) && (u16)may_summon(p) && god_tributes(p) >= 3;      // bit 4: Normal Summoned this turn
@@ -82,7 +83,8 @@ static u32 god_arrived(u32 p, u32 z, u32 how) {
     u32 word = word_at(p, z) & 0xFFF, mine = gd->summoning == 1 + p && is_god(word);
     gd->summoning = 0;
     if (z > 4) return 0;
-    gd->lost[p][z] = 0;
+    gd->lost[p][z] = 0; gd->sun_card[p][z] = 0;
+    if (how == 5 && mine && number_of(word) == RA) cv->arrived = 1 + p + 2 * z, cv->arrived_card = word;
     gd->doomed &= ~(1 << (5 * p + z)); gd->tired &= ~(1 << (5 * p + z));
     if (how == 7 && is_god(word)) gd->doomed |= 1 << (5 * p + z);
     if ((how == 5 || how == 7) && face_up(p, z) && !(ZONE(p, z)[6] & 1) && gd->dues < 4)
@@ -94,6 +96,13 @@ static u32 god_arrived(u32 p, u32 z, u32 how) {
 static u32 god_idle(void) {
     for (u32 p = 0; p < 2; p++) for (u32 z = 0; z < 5; z++) {
         if (gd->lost[p][z] && (!face_up(p, z) || (gd->lost[p][z] & 0xFFF) != (word_at(p, z) & 0xFFF))) gd->lost[p][z] = 0;
+        u32 c = gd->sun_card[p][z];
+        if (c && (word_at(p, z) & 0xFFF) != c) {                     // he is gone, or he has changed sides
+            u32 to = 5;
+            for (u32 i = 0; i < 5; i++) if (face_up(!p, i) && (word_at(!p, i) & 0xFFF) == c) to = i;
+            if (to < 5) gd->sun_card[!p][to] = c, gd->sun[!p][to] = gd->sun[p][z];
+            gd->sun_card[p][z] = 0;
+        } else if (c && !face_up(p, z)) gd->sun_card[p][z] = 0;
         u32 bit = 1 << (5 * p + z);
         if (!(gd->doomed & bit)) continue;
         if (!is_god(word_at(p, z))) gd->doomed &= ~bit;
@@ -155,6 +164,7 @@ static u32 obelisk_effect(Entry *e, u32 me, u32 me_at) {
 }
 static u32 god_may_act(u32 p, u32 z) {                              // Obelisk's effect in the menu of the player
     u32 n = 0, foe = 0;
+    if (!p && number_of(word_at(p, z)) == RA) return stands(p, z, RA) && my_turn(p) && (phase_now() == 2 || phase_now() == 4) && SIDE(p, 0, u16) > 1000;
     if (p || !stands(p, z, OBELISK) || !my_turn(p) || (phase_now() != 2 && phase_now() != 4) || active(0, 0x58A) > 0 || active(1, 0x58A) > 0) return 0;     // Mask of Restrict
     for (u32 i = 0; i < 5; i++) n += i != z && (u16)tributable(p, i), foe += (word_at(!p, i) & 0xFFF) != 0;
     return n >= 2 && foe;
@@ -207,11 +217,37 @@ static void god_worth(u32 p, u32 z, Monster *m) {                   // p, z: a f
     if (is_god(word)) {
         m->kind = DIVINE;
         if (number_of(word) == SLIFER && !switched_off(p, z)) { u32 n = 1000 * SIDE(p, N_HAND, u8); m->atk += n; m->def += n; }
+        if (gd->sun_card[p][z] == (word & 0xFFF)) { m->atk += gd->sun[p][z]; m->def += gd->sun[p][z]; }
     }
     if (gd->lost[p][z] == ((word & 0xFFF) | 0x8000)) m->atk = m->atk > 2000 ? m->atk - 2000 : 0;
 }
 
-static u32 god_effect(Entry *e, u32 me, u32 z) { return number_of(e->card) == OBELISK ? obelisk_effect(e, me, z) : slifer_effect(me); }
+
+// Ra. Kind 0x22: he was Normal Summoned; else his effect in the menu, which for the computer is `striking`.
+#define LIFE(p) SIDE(p, 0, u16)
+static void pay(u32 p, u32 n) { order(p << 15 | 0x43, n, 1, 0); }     // a cost, no damage
+static u32 ra_strikes(Entry *e, u32 x) {                             // the monster is chosen: only now the cost
+    u32 me = e->who & 1, p = e->target[0] & 1, z = e->target[0] >> 8;
+    pay(me, 1000);
+    if ((word_at(p, z) & 0xFFF) == e->target[1] && e->target[1]) { destroy_card(p, z); after_destroy(me, p, z); }
+    return x;
+}
+static u32 ra_effect(Entry *e, u32 me, u32 z) {
+    u32 step = STEP, n = LIFE(me) - 100;
+    if (step == 0x60) return 0;
+    if (step == 0x80) { e->target[3] = e->who >> 10 != 0x22 || gd->striking; gd->striking = 0; }
+    if (e->target[3]) {
+        if (LIFE(me) <= 1000 || (step == 0x7F && KEYS_NEW & B)) { if (step == 0x7F) sound(2); return 0; }
+        return point(e, me, (MONSTERS << 16 | MONSTERS) | MUST, 1, ra_strikes, "Select a monster to destroy. (B: stop)", 0);
+    }
+    if (!stands(me, z, RA) || LIFE(me) <= 100) return 0;
+    if (!me && step == 0x80) { ask("Pay all but 100 Life Points for ATK and DEF?"); return 0x7F; }
+    if (!me && !ANSWER) return 0;
+    pay(me, n);
+    gd->sun[me][z] = n; gd->sun_card[me][z] = word_at(me, z) & 0xFFF;
+    return 0;
+}
+static u32 god_effect(Entry *e, u32 me, u32 z) { u32 n = number_of(e->card); return n == OBELISK ? obelisk_effect(e, me, z) : n == RA ? ra_effect(e, me, z) : slifer_effect(me); }
 
 // ---- the computer: its three weakest monsters, if the God is stronger than each of them and worth the trouble ----
 static int strongest(u32 p) {
@@ -225,6 +261,11 @@ static u32 god_plan(void) {
     Monster m;
     if (!god_ready(1)) return 0;
     if (hand_place(1, SLIFER)) which = SLIFER, worth = 1000 * (SIDE(1, N_HAND, u8) - 1);
+    u32 mine = SIDE(1, 0, u16), his = SIDE(0, 0, u16);
+    if (hand_place(1, RA) && mine > 100) {                          // he costs all but 100: only for a blow that ends the duel, or with much behind it
+        int sun = mine - 100, blow = sun - strongest(0);
+        if (sun > worth && phase_now() == 2 && (blow >= (int)his || mine >= 4000)) which = RA, worth = sun;
+    }
     if (hand_place(1, OBELISK) && worth <= 4000) which = OBELISK, worth = 4000;
     if (!which) return 0;
     for (u32 k = 0; k < 3; k++) {
@@ -236,6 +277,11 @@ static u32 god_plan(void) {
     }
     cv->card = which;
     return worth > high && worth >= 2000 && worth > strongest(0);
+}
+static u32 ra_plan(void) {                                          // 1000 Life Points for a monster nothing here can beat
+    if (SIDE(1, 0, u16) <= 2500 || strongest(0) <= strongest(1)) return 0;
+    for (u32 z = 0; z < 5; z++) if (stands(1, z, RA)) { gd->hit.z = z; gd->striking = 1; return 1; }
+    return 0;
 }
 // His effect costs his attack: only against something he cannot beat, or three monsters and more.
 static u32 obelisk_plan(void) {

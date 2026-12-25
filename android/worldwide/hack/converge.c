@@ -103,6 +103,10 @@ static void message(const char *text) { show_message(0x206, 0x712, 0xB, text); }
 static void ask(const char *text) { message(text); with_answer(1, 0, 0); }
 static void send(u32 p, u32 what, u32 card) { order(p << 15 | what, card & 0xFFFF, card >> 16, 0); }
 u32 destroy_card(u32 p, u32 z);
+// Places the game's own cursor may stand on: one bit per kind of card, << 16 for player 1.
+enum { MONSTERS = 0xF0, SPELLS_TRAPS = 0x0E, FACE_UP_MONSTERS = 0xE0, FACE_UP_CARDS = 0xEC };
+#define MUST 0x80000000                                             // the effect is not optional: the computer hits its own side if there is nothing else; and it chooses well
+static u32 point(Entry *e, u32 me, u32 places, u32 most, u32 (*act)(Entry *, u32), const char *first, const char *second);
 #include "gods.c"
 static u32 kind_now(u32 p, u32 z) { Monster m; if (!face_up(p, z)) return 0; if (is_god(word_at(p, z))) return DIVINE; monster_now(p, z, &m); return m.kind; }
 
@@ -263,7 +267,7 @@ static u32 computer(void) {                                         // -> 1 whil
         cv->phase = phase;
         if (!changed || !my_turn(1) || (phase_now() != 2 && phase_now() != 4)) return 0;
         if (cyber_ready(1)) cv->computer = 30;
-        else if (obelisk_plan()) cv->computer = 20;
+        else if (obelisk_plan() || ra_plan()) cv->computer = 20;
         else if (god_plan()) cv->computer = 10;
         else if (in_fusion_deck(1) && computer_plans()) cv->computer = 1;
         else return 0;
@@ -394,7 +398,7 @@ void new_turn(void) {
 }
 u32 may_act(u32 card, u32 p, u32 z) {
     u32 type = boss_of(card);
-    if (number_of(card) == OBELISK) return god_may_act(p, z);
+    if (number_of(card) == OBELISK || number_of(card) == RA) return god_may_act(p, z);
     if (type != BEAST_WARRIOR && type != PLANT) return game_may_act(card, p, z);
     return !p && my_turn(p) && !switched_off(p, z) && ZONE(p, z)[7] & 0x20 && (type != PLANT || others(p, PLANT, z));
 }
@@ -429,15 +433,12 @@ void won_battle(u32 loser, u32 x) {
 
 // ---------------------------------------------------------------- Arrival Effects
 
-// Places the game's own cursor may stand on: one bit per kind of card, << 16 for player 1.
-enum { MONSTERS = 0xF0, SPELLS_TRAPS = 0x0E, FACE_UP_MONSTERS = 0xE0, FACE_UP_CARDS = 0xEC };
 static u32 may_point(u32 p, u32 row, u32 z, u32 places) { return !(row == 0 && stands(p, z, OBELISK)) && (u16)may_point_at(p, row, z, places) != 0; }
 static int first_place(u32 p, u32 places) {
     for (u32 z = 0; z < 11; z++)
         if (may_point(p, z < 5 ? 0 : z < 10 ? 5 : 10, z < 5 ? z : z < 10 ? z - 5 : 0, places)) return p | z << 8;
     return -1;
 }
-#define MUST 0x80000000                                             // the effect is not optional: the computer hits its own side if there is nothing else; and it chooses well
 static int best_place(u32 places) {                                 // of the player's cards: the strongest face-up monster, else a face-down one, else the first Spell or Trap Card
     int best = -1, at = -1;
     Monster m;

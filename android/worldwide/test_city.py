@@ -7,7 +7,7 @@ from test_converge import name_of, on_field, points
 CITY = tomllib.load(open(os.path.join(T.HERE, "city.toml"), "rb"))
 P = CITY["points"]
 N = {}
-for n in range(1146, 0, -1): N[name_of(n) if n > 1086 else None] = n
+for n in range(1158, 0, -1): N[name_of(n) if n > 1086 else None] = n
 def names():
     for n in range(1086, 0, -1): N[T.ROM[0x385524 + 64 * n:][:64].split(b"\0")[0].decode("latin1").strip()] = n
 PLACE = lambda n: SAVE + 8 + 4 * n

@@ -395,7 +395,7 @@ def profile(g, row=None):
 def collection():
     """Cards counted in the save by the game and by Python; each step once; pages."""
     import random
-    for want in (60, 300, 700, 1074, 1146):
+    for want in (60, 300, 700, 1074, 1158):
         r = random.Random(want); q = progression(); pick = r.sample(range(1, 1147), want)
         def change(x):
             for i in range(1, 1147): struct.pack_into("<I", x, 8 + 4 * i, 0)
@@ -405,7 +405,7 @@ def collection():
         ok = p["paid"][8:n] == [len(x) for x in w[8:]] and p["earned"] == p["milestones"] == collection_worth(g) == g.block()["dp"]; packs = sum(bool(y[2]) for x in w[8:] for y in x)
         check(f"{want} different cards: {sum(len(x) for x in w[8:])} steps, {p['earned']} DP, {packs} packs, as counted by hand", ok and p["packs"] == packs, (p["paid"][8:n], [len(x) for x in w[8:]], p["earned"], collection_worth(g), p["packs"], packs))
         if want == 700: point = g.chip()
-        if want == 1146: everything = g.chip(); full = g
+        if want == 1158: everything = g.chip(); full = g
     check("with every card, every step of every set can be reached", all(len(x) == len(s[1]) for x, s in zip(w[8:], tracks()[8:])))
     g = T.Game(chip=point); pages = 0; bad = []
     for _ in range(12):

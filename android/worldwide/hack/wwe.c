@@ -34,7 +34,7 @@ typedef struct {
 #define STYLE (*(volatile u32 *)0x02015BEC)                                 // how the computer plays: 1 smarter, 0x180 burning, 0x200 Exodia, ... (audit/WE_OPPONENT_DECKS.md)
 #define data ((const Data *)0x08BD0000)
 static u32 card_id(u32 number) { return ((const u16 *)0x08C01400)[number]; }
-enum { SLIFER = 1145, OBELISK, GODS = 2 };                                    // gods.c
+enum { SLIFER = 1145, OBELISK, RA = 1158 };                                    // gods.c
 enum { CYBER_DRAGON = 1147, CYBER_TWIN, CYBER_END, POWER_BOND, GEAR_GOLEM, ZABORG, GRANMARG, MOBIUS, THESTALOS, RAIZA, CAIUS, THEMED_END };      // themed.c
 enum { TOON_KINGDOM = 1113, TOON_KINGDOM_ID = 0x71A, TOON_LOOK = 15 };     // the game's backgrounds: 0 to 14
 u32 look_of(u32 id) { return id == TOON_KINGDOM_ID ? TOON_LOOK : ((u32 (*)(u32))0x08011831)(id); }  // the number of a Field Spell's background
@@ -59,7 +59,7 @@ const char *speech(u32 number) {
 #define BLOCK_AT(copy) (0x0E002200 + 0x100 * (copy))
 #define PACK 5
 enum { NOTHING, OWED, GIVING };                                     // reward
-enum { NOBODY, BOSS, CUP, CHALLENGE, SHOP, UNDER, SINGLE, QUEST };                                         // reward_from, playing
+enum { NOBODY, BOSS, CUP, CHALLENGE, SHOP, UNDER, SINGLE, QUEST, THEMED };                                         // reward_from, playing
 enum { CUP_NONE, CUP_OPEN, CUP_GROUPS, CUP_SEMI, CUP_FINAL, CUP_OVER, CUP_MISSED };
 enum { UNPLAYED, FIRST, SECOND, EVEN };                             // result of a match
 typedef struct {
@@ -82,8 +82,8 @@ typedef struct {
     u8 economy, wager, under[3], hidden;                            // economy: 1, `money` of build 0.5 was turned into dp; wager: tier + 1, | 0x80 once the stake is paid; under: wins by tier
                                                                     // money: today DP of a duel of the game's own days, which count once the game has saved that owed_day has come
     u16 owed_day;                                                   // mat: boss + 1; back: colour of the cards' backs, for pictures.c; rank: the one last announced; challenge: being played
-    u8 quest[3], told;                                              // quests.c: stages done of each; one bit for each that was announced
-    u32 taken; u16 packs_taken; u8 later[2];                                         // taken, packs_taken: DP and packs of the second block (progress.h) that were handed over; later: 0
+    u8 quest[3], told;                                              // quests.c: stages done of each; one bit for each that was announced; bits 3 to 6: how many of the themed duels were
+    u32 taken; u16 packs_taken; u16 themed;                                         // taken, packs_taken: DP and packs of the second block (progress.h) that were handed over; themed: one bit for each duel of themed.toml that was won, 9 of 16
     u32 sum;
 } Block;
 _Static_assert(sizeof(Block) == 144 && __builtin_offsetof(Block, quest) == OLD_SIZE, "size");
@@ -197,6 +197,7 @@ static void earn(u32 n);
 static u32 win_worth(void);
 static u32 city_title(void);
 static u32 quest_news(void);
+static u32 themed_news(void);
 static u32 untold(void);
 static void counting_starts(void);
 static void counting_ends(u32 ours, u32 tournament, u32 duelist);
@@ -244,7 +245,7 @@ static u32 something_new(void) {
         say(S_BOSS + LINES * (b->pending - 1) + INTRO, TO_WEEK);
         return 1;
     }
-    if (quest_news()) return 1;
+    if (quest_news() || themed_news()) return 1;
     if (untold()) { room->after = TO_MAP; go(P_NEWS); return 1; }
     if (pack_waits()) { say(S_REWARD, TO_PACK); return 1; }
     return 0;
@@ -308,7 +309,7 @@ void make_deck(u32 deck) {                                          // 40 cards 
     const u16 *c;
     counting_starts();
     if (ours() && b_->playing == BOSS) { STYLE = 0xF; c = data->boss[room->boss].cards; }
-    else if (ours() && b_->playing == QUEST) { STYLE = 0xF; c = quest_deck(); }
+    else if (ours() && (b_->playing == QUEST || b_->playing == THEMED)) { STYLE = 0xF; c = quest_deck(); }
     else if (deck - 1 < LISTS) { c = data->list[deck]; STYLE = *c++; }
     else { game_deck(deck); return; }
     while (*c) add_to_deck(1, card_id(*c++));
@@ -455,7 +456,7 @@ static void end_day(void) {
 
 #include "screen.c"
 #include "converge.c"
-static const u16 *quest_deck(void) { return stage_of(room->ware)->cards; }
+static const u16 *quest_deck(void) { return b_->playing == THEMED ? city->duel[room->ware].cards : stage_of(room->ware)->cards; }
 static u32 win_worth(void) { return city->win; }
 static u32 city_title(void) { return city->title; }
 
@@ -468,6 +469,7 @@ static void begin_duel(u32 what) {
     else if (what == CHALLENGE) duelist = city->challenge[b->challenge].duelist, deck = city->challenge[b->challenge].deck;
     else if (what == UNDER) duelist = under_who(room->ware), deck = under_deck(room->ware), b->wager = room->ware + 1;
     else if (what == QUEST) duelist = stage_of(room->ware)->duelist, deck = stage_of(room->ware)->deck;
+    else if (what == THEMED) duelist = city->duel[room->ware].duelist, deck = city->duel[room->ware].deck;
     else duelist = b->who[cup_opponent()], deck = deck_of(duelist, 0) & 0xFF;
     room->opponent = duelist; room->placed = 0;
     b->playing = what;
@@ -484,7 +486,7 @@ static void begin_with_points(u32 p, u32 n) {                       // by the ga
     if (n > now) gain(p, n - now); else if (n && n < now) damage(p, now - n);
 }
 static void field_spell(void) {
-    if (room->placed || b_->playing == CUP || b_->playing == QUEST || SEQUENCE != 2 || SIDE(0, HAND, u8) < 5 || SIDE(1, HAND, u8) < 5 || ORDERS) return;
+    if (room->placed || b_->playing == CUP || b_->playing == QUEST || b_->playing == THEMED || SEQUENCE != 2 || SIDE(0, HAND, u8) < 5 || SIDE(1, HAND, u8) < 5 || ORDERS) return;
     room->placed = 1;
     if (b_->playing == UNDER) { take_stake(); return; }
     if (b_->playing == CHALLENGE) {
@@ -533,6 +535,7 @@ static void duel_over(void) {
     }
     if (what == UNDER) { settle(how); return; }
     if (what == QUEST) { quest_over(how); return; }
+    if (what == THEMED) { themed_over(how); return; }
     if (what == CHALLENGE) {
         u32 i = b->challenge;
         const Challenge *c = &city->challenge[i];

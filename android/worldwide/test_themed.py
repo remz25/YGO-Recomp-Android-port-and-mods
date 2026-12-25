@@ -3,13 +3,18 @@
 
 usage: test_themed.py <finished .gba> <saved game> [tests ...] [--pictures folder]        tests: see PARTS at the end
 """
-import struct
+import collections, os, struct, tomllib
 import test_wwe as T
+import test_converge as V
+import test_city as Q
+from test_economy import blk
 from test_converge import *
 from test_others import hand, play, SET, SUMMON, ACTIVATE
 from test_gods import field, small, reborn
-from test_progress import chosen
+from test_progress import chosen; T.NET = True                       # DP without the 20 of each duel
 from test_animations import LIST, watch
+from test_wwe import check
+E_ = tomllib.load(open(os.path.join(T.HERE, "economy.toml"), "rb"))["dp"]
 
 CYBER, TWIN, END, BOND, GOLEM, ZABORG, GRANMARG, MOBIUS, THESTALOS, RAIZA, CAIUS = range(1147, 1158)
 THEMED, SPECIAL = 0x0202DF80, 3                                     # struct Themed; the two Special Summons in the menu
@@ -206,6 +211,96 @@ def bond_computer():
     g.sheet("themed_bond_computer", 6)
 
 
-PARTS = {k: v for k, v in list(globals().items()) if k in ("monarchs", "not_tributed", "monarch_computer", "cyber", "cyber_computer", "golem", "fusions", "bonds", "attacks", "bond_computer")}
+# ---- the nine duels ----
+DUELS = tomllib.load(open(os.path.join(T.HERE, "themed.toml"), "rb"))["duel"]
+number_ = lambda c: V.named(c)[0] if c not in NAMES else NAMES[c]
+NAMES = {c: 1147 + i for i, c in enumerate(tomllib.load(open(os.path.join(T.HERE, "convergence.toml"), "rb"))["themed"])}
+def copies(g, c): t = g.u16(T.SAVE + 8 + 4 * c); return (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3)
+def themed_page(g):
+    Q.page(g, T.P_CITY); [g.press('down', 10) for _ in range(8)]; g.press('a', 40); return g.until(lambda: g.on(T.P_THEMED), '', 20)
+def start(i, day=10, **k): g = T.Game(day, blk=blk(**{**dict(victories=80), **k})); g.map(); themed_page(g); [g.press("down", 12) for _ in range(i)]; return g
+
+
+def page_():
+    """What is open and what is not; the menu of Battle City; locked duels cannot be begun; nothing is lost by looking."""
+    for wins in (0, 5, 40, 80):
+        g = start(0, victories=wins); g.shot(); n = sum(q["wins"] <= wins for q in DUELS)
+        for i in range(9):
+            if i >= n: g.press("a", 50); check(f"{wins} victories: {DUELS[i]['name']} is locked", g.on(T.P_THEMED) and not g.block()["playing"]) if i == n else None
+            if i == min(n, 8): g.shot()
+            g.press("down", 12)
+    g.press("b", 60); check("B leads back to Battle City, on the same line", g.on(T.P_CITY) and g.u8(T.CURSOR) == 8); g.shot()
+    g.press("down", 20); g.press("a", 60); check("the Duelist Profile below it", g.on(T.P_PROFILE)); g.sheet("themed_page", 4)
+
+
+def news():
+    """Said once when one opens, never again; several at once: one speech."""
+    g = T.Game(10, blk=blk(victories=4, themed_told=0)); g.map(); g.run(60); check("4 victories: nothing is said", g.block()["themed_told"] == 0)
+    for wins, n in ((5, 1), (20, 2), (80, 9)):
+        g = T.Game(10, blk=blk(victories=wins, themed_told=n - 1 if n < 9 else 0)); ok = g.until(lambda: g.page() == T.P_SAY, "", 200, 5); g.run(200); g.shot(); g.map(); b = g.block()
+        check(f"{wins} victories: it is said, the save knows it", ok and b["themed_told"] == n, b["themed_told"])
+        h = T.Game(chip=g.chip()); h.map(); h.run(60); check("  not again", h.block()["counter"] == b["counter"] or h.block()["themed_told"] == n)
+    g = T.Game(3, blk=blk(victories=4, wins=0, themed_told=0)); ok = T.ordinary(g, "won")
+    s = g.until(lambda: g.page() == T.P_SAY); g.shot(); check("the fifth victory, on the map: it is said the next morning", s and g.block()["themed_told"] == 1, (s, g.block()["victories"], g.block()["themed_told"], g.mode(), g.day()))
+    g.sheet("themed_news", 4)
+
+
+def duels(part):
+    """Each duel: greeting, name, deck, victory, reward, the end of the day; then a rematch and what it brings."""
+    for i in part:
+        q = DUELS[i]; g = start(i); before = {c: copies(g, number_(c)) for c in q["reward"]}; day = g.day(); dp = g.block()["dp"]; points_ = g.block()["points"]
+        g.shot(); g.press("a", 60); g.run(150); g.shot(); ok = g.to_duel(); b = g.block()
+        want = collections.Counter({c: n for c, n in q["deck"].items()}); inside = collections.Counter(c for w in (V.HAND, V.DECK, V.FUSION) for c in in_pile(g, 1, w)); want = collections.Counter({number_(c): n for c, n in q["deck"].items()})
+        same = sum(inside.values()) == sum(want.values()) and inside == want
+        check(f"{q['name']}: the duel begins, with exactly this deck", ok and b["playing"] == 8 and same, (b["playing"], {k: v for k, v in ((inside - want) + (want - inside)).items()}))
+        check("  the opponent's strongest cards are not in the Fusion Deck by mistake", all(stat(c) >> 18 & 3 == 2 for c in in_pile(g, 1, V.FUSION)))
+        g.end("won"); got = g.until(lambda: g.page() == T.P_GOT, "a", 200, 10); g.run(60); g.shot(); b = g.block()
+        now_ = {c: copies(g, number_(c)) for c in q["reward"]}; want = {c: before[c] + q["reward"].count(c) for c in q["reward"]}
+        check(f"  victory: {q['prize']}", got and now_ == want, (before, now_)); g.map(); b = g.block()
+        check("  remembered, nothing owed, one day gone, points and DP", b["themed"] == 1 << i and b["reward"] == 0 and b["playing"] == 0 and g.day() == day + 1 and b["dp"] == dp + E_["challenge_first"] and b["points"] > points_, (b["themed"], b["reward"], day, g.day(), dp, b["dp"]))
+        h = T.Game(chip=g.chip()); h.map(); check("  switched off and on: the same cards, not more", {c: copies(h, number_(c)) for c in q["reward"]} == want)
+        g = h
+        for k in range(2):
+            themed_page(g); [g.press("down", 12) for _ in range(i)]; g.shot() if not k else 0; old = {c: copies(g, number_(c)) for c in q["reward"]}; dp = g.block()["dp"]
+            g.press("a", 60); g.end("won"); g.until(lambda: g.mode() in ("day", "map"), "a", 200, 10); g.map(); now_ = {c: copies(g, number_(c)) for c in q["reward"]}
+            check(f"  rematch {k + 1}: one more of each until there are three", now_ == {c: min(3, n + 1) for c, n in old.items()} and g.block()["dp"] == dp + E_["challenge_again"], (old, now_, dp, g.block()["dp"]))
+    g.sheet(f"themed_duels_{part[0]}", 6)
+
+
+def ends():
+    """Lost, drawn, given up, switched off in the duel, switched off at the reward."""
+    for how in ("lost", "drawn"):
+        g = start(3); day = g.day(); old = copies(g, GRANMARG); g.press("a", 60); g.end(how); g.run(100); g.shot(); g.map(); b = g.block()
+        check(f"{how}: no card, no victory, the day is gone", b["themed"] == 0 and b["reward"] == 0 and copies(g, GRANMARG) == old and g.day() == day + 1, (b["themed"], g.day(), day))
+    g = start(3); day = g.day(); g.press("a", 60); g.to_duel(); c = g.chip(); g = T.Game(chip=c); g.map(); b = g.block(); check("switched off in the duel: nothing gained, it can be played again", b["playing"] == 0 and b["themed"] == 0 and copies(g, GRANMARG) == 0 and g.day() == day, b)
+    g = start(0); g.press("a", 60); g.end("won"); g.until(lambda: g.block()["reward"] == 1, "", 200, 2); b = g.block(); check("won: victory and reward are owed in one step", b["themed"] == 1 and b["reward"] == 1 and b["card"] == (CYBER, CYBER, CYBER, 0, 0), b)
+    c = g.chip(); g = T.Game(chip=c); g.until(lambda: g.page() == T.P_GOT, "a", 200, 10); g.shot(); g.map(); check("  switched off before the cards came: they come at the next start, once", copies(g, CYBER) == 3 and g.block()["reward"] == 0, (copies(g, CYBER), g.block()))
+    g = T.Game(chip=g.chip()); g.map(); check("  and not again", copies(g, CYBER) == 3); g.sheet("themed_ends", 5)
+
+
+def boundary(i=0):
+    """Switched off at every moment between the victory and the map: always the same end."""
+    g = start(i); g.press("a", 60); g.end("won"); chips, last = [], None
+    for _ in range(400):
+        c = g.chip()
+        if c != last: chips.append(c); last = c
+        if g.mode() in ("day", "map") and g.block()["reward"] == 0 and g.block()["themed"]: break
+        g.press("a", 2); g.run(4)
+    out = []
+    for c in chips:
+        h = T.Game(chip=c); h.map(); b = h.block(); out.append((b["themed"], b["reward"], copies(h, CYBER)))
+    check(f"{len(chips)} states of the save chip: all three cards with the victory, or neither", set(out) <= {(1, 0, 3), (0, 0, 0)} and out[-1] == (1, 0, 3), out)
+
+
+def plays(i):
+    """The computer plays the deck against somebody who does nothing, to the end."""
+    import test_opponents as O
+    g = start(i); g.press("a", 60)
+    if not g.until(g.dueling, "a", 300, 10): return check("the duel starts", False)
+    O.through(g, DUELS[i]["name"])
+
+
+PARTS = {k: v for k, v in list(globals().items()) if k in ("monarchs", "not_tributed", "monarch_computer", "cyber", "cyber_computer", "golem", "fusions", "bonds", "attacks", "bond_computer", "news", "ends", "boundary")}
+PARTS.update(page=page_, **{f"duels_{k}": lambda k=k: duels([k]) for k in range(9)}, **{f"plays_{k}": lambda k=k: plays(k) for k in range(9)})
 if __name__ == "__main__":
     T.main(__doc__, PARTS)

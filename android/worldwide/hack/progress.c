@@ -200,7 +200,7 @@ static u32 reward_all(u32 all) {
     any |= gone_up(&pg->bosses, bits(b_->beaten), XP_BOSS);
     if (b_->titles > pg->champion) pg->total[C_TOURNAMENTS] += b_->titles - pg->champion;
     any |= gone_up(&pg->champion, b_->titles, XP_TOURNAMENT);
-    any |= gone_up(&pg->challenges, bits(b_->challenges), XP_CHALLENGE);
+    any |= gone_up(&pg->challenges, bits(b_->challenges) + bits(b_->themed & THEMED_WON), XP_CHALLENGE);
     for (u32 q = 0; q < city->quests; q++) n += b_->quest[q] >= city->quest[q].stages;
     any |= gone_up(&pg->quests, n, XP_QUEST);
     if (all) look_through();
