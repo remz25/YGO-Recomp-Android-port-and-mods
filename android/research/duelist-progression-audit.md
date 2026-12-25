@@ -10,7 +10,7 @@ The game puts everything that is shown in a duel into a queue (`order`, 0x264D0;
 
 | To count | Where | Found | Class |
 |---|---|---|---|
-| Spell or Trap activated | command 0x72 with the card's number, once per activation, also for Equip, Field and continuous Spells and for a set Trap; the card's data say which it is | measured: 8 Spells, Trap Hole | feasible with additional code |
+| Spell or Trap activated | command 0x72 with the card's number, once per activation, also for Equip, Field and continuous Spells and for a set Trap; the card's data say which it is | measured: 7 Spells, Trap Hole | feasible with additional code |
 | ... and not negated | the effect's call at 0x28BD4 with its "negated" bit; Equip Spells have no such call | used; measured | with limitations: count activations, not resolutions |
 | Normal Summon | 0x4F328 with kind 5 | measured | feasible with additional code |
 | Tribute Summon | the same, after command 0x93 for each Tribute | measured | feasible with additional code |
