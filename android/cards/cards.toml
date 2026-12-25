@@ -282,3 +282,265 @@ replaces = "Metal Detector"
 effect = "graveyard_rebirth"
 art = "graveyard_rebirth.png"
 text = "Shuffle exactly 5 cards from your Graveyard into your Deck, then draw 2 cards."
+
+# The Type Convergence bosses, bosses/bosses.c: 2 monsters of the same Type. Their ATK is 300 below the first design.
+
+[[card]]
+name = "Draconic World Emperor"
+replaces = "Darkfire Dragon"
+attribute = "DARK"
+type = "Dragon"
+level = 10
+atk = 3000
+def = 2800
+materials = ["Dragon", "Dragon"]
+effect = "type_boss"
+art = "draconic_world_emperor.png"
+text = "Convergence Monster: 2 Dragon monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: Special Summon 1 Dragon from your Graveyard. Gains 300 ATK for each other Dragon you control."
+
+[[card]]
+name = "Supreme General, World Conqueror"
+replaces = "Dragoness the Wicked Knight"
+attribute = "EARTH"
+type = "Warrior"
+level = 10
+atk = 2900
+def = 2800
+materials = ["Warrior", "Warrior"]
+effect = "type_boss"
+art = "supreme_general_world_conqueror.png"
+text = "Convergence Monster: 2 Warrior monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: Special Summon 1 Warrior from your Graveyard. Can attack twice each Battle Phase."
+
+[[card]]
+name = "Demon Lord of the Abyss"
+replaces = "Barox"
+attribute = "DARK"
+type = "Fiend"
+level = 10
+atk = 2900
+def = 2400
+materials = ["Fiend", "Fiend"]
+effect = "type_boss"
+art = "demon_lord_of_the_abyss.png"
+text = "Convergence Monster: 2 Fiend monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: destroy 1 monster your opponent controls, and inflict damage equal to half its original ATK."
+
+[[card]]
+name = "Archmage of the Eternal Circle"
+replaces = "Kamionwizard"
+attribute = "DARK"
+type = "Spellcaster"
+level = 10
+atk = 2700
+def = 2700
+materials = ["Spellcaster", "Spellcaster"]
+effect = "type_boss"
+art = "archmage_of_the_eternal_circle.png"
+text = "Convergence Monster: 2 Spellcaster monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: add up to 2 Spell Cards from your Graveyard to your hand. Gains 300 ATK for each Spell Card in your Graveyard."
+
+[[card]]
+name = "Abyssal Worldbreaker"
+replaces = "Marine Beast"
+attribute = "WATER"
+type = "Aqua"
+level = 10
+atk = 2700
+def = 2800
+materials = ["Aqua", "Aqua"]
+effect = "type_boss"
+art = "abyssal_worldbreaker.png"
+text = "Convergence Monster: 2 Aqua monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: return up to 2 monsters your opponent controls to the hand. Gains 300 ATK for each WATER monster in your Graveyard."
+
+[[card]]
+name = "King of the Primal Hunt"
+replaces = "Fusionist"
+attribute = "EARTH"
+type = "Beast"
+level = 10
+atk = 2600
+def = 2700
+materials = ["Beast", "Beast"]
+effect = "type_boss"
+art = "king_of_the_primal_hunt.png"
+text = "Convergence Monster: 2 Beast monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: Special Summon 1 Level 4 or lower Beast from your Graveyard. Gains 400 ATK for each other Beast you control."
+
+[[card]]
+name = "War God, Feral Tyrant"
+replaces = "Bickuribox"
+attribute = "EARTH"
+type = "Beast-Warrior"
+level = 10
+atk = 2800
+def = 2500
+materials = ["Beast-Warrior", "Beast-Warrior"]
+effect = "type_boss"
+art = "war_god_feral_tyrant.png"
+text = "Convergence Monster: 2 Beast-Warrior monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: destroy 1 monster your opponent controls. Once per turn, in your Main Phase: it gains 500 ATK until the end of the turn."
+
+[[card]]
+name = "Extinction Dragon Tyrant"
+replaces = "Pragtical"
+attribute = "EARTH"
+type = "Dinosaur"
+level = 10
+atk = 2900
+def = 2600
+materials = ["Dinosaur", "Dinosaur"]
+effect = "type_boss"
+art = "extinction_dragon_tyrant.png"
+text = "Convergence Monster: 2 Dinosaur monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: destroy all face-up monsters your opponent controls with 1500 or less ATK. When it destroys an opponent's monster by battle: inflict 500 damage."
+
+[[card]]
+name = "Seraphic Judgement Sovereign"
+replaces = "Soul Hunter"
+attribute = "LIGHT"
+type = "Fairy"
+level = 10
+atk = 2600
+def = 3000
+materials = ["Fairy", "Fairy"]
+effect = "type_boss"
+art = "seraphic_judgement_sovereign.png"
+text = "Convergence Monster: 2 Fairy monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: gain 1500 Life Points. All other Fairy monsters you control gain 500 ATK."
+
+[[card]]
+name = "Leviathan, Devourer of Seas"
+replaces = "Deepsea Shark"
+attribute = "WATER"
+type = "Fish"
+level = 10
+atk = 2700
+def = 2900
+materials = ["Fish", "Fish"]
+effect = "type_boss"
+art = "leviathan_devourer_of_seas.png"
+text = "Convergence Monster: 2 Fish monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: return up to 2 cards your opponent controls to the hand. Gains 400 ATK for each Fish in your Graveyard."
+
+[[card]]
+name = "Ultimate Hive Overlord"
+replaces = "Kwagar Hercules"
+attribute = "WIND"
+type = "Insect"
+level = 10
+atk = 2600
+def = 2800
+materials = ["Insect", "Insect"]
+effect = "type_boss"
+art = "ultimate_hive_overlord.png"
+text = "Convergence Monster: 2 Insect monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: Special Summon up to 2 Level 4 or lower Insects from your Deck. All other Insects you control gain 300 ATK."
+
+[[card]]
+name = "Omega Machine Colossus"
+replaces = "Metal Dragon"
+attribute = "LIGHT"
+type = "Machine"
+level = 10
+atk = 3000
+def = 3000
+materials = ["Machine", "Machine"]
+effect = "type_boss"
+art = "omega_machine_colossus.png"
+text = "Convergence Monster: 2 Machine monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: destroy up to 2 Spell or Trap Cards your opponent controls. Gains 500 ATK while you control another Machine."
+
+[[card]]
+name = "Worldroot, Eternal Overgrowth"
+replaces = "Rose Spectre of Dunn"
+attribute = "EARTH"
+type = "Plant"
+level = 10
+atk = 2600
+def = 3200
+materials = ["Plant", "Plant"]
+effect = "type_boss"
+art = "worldroot_eternal_overgrowth.png"
+text = "Convergence Monster: 2 Plant monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: Special Summon 1 Plant from your Graveyard. Once per turn, in your Main Phase: gain 500 Life Points for each other Plant you control."
+
+[[card]]
+name = "Infernal Sun Dragon"
+replaces = "Vermillion Sparrow"
+attribute = "FIRE"
+type = "Pyro"
+level = 10
+atk = 2800
+def = 2500
+materials = ["Pyro", "Pyro"]
+effect = "type_boss"
+art = "infernal_sun_dragon.png"
+text = "Convergence Monster: 2 Pyro monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: inflict 1000 damage to your opponent. Gains 300 ATK for each Pyro monster in your Graveyard."
+
+[[card]]
+name = "Serpent King, Ouroboros"
+replaces = "Skelgon"
+attribute = "EARTH"
+type = "Reptile"
+level = 10
+atk = 2700
+def = 2800
+materials = ["Reptile", "Reptile"]
+effect = "type_boss"
+art = "serpent_king_ouroboros.png"
+text = "Convergence Monster: 2 Reptile monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: return 1 monster your opponent controls to the hand. Each time a monster your opponent controls is destroyed, it gains 500 ATK until the end of the turn."
+
+[[card]]
+name = "Titan of the Shattered World"
+replaces = "Mystical Sand"
+attribute = "EARTH"
+type = "Rock"
+level = 10
+atk = 2700
+def = 3500
+materials = ["Rock", "Rock"]
+effect = "type_boss"
+art = "titan_of_the_shattered_world.png"
+text = "Convergence Monster: 2 Rock monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: destroy 1 monster your opponent controls. Cannot be destroyed by battle while you control another Rock monster."
+
+[[card]]
+name = "Abyssal Leviathan Emperor"
+replaces = "Skullbird"
+attribute = "WATER"
+type = "Sea Serpent"
+level = 10
+atk = 3000
+def = 3000
+materials = ["Sea Serpent", "Sea Serpent"]
+effect = "type_boss"
+art = "abyssal_leviathan_emperor.png"
+text = "Convergence Monster: 2 Sea Serpent monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: destroy all face-up monsters your opponent controls with 2000 or less ATK. Gains 400 ATK for each other Sea Serpent you control."
+
+[[card]]
+name = "Raijin, Storm Sovereign"
+replaces = "Kaminari Attack"
+attribute = "LIGHT"
+type = "Thunder"
+level = 10
+atk = 2800
+def = 2600
+materials = ["Thunder", "Thunder"]
+effect = "type_boss"
+art = "raijin_storm_sovereign.png"
+text = "Convergence Monster: 2 Thunder monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: destroy 1 face-up monster your opponent controls. When it destroys an opponent's monster by battle: inflict 500 damage."
+
+[[card]]
+name = "Heaven's Tempest Phoenix"
+replaces = "Punished Eagle"
+attribute = "WIND"
+type = "Winged Beast"
+level = 10
+atk = 2700
+def = 2600
+materials = ["Winged Beast", "Winged Beast"]
+effect = "type_boss"
+art = "heavens_tempest_phoenix.png"
+text = "Convergence Monster: 2 Winged Beast monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: return up to 2 Spell or Trap Cards your opponent controls to the hand. Gains 500 ATK during your Battle Phase."
+
+[[card]]
+name = "Undying Emperor of the Dead"
+replaces = "Flame Ghost"
+attribute = "DARK"
+type = "Zombie"
+level = 10
+atk = 2800
+def = 3000
+materials = ["Zombie", "Zombie"]
+effect = "type_boss"
+art = "undying_emperor_of_the_dead.png"
+text = "Convergence Monster: 2 Zombie monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: Special Summon up to 2 Zombies from your Graveyard. Gains 300 ATK for each Zombie in your Graveyard."

@@ -67,30 +67,41 @@ struct Borrowed {
 };
 
 struct Face {
-    int key = kNone;                    // card * 2 + sideways
+    int key = kNone;                    // card * 4 + full picture * 2 + sideways
     int tile = 0;                       // first tile of ours
+    int more = kNone;                   // field, full picture: the second block of tiles
     int original = 0;                   // the game's own face
     int palette = kNone;                // field: palette row
     unsigned long long used = 0;
-    Borrowed tiles;
+    Borrowed tiles;                     // sprites
     std::vector<std::uint16_t> colors;  // sprite: its palette row
 };
 
-std::array<Face, 40> field;             // four middle tiles each
+std::array<Face, 40> field;             // a block of four tiles each, or two for a full picture
 std::array<Face, 10> sprites;           // sixteen tiles each
+std::array<Borrowed, 40> field_blocks;
 std::array<Borrowed, 16> field_rows, sprite_rows;
 
 bool enabled = false;
+bool full_art = true;
 int sprite_card = 0, field_card = 0;    // last card a face was looked up for
 
 // ---- Pictures
 
-using Thumb = std::array<Color, 14 * 15>;
+struct Thumb {
+    int w, h;
+    std::vector<Color> pixels;
+    const Color& at(int x, int y) const { return pixels[y * w + x]; }
+};
 
-const Thumb& thumb(int card) {
+// The small window of the game's blank card, or nearly the whole card.
+constexpr int kSmallWidth = 14, kSmallHeight = 15, kFullWidth = 16, kFullHeight = 25;
+
+const Thumb& thumb(int card, bool full_size) {
     static std::unordered_map<int, Thumb> cache;
-    const auto [it, fresh] = cache.try_emplace(card);
-    if (!fresh) return it->second;
+    const auto [it, fresh] = cache.try_emplace(card * 2 + full_size);
+    Thumb& out = it->second;
+    if (!fresh) return out;
     const std::uint32_t colors = kPalettes + 128u * (card - 1), pixels = kPictures + kPictureSize * (card - 1);
     std::array<Color, 72 * 80> full;
     for (int y = 0; y < 80; ++y)
@@ -100,27 +111,30 @@ const Thumb& thumb(int card) {
             const std::uint16_t c = bus_read_u16(colors + 2 * (two >> bit % 8 & 63));
             full[y * 72 + x] = {float(c & 31), float(c >> 5 & 31), float(c >> 10 & 31)};
         }
-    Thumb small;
-    for (int y = 0; y < 15; ++y)
-        for (int x = 0; x < 14; ++x) {          // average of the area each pixel covers
+    const int w = out.w = full_size ? kFullWidth : kSmallWidth, h = out.h = full_size ? kFullHeight : kSmallHeight;
+    const float cell = full_size ? 80.0f / kFullHeight : 5.0f;      // the full picture is narrower: its sides are cut
+    const float left = (72 - cell * w) / 2;
+    std::vector<Color> small(w * h);
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x) {           // average of the area each pixel covers
             Color sum{};
             float n = 0;
-            for (int v = y * 80 / 15; v < (y + 1) * 80 / 15; ++v)
-                for (int u = 1 + x * 5; u < 6 + x * 5; ++u, ++n) {
+            for (int v = y * 80 / h; v < (y + 1) * 80 / h; ++v)
+                for (int u = int(left + x * cell); u < int(left + (x + 1) * cell); ++u, ++n) {
                     const Color& c = full[v * 72 + u];
                     sum = {sum.r + c.r, sum.g + c.g, sum.b + c.b};
                 }
-            small[y * 14 + x] = {sum.r / n, sum.g / n, sum.b / n};
+            small[y * w + x] = {sum.r / n, sum.g / n, sum.b / n};
         }
-    Thumb& out = it->second;                    // sharpen, or small pictures turn to mush
-    for (int y = 0; y < 15; ++y)
-        for (int x = 0; x < 14; ++x) {
+    out.pixels.resize(w * h);                   // sharpen, or small pictures turn to mush
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x) {
             const auto channel = [&](float Color::*c) {
-                const auto at = [&](int u, int v) { return small[std::clamp(v, 0, 14) * 14 + std::clamp(u, 0, 13)].*c; };
+                const auto at = [&](int u, int v) { return small[std::clamp(v, 0, h - 1) * w + std::clamp(u, 0, w - 1)].*c; };
                 const float around = (at(x - 1, y) + at(x + 1, y) + at(x, y - 1) + at(x, y + 1)) / 4;
                 return std::clamp(at(x, y) + 0.6f * (at(x, y) - around), 0.0f, 31.0f);
             };
-            out[y * 14 + x] = {channel(&Color::r), channel(&Color::g), channel(&Color::b)};
+            out.pixels[y * w + x] = {channel(&Color::r), channel(&Color::g), channel(&Color::b)};
         }
     return out;
 }
@@ -142,7 +156,7 @@ int nearest(const Color& c, const std::vector<Color>& from) {
     return best;
 }
 
-std::vector<Color> choose_colors(const Thumb& picture, int count) {
+std::vector<Color> choose_colors(const std::vector<Color>& picture, int count) {
     std::vector<Color> chosen{picture[0]};
     while (static_cast<int>(chosen.size()) < count) {       // start far apart, then settle
         const Color* far = &picture[0];
@@ -166,12 +180,13 @@ std::vector<Color> choose_colors(const Thumb& picture, int count) {
 }
 
 // A 32x32 face as palette indexes. The window for the picture is the block of
-// colour 1 around the middle.
+// colour 1 around the middle; a full picture leaves one line of the card's
+// colour around it and lies on the middle eight of the sixteen tiles.
 struct Blank {
     std::array<std::uint8_t, 32 * 32> pixels{};
     int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
 
-    bool load(std::uint32_t tiles, int first) {
+    bool load(std::uint32_t tiles, int first, bool full_size) {
         for (int y = 0; y < 32; ++y)
             for (int x = 0; x < 32; ++x) {
                 const std::uint32_t at = tiles + 32u * (first + y / 8 * 4 + x / 8) + y % 8 * 4 + x % 8 / 2;
@@ -185,12 +200,18 @@ struct Blank {
         while (y0 > 8 && window(15, y0 - 1)) --y0;
         while (y1 < 23 && window(15, y1 + 1)) ++y1;
         const int w = x1 - x0 + 1, h = y1 - y0 + 1;
-        return (w == 14 && h == 15) || (w == 15 && h == 14);
+        if (w == kSmallWidth && h == kSmallHeight) {
+            if (full_size) { x0 = 8; x1 = 23; y0 = 3; y1 = 27; }
+            return true;
+        }
+        if (w != kSmallHeight || h != kSmallWidth) return false;
+        if (full_size) { x0 = 4; x1 = 28; y0 = 8; y1 = 23; }
+        return true;
     }
     bool inside(int x, int y) const { return x >= x0 && x <= x1 && y >= y0 && y <= y1; }
     const Color& picture(const Thumb& t, int x, int y) const {
-        return x1 - x0 == 13 ? t[(y - y0) * 14 + x - x0]    // upright, or turned a quarter to the left
-                             : t[(x - x0) * 14 + y1 - y];
+        return x1 - x0 < y1 - y0 ? t.at(x - x0, y - y0)     // upright, or turned a quarter to the left
+                                 : t.at(y1 - y, x - x0);
     }
 };
 
@@ -212,7 +233,7 @@ std::vector<std::uint16_t> read_row(std::uint32_t at) {
     return row;
 }
 
-const std::vector<int> kMiddle = {5, 6, 9, 10};
+const std::vector<int> kMiddle = {5, 6, 9, 10}, kUpright = {5, 6, 9, 10, 1, 2, 13, 14}, kSidewaysTiles = {5, 6, 9, 10, 4, 7, 8, 11};
 const std::vector<int> kAll = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
 
 // Fills the window of `blank`. Without `row` it makes one: the frame's colours
@@ -229,7 +250,7 @@ std::array<std::uint8_t, 32 * 32> fill(const Blank& blank, const Thumb& picture,
     for (int i = 1; i < 16; ++i) if (!taken[i]) places.push_back(i);
     std::vector<Color> colors;
     if (row.empty()) {
-        colors = choose_colors(picture, static_cast<int>(places.size()));
+        colors = choose_colors(picture.pixels, static_cast<int>(places.size()));
         row = frame;
         for (std::size_t i = 0; i < places.size(); ++i) row[places[i]] = pack(colors[i]);
     } else {
@@ -264,42 +285,65 @@ void field_in_use(std::array<bool, 40>& slots, std::array<bool, 16>& rows) {
     }
 }
 
-Face* field_face(int card, int original, int palette) {
-    const int key = card * 2 + (original >= 0x86 + kSideways);
+void forget(Face& f) { f.key = kNone; f.palette = kNone; f.more = kNone; }
+
+// The block of tiles that was not needed for the longest time.
+int free_block(const std::array<bool, 40>& busy, int except) {
+    int best = kNone;
+    unsigned long long oldest = 0;
+    for (int i = 0; i < static_cast<int>(field.size()); ++i) {
+        if (busy[i] || i == except) continue;
+        unsigned long long used = field[i].key != kNone ? field[i].used : 0;
+        for (const Face& f : field) if (f.key != kNone && f.more == i) used = std::max(used, f.used);
+        if (best == kNone || used < oldest) { best = i; oldest = used; }
+    }
+    return best;
+}
+
+Face* field_face(int card, int original, int palette, bool full_size) {
+    const bool sideways = original >= 0x86 + kSideways;
+    const int key = card * 4 + full_size * 2 + sideways;
     // Loading a save state can change video memory behind our back.
-    const auto valid = [](const Face& f) { return f.key != kNone && f.tiles.intact() && field_rows[f.palette].held() && field_rows[f.palette].intact(); };
+    const auto valid = [](const Face& f) {
+        return f.key != kNone && field_blocks[&f - field.data()].intact() && (f.more == kNone || field_blocks[f.more].intact()) && field_rows[f.palette].held() && field_rows[f.palette].intact();
+    };
     for (Face& f : field) if (f.key == key && f.original == original && valid(f)) return &f;
 
     Blank blank;
-    if (!blank.load(kFieldTiles, original)) return nullptr;
+    if (!blank.load(kFieldTiles, original, full_size)) return nullptr;
+    const std::vector<int>& tiles = !full_size ? kMiddle : sideways ? kSidewaysTiles : kUpright;
     std::array<bool, 40> busy;
     std::array<bool, 16> busy_rows;
     field_in_use(busy, busy_rows);
-    int slot = kNone;
-    for (int i = 0; i < static_cast<int>(field.size()); ++i)
-        if (!busy[i] && (slot == kNone || field[i].used < field[slot].used)) slot = i;
-    if (slot == kNone) return nullptr;
-    Face& f = field[slot];
-    f.key = kNone;
+    const int slot = free_block(busy, kNone), more = full_size ? free_block(busy, slot) : kNone;
+    if (slot == kNone || (full_size && more == kNone)) return nullptr;
 
-    const Thumb& picture = thumb(card);
+    const Thumb& picture = thumb(card, full_size);
     const auto frame = read_row(kFieldPalettes + 32 * palette);
     int row = kNone;
     bool shared = false;
     for (const Face& other : field)             // the same card the other way up has the right colours
-        if (valid(other) && other.key >> 1 == card && other.original % 16 == original % 16 &&
+        if (valid(other) && other.key >> 1 == key >> 1 && other.original % 16 == original % 16 &&
             (other.original - 0x86) % kSideways == (original - 0x86) % kSideways) { row = other.palette; shared = true; }
     for (int i = kFirstFieldRow; row == kNone && i < 16; ++i) if (!busy_rows[i]) row = i;
     if (row == kNone) {                         // more cards than rows: use the closest colours there are
         shared = true;
         float best = 1e30f;
+        std::array<bool, 16> needed{};          // a full picture shows more of the card's colour: that must be there
+        for (const int t : tiles)
+            for (int i = 0; i < 64; ++i)
+                if (const int x = t % 4 * 8 + i % 8, y = t / 4 * 8 + i / 8; full_size && !blank.inside(x, y)) needed[blank.pixels[y * 32 + x]] = true;
         for (int i = kFirstFieldRow; i < 16; ++i) {
             const auto have = read_row(kFieldPalettes + 32 * i);
             if (have[3] != frame[3]) continue;
+            bool complete = true;
+            for (int k = 1; k < 16; ++k)
+                if (needed[k] && std::find(have.begin() + 1, have.end(), frame[k]) == have.end()) complete = false;
+            if (!complete) continue;
             std::vector<Color> colors;
             for (int k = 1; k < 16; ++k) colors.push_back(unpack(have[k]));
             float error = 0;
-            for (const Color& c : picture) error += distance(c, colors[nearest(c, colors)]);
+            for (const Color& c : picture.pixels) error += distance(c, colors[nearest(c, colors)]);
             if (error < best) { best = error; row = i; }
         }
         if (row == kNone) return nullptr;
@@ -316,41 +360,53 @@ Face* field_face(int card, int original, int palette) {
         std::vector<Color> all;
         for (int k = 1; k < 16; ++k) all.push_back(unpack(colors[k]));
         pixels = blank.pixels;
-        for (int y = 8; y < 24; ++y)
-            for (int x = 8; x < 24; ++x) {
+        for (const int t : tiles)
+            for (int i = 0; i < 64; ++i) {
+                const int x = t % 4 * 8 + i % 8, y = t / 4 * 8 + i / 8;
                 const Color want = blank.inside(x, y) ? blank.picture(picture, x, y) : unpack(frame[blank.pixels[y * 32 + x]]);
                 if (blank.inside(x, y) || blank.pixels[y * 32 + x])
                     pixels[y * 32 + x] = static_cast<std::uint8_t>(1 + nearest(want, all));
             }
     } else {
-        for (Face& other : field) if (other.palette == row) { other.key = kNone; other.palette = kNone; }
-        pixels = fill(blank, picture, kMiddle, frame, colors);
+        for (Face& other : field) if (other.palette == row) forget(other);
+        pixels = fill(blank, picture, tiles, frame, colors);
         field_rows[row].at = kFieldPalettes + 32 * row;
         field_rows[row].put(colors);
     }
+    for (Face& other : field)                   // whoever had these blocks
+        if (other.more != kNone && (other.more == slot || other.more == more)) forget(other);
+    if (more != kNone) forget(field[more]);
+    Face& f = field[slot];
     f.key = key;
     f.original = original;
     f.tile = kFirstFieldTile + 4 * slot;
+    f.more = more;
     f.palette = row;
-    f.tiles.at = kFieldTiles + 32u * f.tile;
-    f.tiles.put(pack_tiles(pixels, kMiddle));
+    const auto put = [&](int block, auto from) {
+        field_blocks[block].at = kFieldTiles + 32u * (kFirstFieldTile + 4 * block);
+        field_blocks[block].put(pack_tiles(pixels, {from, from + 4}));
+    };
+    put(slot, tiles.begin());
+    if (more != kNone) put(more, tiles.begin() + 4);
     return &f;
 }
 
-// Does the game's 4x4 tile routine's work, with our four tiles in the middle.
+// Does the game's 4x4 tile routine's work, with our tiles in the middle.
 void draw_field_card() {
     const std::uint16_t first = static_cast<std::uint16_t>(g_cpu.R[2]);
     const int original = first & 1023;
     if (field_card < 1 || field_card > kCards || original < 0x86 || original >= 0x86 + 2 * kSideways) return;
-    Face* f = field_face(field_card, original, first >> 12);
+    Face* f = full_art ? field_face(field_card, original, first >> 12, true) : nullptr;
+    if (!f) f = field_face(field_card, original, first >> 12, false);   // no room for the full picture
     if (!f) return;
     f->used = g_runtime_vblank_starts;
+    std::array<int, 16> entries;
+    for (int t = 0; t < 16; ++t) entries[t] = first + t;
+    const std::vector<int>& tiles = f->more == kNone ? kMiddle : f->key & 1 ? kSidewaysTiles : kUpright;
+    for (int i = 0; i < static_cast<int>(tiles.size()); ++i)
+        entries[tiles[i]] = f->palette << 12 | (i < 4 ? f->tile + i : kFirstFieldTile + 4 * f->more + i - 4);
     const std::uint32_t at = kFieldMap + 2 * ((g_cpu.R[0] & 0xFFFFu) + 32 * (g_cpu.R[1] & 0xFFFFu));
-    for (int t = 0; t < 16; ++t) {
-        const auto middle = std::find(kMiddle.begin(), kMiddle.end(), t);
-        const int entry = middle == kMiddle.end() ? first + t : f->palette << 12 | (f->tile + static_cast<int>(middle - kMiddle.begin()));
-        bus_write_u16(at + 64 * (t / 4) + 2 * (t % 4), static_cast<std::uint16_t>(entry));
-    }
+    for (int t = 0; t < 16; ++t) bus_write_u16(at + 64 * (t / 4) + 2 * (t % 4), static_cast<std::uint16_t>(entries[t]));
     g_cpu.R[15] = g_cpu.R[14] & ~1u;
 }
 
@@ -359,7 +415,7 @@ void draw_field_card() {
 constexpr std::array<int, 10> kSpriteBlocks = {768, 784, 800, 816, 832, 848, 864, 912, 944, 992};
 
 Face* sprite_face(int card, int original, int palette) {
-    const int key = card * 2 + (original >= 0x60 + kSideways);
+    const int key = card * 4 + full_art * 2 + (original >= 0x60 + kSideways);
     Face* oldest = nullptr;
     for (Face& f : sprites) {
         if (f.key == key) return &f;
@@ -368,10 +424,10 @@ Face* sprite_face(int card, int original, int palette) {
             (!oldest || f.used < oldest->used)) oldest = &f;
     }
     Blank blank;
-    if (!oldest || !blank.load(kSpriteTiles, original)) return nullptr;
+    if (!oldest || !blank.load(kSpriteTiles, original, full_art)) return nullptr;
     Face& f = *oldest;
     f.colors.clear();
-    const auto pixels = fill(blank, thumb(card), kAll, read_row(kSpritePalettes + 32 * palette), f.colors);
+    const auto pixels = fill(blank, thumb(card, full_art), kAll, read_row(kSpritePalettes + 32 * palette), f.colors);
     f.key = key;
     f.original = original;
     f.tile = kSpriteBlocks[&f - sprites.data()];
@@ -497,7 +553,8 @@ void give_back() {
     if (marked() && !under_kept.empty()) each_kept([](std::uint32_t at, std::size_t i) { bus_write_u16(at, under_kept[i]); });
     for (Borrowed& row : field_rows) row.release();
     for (Face& f : sprites) { f.tiles.release(); f.key = kNone; }
-    for (Face& f : field) { f.tiles.release(); f.key = kNone; f.palette = kNone; }
+    for (Borrowed& block : field_blocks) block.release();
+    for (Face& f : field) forget(f);
 }
 
 void before_upload() {
@@ -511,6 +568,9 @@ void before_upload() {
 }  // namespace
 
 void enable_for_europe() { enabled = true; }
+
+int picture_size() { return full_art ? 0 : 1; }
+void set_picture_size(int choice) { full_art = choice == 0; }
 
 void at_hook(std::uint32_t pc) {
     if (!enabled) return;

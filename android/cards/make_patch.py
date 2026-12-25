@@ -53,6 +53,13 @@ ARRIVAL_SYSTEM = [(0x1C72C, bytes.fromhex("009f1f4839180420"), 0)]
 ARRIVAL = {"arrival_destroy": 1, "arrival_recover": 2, "arrival_from_deck": 3, "arrival_return": 4,
            "arrival_life": 5}
 MONSTERS_AT = struct.pack("<I", 0x4B1D4B1E)
+# The Type Convergence bosses, bosses/bosses.bin: `effect = "type_boss"`. Its table: resolve, then these places
+# (ROM offset, what is there, entry; is the place shared?). After the mark: what comes next there, the Konami IDs by Type.
+BOSSES_AT, BOSSES_MARK = 0xD80000, struct.pack("<I", 0x4B1D4B2A)
+BOSSES_SYSTEM = [(0x1C72C, bytes.fromhex("009f1f4839180420"), 1, 1), (0x2BFF0, bytes.fromhex("012132f0fbfb281c"), 2, 2),
+                 (0x5ECE8, bytes.fromhex("f0b5051c0e1c104f"), 3, 3), (0x2F9A8, bytes.fromhex("40460028e8da0a48"), 4, None),
+                 (0x1D6CC, bytes.fromhex("4844104900888842"), 5, None), (0x6523C, bytes.fromhex("0188074881420dd0"), 6, None),
+                 (0x636F0, bytes.fromhex("4d310088884215d1"), 7, None), (0x62224, bytes.fromhex("f0b557464e464546"), 8, None)]
 # Their frame, systems/frame.s, in the colours `convergence_frame` of cards.toml.
 FRAME_SYSTEM = [(0x7BC10, bytes.fromhex("00040a49800b4018"), 0), (0x7BC64, bytes.fromhex("00040a49800b4018"), 1),
                 (0x801FC, bytes.fromhex("00040a49800b4018"), 2), (0x95568, bytes.fromhex("1049424690004018"), 3),
@@ -157,6 +164,33 @@ def jump(at):
     return struct.pack("<HHI", 0x4B00, 0x4718, at | 1)                  # ldr r3, [pc]; bx r3
 
 
+def material(name):
+    """An Attribute, or a Type + 0x80."""
+    return ATTRIBUTES.get(name) or 0x80 | TYPES[name]
+
+
+def bosses(rom, monsters, others):
+    """The Type bosses' module, its hooks and effect-table routines. `others` = the hooks so far."""
+    code, records = (HERE / "bosses/bosses.bin").read_bytes(), {}
+    entry = lambda i: u32(code, 4 * i)
+    assert code.count(BOSSES_MARK) == 1
+    at = code.index(BOSSES_MARK) + 4
+    following, ids = bytearray(12), bytearray(44)
+    for hook, before, number, shared in BOSSES_SYSTEM:
+        if rom[hook:hook + 8] != before:
+            sys.exit(f"Type bosses: the game's code is not as expected at {hook:#x}")
+        if shared:
+            following[4 * shared - 4:4 * shared] = struct.pack("<I", u32(others[hook], 4) | 1)
+        records[hook] = jump(entry(number))
+    for konami_id, card in monsters:
+        t = TYPES[card["type"]]
+        if card["materials"] != [card["type"]] * 2 or ids[2 * t] or ids[2 * t + 1]:
+            sys.exit(f"{card['name']}: a Type boss needs 2 monsters of its own Type, and there is one for each Type")
+        struct.pack_into("<H", ids, 2 * t, konami_id)
+    code = code[:at] + bytes(following) + bytes(ids) + code[at + 56:]
+    return code, records, {konami_id: entry(0) for konami_id, _ in monsters}
+
+
 def materials_text(names):
     parts = [f"{names.count(n)} {n}" for n in dict.fromkeys(names)]
     return f"Select {' + '.join(parts)} monster{'s' if len(names) > 1 else ''} to Tribute. (B: cancel)"
@@ -186,7 +220,8 @@ def frame(rom, colours, at):
                 at_pixel = 8 + 64 * tile + p
                 tiles[at_pixel] = 28 + min(3, max(0, (light[tiles[at_pixel]] - 1650) // 60))
     main, bright = bgr(stops[1]), bgr(stops[3])
-    return (struct.pack("<7H2xI", main, bright, 0x2086, 0x566F, 0x6758, main, bright, ROM_BUS + at + 20)
+    edge = bgr([(3 * a + b) // 4 for a, b in zip(stops[3], stops[2])])  # on the field one line of it is all that shows
+    return (struct.pack("<7H2xI", main, bright, 0x2086, 0x566F, 0x6758, edge, bright, ROM_BUS + at + 20)
             + rom[FUSION_FRAME:FUSION_FRAME + 8] + struct.pack("<32H", *new)
             + tiles)
 
@@ -236,10 +271,10 @@ def convergence(rom, monsters, colours, at):
     for konami_id, card in monsters:
         materials = card["materials"]
         if not 2 <= len(materials) <= 3:
-            sys.exit(f"materials {materials}: name the Attributes of 2 or 3 monsters")
+            sys.exit(f"materials {materials}: name the Attributes or Types of 2 or 3 monsters")
         text = materials_text(materials).encode("cp1252")
         assert len(text) < 88
-        code += struct.pack("<HB3sBx88s", konami_id, len(materials), bytes(ATTRIBUTES[m] for m in materials),
+        code += struct.pack("<HB3sBx88s", konami_id, len(materials), bytes(map(material, materials)),
                             ATTRIBUTES[card["attribute"]] if card.get("resonance") else 0, text)
     code += b"\0" * 4
     assert code.count(FRAME_AT) == 1
@@ -250,7 +285,7 @@ def convergence(rom, monsters, colours, at):
             if struct.unpack_from("<H", rom, recipe)[0] in [m[0] for m in monsters]:
                 records.append((recipe, b"\0\0"))
     return bytes(code), records, {konami_id: ROM_BUS + start["arrival"] + 4 * ARRIVAL[card["effect"]] | 1
-                                  for konami_id, card in monsters if "effect" in card}
+                                  for konami_id, card in monsters if card.get("effect") in ARRIVAL}
 
 
 def championship_decks(rom, decks, konami_ids, at):
@@ -533,6 +568,12 @@ def main():
         free += code
         records = [r for r in records if r[0] not in hooks] + list(hooks.items())
         resolves |= routines
+    type_bosses = [m for m in monsters if m[1].get("effect") == "type_boss"]
+    boss_code = b""
+    if type_bosses:                                             # in front of all the others
+        boss_code, hooks, routines = bosses(rom, type_bosses, dict(records))
+        records = [r for r in records if r[0] not in hooks] + list(hooks.items())
+        resolves |= routines
     free += b"\0" * (-len(free) % 4)
     ids = {name: struct.unpack_from("<H", rom, KONAMI_IDS + 2 * i)[0] for name, i in index.items()}
     replaced = {card["replaces"]: ids[card["replaces"]] for card in settings["card"]}
@@ -561,6 +602,9 @@ def main():
     assert FREE + len(free) <= FREE_END and not any(rom[FREE:FREE + len(free)])
     assert FREE + len(free) <= CUSTOM_AT and CUSTOM_AT + len(look) <= FREE_END and not any(rom[CUSTOM_AT:CUSTOM_AT + len(look)])
     records += [(FREE, bytes(free)), (CUSTOM_AT, look)]
+    if boss_code:
+        assert CUSTOM_AT + len(look) <= BOSSES_AT and not any(rom[BOSSES_AT:BOSSES_AT + len(boss_code)])
+        records.append((BOSSES_AT, boss_code))
     if resolves:
         new = effect_table(rom, resolves)
         for i in range(0, len(new), RECORD):                  # only the entries that change

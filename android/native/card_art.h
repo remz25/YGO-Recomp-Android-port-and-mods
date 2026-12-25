@@ -10,6 +10,10 @@ namespace card_art {
 
 void enable_for_europe();
 
+// 0 the picture fills the card, 1 a small picture in the game's own frame.
+int picture_size();
+void set_picture_size(int choice);
+
 void at_hook(std::uint32_t pc);
 
 // Called before every guest instruction.

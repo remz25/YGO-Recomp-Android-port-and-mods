@@ -1,5 +1,6 @@
 #include "settings.h"
 
+#include "card_art.h"
 #include "duel_effects.h"
 #include "game_speed.h"
 #include "recomp_runtime_ui.h"
@@ -24,11 +25,14 @@ struct Setting {
 };
 
 constexpr const char* kEffects[] = {"Full", "Short", "Off"};
+constexpr const char* kPictures[] = {"Fill the card", "Small"};
 const Setting kSettings[] = {
     {"wct2004.game_speed", "Game speed", "How fast duels, menus and text move. Music keeps its normal speed.",
      game_speed::kNames, static_cast<int>(std::size(game_speed::kNames)), "game_speed.txt", game_speed::choice, game_speed::set_choice},
     {"wct2004.duel_effects", "Duel effects", "Animations of cards, summons, attacks and Life Points. Short: quicker, and none around the large cards. Off: the original duel.",
      kEffects, static_cast<int>(std::size(kEffects)), "duel_effects.txt", duel_effects::level, duel_effects::set_level},
+    {"wct2004.card_pictures", "Card pictures", "The cards on the field and in the hand: the picture fills the card, or is small in a wide frame. Cards already on the field change when they are drawn again.",
+     kPictures, static_cast<int>(std::size(kPictures)), "card_pictures.txt", card_art::picture_size, card_art::set_picture_size},
 };
 constexpr std::size_t kCount = std::size(kSettings);
 RecompRuntimeUiItem items[kCount];

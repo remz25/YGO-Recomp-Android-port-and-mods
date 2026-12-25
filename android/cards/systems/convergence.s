@@ -18,7 +18,7 @@
         .set MONSTERS,   0x4B1D4B1E     @ placeholder, table of 96-byte entries:
         .set M_ID,       0              @   u16 Konami ID, 0 = end of the table
         .set M_COUNT,    2              @   u8 number of materials
-        .set M_ATTRS,    3              @   u8 x 3 their Attributes, in any order
+        .set M_ATTRS,    3              @   u8 x 3 their Attributes, in any order; bit 7 = a Type instead
                                         @   u8 Attribute Resonance, see arrival.s
         .set M_PROMPT,   8              @   text
         .set M_SIZE,     96
@@ -402,7 +402,7 @@ answered:
         .pool
 text_question:  .asciz  "Tribute these monsters and Convergence Summon ?"
         .align  2
-text_no_match:  .asciz  "The Attributes do not match. Select again."
+text_no_match:  .asciz  "These monsters do not match. Select again."
         .align  2
 
 @ 5: the same two commands as Polymerization: show the Fusion Deck, take the card out
@@ -433,7 +433,7 @@ summon:
 @ ---------------------------------------------------------------- the check
 
 @ "ne" if the chosen monsters, all of them still face-up and yours, have exactly the
-@ Attributes the card asks for. Type and Level do not matter. Changes nothing.
+@ Attributes or Types the card asks for. The Level does not matter. Changes nothing.
 materials_match:
         push    {r4, r5, lr}
         sub     sp, #20                 @ 12: result of MONSTER_NOW, then what is still wanted
@@ -466,13 +466,18 @@ next_material:
         ldr     r5, =MONSTER_NOW
         bl      call_r5
         mov     r1, sp
-        ldrb    r0, [r1, #2]
-        lsrs    r0, r0, #5              @ its Attribute now
+        ldrb    r5, [r1, #2]
+        lsrs    r0, r5, #5              @ its Attribute now
         beq     mismatch
+        lsls    r5, r5, #27
+        lsrs    r5, r5, #27
+        adds    r5, #0x80               @ its Type now
         adds    r1, #13                 @ cross one off
         movs    r2, #3
 1:      ldrb    r3, [r1]
         cmp     r3, r0
+        beq     2f
+        cmp     r3, r5
         beq     2f
         adds    r1, #1
         subs    r2, #1

@@ -25,7 +25,8 @@ A card with an `effect` line also gets new game code from `cards/effects/`
 Last Light, Bone Mouse, Clown Zombie and Lord of the Skull Servants so far; status in [research/new-effects.md](research/new-effects.md)).
 A card with a `materials` line is a Convergence Monster: it waits in the Fusion Deck
 and is summoned by Tributing monsters of the right Attributes, without a Spell Card
-(Crimson Flame Emperor and five more Convergence Sovereigns so far). Rules and how to add
+(Crimson Flame Emperor and five more Convergence Sovereigns), or two of one Type
+(twenty Level 10 bosses, `cards/bosses/`: [research/TYPE_CONVERGENCE_BOSSES.md](research/TYPE_CONVERGENCE_BOSSES.md)). Rules and how to add
 more: [research/convergence.md](research/convergence.md). Tests:
 [CONVERGENCE_TEST_REPORT.md](CONVERGENCE_TEST_REPORT.md).
 
@@ -101,9 +102,9 @@ the European ROM's; the USA ROM plays without effects.
 ## Card pictures
 
 The game draws every small card in a duel with the same dark box where its
-picture should be. The app fills that box with a small version of the card's own
+picture should be. The app fills nearly the whole card with the card's own
 picture, made from the ROM while it runs, so new cards get theirs too
-(`native/card_art.cpp`). Face-down cards keep their backs. European ROM only.
+(`native/card_art.cpp`). In-game menu > Game > Card pictures switches to small ones in the game's frame. Face-down cards keep their backs. European ROM only.
 
 ## Game speed
 `native/game_speed.cpp` runs the game's main loop a second time in some frames.

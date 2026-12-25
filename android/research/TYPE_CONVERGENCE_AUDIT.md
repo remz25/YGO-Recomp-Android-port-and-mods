@@ -1,6 +1,6 @@
 # Type Convergence bosses: audit
 
-**Status: checked against the ROM and our code; nothing built, no card replaced.** Decisions needed are at the end.
+**Status: audit from before the work. All decisions were approved; what was built and tested is in [TYPE_CONVERGENCE_BOSSES.md](TYPE_CONVERGENCE_BOSSES.md).**
 
 ## What was checked
 
@@ -58,7 +58,7 @@ These classes come from reading, not from trying. Each will be proven in a duel 
 * **3000 to 3300 ATK for two monsters of any Level** is more than the Sovereigns give (2400 to 2700, also for two materials). The Sovereigns would hardly be used any more.
 * Strongest: Abyssal Leviathan Emperor (clears nearly the whole field; but few materials), Undying Emperor (two monsters back, and grows), Archmage
   (Raigeki and Dark Hole back to the hand, turn after turn), Supreme General (two attacks with 3200).
-* Largest numbers: Archmage and Undying Emperor pass 5000 ATK with seven cards in the Graveyard. The display holds 9990. [Open: the largest value the battle uses.]
+* Largest numbers: Archmage and Undying Emperor pass 5000 ATK with seven cards in the Graveyard. The display holds 9990. 8200 was tried in battle and works.
 * No endless loop found on paper, because of one Convergence Summon per turn.
 
 ## Proposed cards to replace

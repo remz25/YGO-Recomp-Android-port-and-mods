@@ -2,7 +2,7 @@
 
 namespace gbarecomp { struct RunOptions; }
 
-// The "Game" section of the in-game menu: game speed and duel effects.
+// The "Game" section of the in-game menu: game speed, duel effects and card pictures.
 namespace settings {
 
 // Adds the settings to the menu and loads the saved choices.
