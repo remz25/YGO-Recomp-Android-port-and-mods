@@ -105,16 +105,16 @@ duelist = "Maximillion Pegasus"
 name = "Maximillion Pegasus"
 title = "Master of Illusions"
 pack = "Illusionist's Dominion"
-field = "Yami"
+field = "Toon Kingdom"
 look = "toon"
 intro = "Welcome, my dear duelist! I opened my favorite book, and look, everything climbed out! How do you fight a joke that never stays down?"
 beaten = "Oh, fabulous! You tore the last page right out of my story! Do take a souvenir!"
 wins = "That's all, folks! Do visit again. My Toons get so lonely without someone to flatten!"
 draw = "What a silly ending! Neither of us laughs last. We simply must do a sequel!"
-deck = {"Toon World" = 3, "Toon Summoned Skull" = 2, "Manga Ryu-Ran" = 1, "Toon Mermaid" = 2, "Blue-Eyes Toon Dragon" = 1, "Gemini Elf" = 3, "Dark Elf" = 1, "Slate Warrior" = 1, "Summoned Skull" = 2, "Illusionist Faceless Mage" = 2, "Kycoo the Ghost Destroyer" = 1, "Magician of Faith" = 1, "Sangan" = 1, "Witch of the Black Forest" = 1, "Yami" = 1, "Pot of Greed" = 2, "Raigeki" = 2, "Dark Hole" = 1, "Monster Reborn" = 2, "Premature Burial" = 1, "Snatch Steal" = 1, "Change of Heart" = 1, "Harpie's Feather Duster" = 1, "Mage Power" = 1, "Magic Cylinder" = 1, "Mirror Force" = 1, "Magic Jammer" = 1, "Trap Hole" = 1, "Call Of The Haunted" = 1}
+deck = {"Toon World" = 3, "Toon Summoned Skull" = 2, "Manga Ryu-Ran" = 1, "Toon Mermaid" = 2, "Blue-Eyes Toon Dragon" = 1, "Gemini Elf" = 3, "Dark Elf" = 1, "Slate Warrior" = 1, "Summoned Skull" = 2, "Illusionist Faceless Mage" = 2, "Kycoo the Ghost Destroyer" = 1, "Magician of Faith" = 1, "Sangan" = 1, "Witch of the Black Forest" = 1, "Toon Kingdom" = 1, "Pot of Greed" = 2, "Raigeki" = 2, "Dark Hole" = 1, "Monster Reborn" = 2, "Premature Burial" = 1, "Snatch Steal" = 1, "Change of Heart" = 1, "Harpie's Feather Duster" = 1, "Mage Power" = 1, "Magic Cylinder" = 1, "Mirror Force" = 1, "Magic Jammer" = 1, "Trap Hole" = 1, "Call Of The Haunted" = 1}
 fusion = ["Archmage of the Eternal Circle", "Abyssal Overlord"]
 convergence = ["Archmage of the Eternal Circle", "Celestial Radiance"]
-theme = ["Toon World", "Blue-Eyes Toon Dragon", "Toon Summoned Skull", "Manga Ryu-Ran", "Toon Mermaid", "Toon Alligator", "Ryu-Ran", "Relinquished", "Thousand-Eyes Idol", "Thousand-Eyes Restrict", "Black Illusion Ritual", "Senju of the Thousand Hands", "Sonic Bird", "Illusionist Faceless Mage", "Gemini Elf", "Dark Elf", "Magician of Faith", "Time Wizard", "Jowgen the Spiritualist", "Ill Witch", "LaMoon", "Mage Power", "Snatch Steal", "Change of Heart", "Magic Cylinder", "Mirror Wall"]
+theme = ["Toon Kingdom", "Toon World", "Blue-Eyes Toon Dragon", "Toon Summoned Skull", "Manga Ryu-Ran", "Toon Mermaid", "Toon Alligator", "Ryu-Ran", "Relinquished", "Thousand-Eyes Idol", "Thousand-Eyes Restrict", "Black Illusion Ritual", "Senju of the Thousand Hands", "Sonic Bird", "Illusionist Faceless Mage", "Gemini Elf", "Dark Elf", "Magician of Faith", "Time Wizard", "Jowgen the Spiritualist", "Ill Witch", "LaMoon", "Mage Power", "Snatch Steal", "Change of Heart", "Magic Cylinder", "Mirror Wall"]
 
 [[boss]]
 duelist = "Rare Hunter"

@@ -207,7 +207,8 @@ def t_wins():
 def t_bosses(which=None):
     numbers = {}
     for n in range(1086, 0, -1): numbers[ROM[0x385524 + 64 * n:][:64].split(b"\0")[0].decode("latin1").strip()] = n
-    for n, c in enumerate(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["cards"], 1087): numbers[c] = n
+    added = tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))
+    for n, c in enumerate(added["cards"] + added["spells"], 1087): numbers[c] = n
     for i, b in enumerate(CONFIG["boss"]):
         if which and i not in which: continue
         g = Game(10, blk=dict(pending=i + 1, called=1, wins=4)); before = g.cards()

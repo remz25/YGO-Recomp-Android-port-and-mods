@@ -8,3 +8,5 @@ cards = [
     "King of the Primal Hunt", "War God, Feral Tyrant", "Worldroot, Eternal Overgrowth", "Abyssal Worldbreaker", "Supreme General, World Conqueror",
     "Heaven's Tempest Phoenix", "Seraphic Judgement Sovereign", "Archmage of the Eternal Circle", "Raijin, Storm Sovereign", "Serpent King, Ouroboros",
 ]
+# A Field Spell, right behind them. Its effect: monster_with_bonus in hack/converge.c.
+spells = ["Toon Kingdom"]

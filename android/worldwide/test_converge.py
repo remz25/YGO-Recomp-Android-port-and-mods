@@ -361,6 +361,29 @@ def computer():
     g.sheet("computer", 6)
 
 
+def toon():                                                         # Toon Kingdom, the added Field Spell
+    d = Duel(); learn(d); KINGDOM, TOONS, BODY = FIRST + 26, (609, 610, 611, 801), 1
+    def activate(g): to(g, 0, 11, 0); g.press("a", 60); g.shot(); g.press("right", 15); g.press("right", 15); g.press("a", 60); d.resolve()
+    g = d.case([609, BODY, 611], (), (), (), hand=[KINGDOM]); before = [d.worth(0, z) for z in range(3)]; activate(g); g.shot()
+    after = [d.worth(0, z) for z in range(3)]
+    check("the player activates it from the hand, it stays on the field", g.u32(zone(0, 10)) & 0x7FF == KINGDOM and not in_pile(g, 0, HAND), (hex(g.u32(zone(0, 10))), in_pile(g, 0, HAND)))
+    check("Toon monsters gain 500 ATK and DEF, others nothing", after == [(a + 500 * t, b + 500 * t) for (a, b), t in zip(before, (1, 0, 1))], (before, after))
+    g = d.case([610, 801], [609, 608]); before = [d.worth(p, z) for p in (0, 1) for z in (0, 1)]
+    lay(g, 1, 10, KINGDOM); after = [d.worth(p, z) for p in (0, 1) for z in (0, 1)]
+    check("the opponent's counts for all Toons on both sides", after == [(a + 500, b + 500) for a, b in before], (before, after))
+    lay(g, 1, 10, 991); check("another Field Spell gives nothing of the kind", d.worth(0, 0) == before[0], d.worth(0, 0))
+    g.sheet("toon", 4)
+
+
+def toon_computer():                                                # the computer plays it by itself, when it cannot win the battle otherwise
+    d = Duel(later=True); g = d.g
+    d.case([801], [609]); pile(g, 1, HAND, [FIRST + 26]); pile(g, 1, DECK, [22] * 20); g.run(5); computer_turn(d); g.shot()
+    check("the computer activates it from its hand", g.u32(zone(1, 10)) & 0x7FF == FIRST + 26, (hex(g.u32(zone(1, 10))), in_pile(g, 1, HAND)))
+    d.case([801], [609]); pile(g, 1, HAND, [987]); pile(g, 1, DECK, [22] * 20); g.run(5); computer_turn(d)
+    check("and the game's own Field Spells as before (Mountain)", g.u32(zone(1, 10)) & 0x7FF == 987, hex(g.u32(zone(1, 10))))
+    g.sheet("toon_computer", 4)
+
+
 def deck():                                                         # from the trunk into the deck, through the save, into a duel
     n = [FIRST, FIRST + 13, FIRST + 25]; place = lambda c: T.SAVE + 8 + 4 * c
     g = T.Game(1); g.map()
@@ -377,7 +400,7 @@ def deck():                                                         # from the t
 def trade():
     """The trade screen needs two consoles: only its routine for a chosen card is run here, by itself (needs the module unicorn)."""
     import unicorn as U, unicorn.arm_const as A
-    for card, want in ((0, 0), (1, 1), (1086, 1086), (1087, 0), (1112, 0)):
+    for card, want in ((0, 0), (1, 1), (1086, 1086), (1087, 0), (1113, 0)):
         m = U.Uc(U.UC_ARCH_ARM, U.UC_MODE_THUMB); m.mem_map(0x8000000, 1 << 25); m.mem_write(0x8000000, T.ROM); m.mem_map(0x2000000, 0x40000); m.mem_map(0x3000000, 0x8000)
         m.mem_write(0x3000040 + 0x4872, struct.pack("<H", card)); m.reg_write(A.UC_ARM_REG_SP, 0x3007E00)
         m.emu_start(0x8092B04 | 1, 0x8092B5A, count=200)
@@ -385,6 +408,6 @@ def trade():
         check(f"card {card} chosen for a trade: {'accepted' if want else 'none'}", got == want and flags & 1 == bool(want), (got, flags))
 
 
-PARTS = dict(arrivals_1=lambda: arrivals(0), arrivals_2=lambda: arrivals(1), arrivals_3=lambda: arrivals(2), rules=rules, battles=battles, activated=activated, computer=computer, deck=deck, trade=trade)
+PARTS = dict(arrivals_1=lambda: arrivals(0), arrivals_2=lambda: arrivals(1), arrivals_3=lambda: arrivals(2), rules=rules, battles=battles, activated=activated, computer=computer, toon=toon, toon_computer=toon_computer, deck=deck, trade=trade)
 if __name__ == "__main__":
     T.main(__doc__, PARTS)

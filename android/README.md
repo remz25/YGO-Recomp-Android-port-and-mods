@@ -17,6 +17,10 @@ Needs Android 9 or later on a 64-bit ARM phone.
 
 Themes from Worldwide Edition against Yugi, Kaiba, Bakura and the bosses, from a file each player makes from their own ROM: [research/boss-music.md](research/boss-music.md).
 
+## Worldwide Edition
+
+The Expanded Championship: Shadow Encounters, Grand Championship and Convergence Monsters for *Worldwide Edition* (USA), a GBA ROM made from your own: [research/worldwide-edition.md](research/worldwide-edition.md).
+
 ## Steam Deck
 
 For GBA emulators: [research/gba-rom.md](research/gba-rom.md). Buttons, fast forward and rewind: [research/emulator-controls.md](research/emulator-controls.md). The same game as one AppImage, built with `steamdeck/build.sh`: [research/steam-deck.md](research/steam-deck.md).

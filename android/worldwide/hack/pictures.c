@@ -2,7 +2,7 @@
 // here are this game's addresses and the frame of the Convergence Monsters, black and crimson on the small cards too.
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
 
-enum { CARDS = 1112, W = 16, H = 25, COLOURS = 11, FIRST_OURS = 1087 };
+enum { CARDS = 1113, W = 16, H = 25, COLOURS = 11, FIRST_OURS = 1087, LAST_OURS = 1112 };
 typedef struct {
     u16 colour[COLOURS];
     u8 count[COLOURS + 3];                                      // how much of the picture each has, 0-255
@@ -54,8 +54,9 @@ enum { WINDOW = 15, SIDEWAYS = 0x30, FIELD_FACES = 0xB0, SPRITE_FACES_AT = 0x80,
 #define FIELD_CARD S.field_card
 #define SPRITE_CARD S.sprite_card
 enum { BRIGHT = 21 | 2 << 5 | 5 << 10, DARK = 8 | 2 << 10 };    // crimson; the frame's lines have the colours 7 and 13
-#define AROUND(card, f, first) (card >= FIRST_OURS && is_crimson(FIELD_COLOURS + 16 * (f)->palette) ? ((first) & 0xFFF) | (f)->palette << 12 : (first))
-#define TINT(card, row) do { if (card >= FIRST_OURS) crimson(row); } while (0)
+#define IS_OURS(card) ((card) >= FIRST_OURS && (card) <= LAST_OURS)
+#define AROUND(card, f, first) (IS_OURS(card) && is_crimson(FIELD_COLOURS + 16 * (f)->palette) ? ((first) & 0xFFF) | (f)->palette << 12 : (first))
+#define TINT(card, row) do { if (IS_OURS(card)) crimson(row); } while (0)
 #define SPRITE_ROW tinted_row
 #define CLAIMED(i) 0
 #define BUSY_ROWS

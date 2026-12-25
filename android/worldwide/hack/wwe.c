@@ -29,7 +29,8 @@ typedef struct {
 } Data;
 #define data ((const Data *)0x08BD0000)
 static u32 card_id(u32 number) { return ((const u16 *)0x08C01170)[number]; }
-static u32 field_look(u32 id) { return ((u32 (*)(u32))0x08011831)(id); }    // the game's number for the background of a Field Spell
+enum { TOON_KINGDOM = 1113, TOON_KINGDOM_ID = 0x71A, TOON_LOOK = 15 };     // the game's backgrounds: 0 to 14
+u32 look_of(u32 id) { return id == TOON_KINGDOM_ID ? TOON_LOOK : ((u32 (*)(u32))0x08011831)(id); }  // the number of a Field Spell's background
 
 // Our dialogues have numbers far beyond the game's. A number stands for six languages there, so for six numbers here.
 #define SPEECH 0x4000
@@ -239,8 +240,10 @@ void make_our_pack(u16 *to, u32 type) {
 
 // The boss's Field Spell shows the boss's own field instead of the common one.
 const void *background(u32 n) {
-    if (n && ours() && b_->playing == BOSS && n == field_look(card_id(data->boss[room->boss].field))) return data->boss[room->boss].picture;
-    return ((const void *const *)0x081752AC)[n & 15];
+    if (n && ours() && b_->playing == BOSS && n == look_of(card_id(data->boss[room->boss].field))) return data->boss[room->boss].picture;
+    if (n == TOON_LOOK)
+        for (u32 i = 0; i < BOSSES; i++) if (data->boss[i].field == TOON_KINGDOM) return data->boss[i].picture;
+    return ((const void *const *)0x081752AC)[n < TOON_LOOK ? n : 0];
 }
 
 // ---- rewards ----
@@ -394,7 +397,7 @@ static void field_spell(void) {
     for (u32 i = 0; i < 0x94 / 2; i++) z[i] = 0;
     z[0] = s->field | 0x1000; z[2] = 3; z[0x92 / 2] = 0x07C0;
     order(0x807F, 10, 0, 0);
-    order(0x8011, field_look(card_id(s->field)), 1, 0);
+    order(0x8011, look_of(card_id(s->field)), 1, 0);
 }
 static void duel_over(void) {
     Block *b = b_;

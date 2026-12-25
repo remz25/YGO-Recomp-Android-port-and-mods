@@ -53,7 +53,8 @@ def picture(path):                                                  # 72x80 pixe
 def add(rom, wanted):
     """wanted: names of cards in ../cards/cards.toml, in the order of their new numbers, and the first ID. -> name to number"""
     source = {c["name"]: c for c in tomllib.load(open(os.path.join(HERE, "../cards/cards.toml"), "rb"))["card"]}
-    cards = [source[n] for n in wanted["cards"]]
+    spells = set(wanted["spells"])
+    cards = [source[n] for n in wanted["cards"] + wanted["spells"]]
     last, first_id = OLD + len(cards), wanted["first_id"]
     if len(cards) > 27: sys.exit("The space behind the pictures is enough for 27 cards.")
     where, by = literals(rom)
@@ -81,7 +82,7 @@ def add(rom, wanted):
         assert struct.unpack_from("<H", rom, NUMBER_OF + 2 * card_id)[0] == 0, "This ID is taken."
         struct.pack_into("<H", rom, NUMBER_OF + 2 * card_id, n)
         struct.pack_into("<H", rom, numbers + 2 * n, card_id)
-        word = c["def"] // 10 | c["atk"] // 10 << 9 | 2 << 18 | TYPES.index(c["type"]) + 1 << 20 | c["level"] << 25 | ATTRIBUTES[c["attribute"]] << 29
+        word = 0x1640000 if c["name"] in spells else c["def"] // 10 | c["atk"] // 10 << 9 | 2 << 18 | TYPES.index(c["type"]) + 1 << 20 | c["level"] << 25 | ATTRIBUTES[c["attribute"]] << 29      # a Field Spell, or a Fusion Monster
         struct.pack_into("<I", rom, stats + 4 * n, word)
         for t in names: rom[t + 64 * n:t + 64 * n + 64] = c["name"].encode("latin1").ljust(64, b"\0")
         palette, pixels = picture(os.path.join(HERE, "../cards/art", c["art"]))

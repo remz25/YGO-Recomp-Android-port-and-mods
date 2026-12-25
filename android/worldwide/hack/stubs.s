@@ -3,10 +3,10 @@
         .word   day_begins, map_step, map_chosen, map_duel_over, make_deck, make_our_pack, new_game, speech, background
 @ converge.c
         .word   menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, frame_view, frame_summon, frame_summon_2, frame_list, frame_shown
-        .word   sprite_face_hook, field_face_hook, draw_field_hook, add_sprite_hook, add_scaled_hook, upload_hook
+        .word   sprite_face_hook, field_face_hook, draw_field_hook, add_sprite_hook, add_scaled_hook, upload_hook, look_of
 
-@ Link trade, right after a card was chosen from the trunk: r0 = its place (r1 + r2), r3 = its number, 0 = none. A Convergence Monster counts
-@ as none: they come from the Shadow Encounters only.
+@ Link trade, right after a card was chosen from the trunk: r0 = its place (r1 + r2), r3 = its number, 0 = none. A card that we added counts as
+@ none: Convergence Monsters come from the Shadow Encounters only, and the original game knows none of them.
         .thumb_func
 trade_card:
         adds    r0, r1, r2

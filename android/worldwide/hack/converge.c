@@ -33,6 +33,7 @@ enum { N_DECK = 3, N_GRAVE = 4, N_FUSION = 5 };                     // their cou
 #define BATTLE ((volatile u8 *)0x02018150)
 #define COMMAND (*(volatile u16 *)0x020182C0)
 
+F(field_spell_now, 0x12A14, u32, void);                              // its ID, 0 without one
 F(monster_now, 0x140F8, void, u32, u32, Monster *);
 F(may_summon, 0x53C70, u32, u32);
 F(free_zones, 0x11F4C, int, u32);
@@ -296,6 +297,7 @@ static u32 own_bonus(u32 card, u32 p, u32 z) {
     }
     return 0;
 }
+static u32 is_toon(u32 n) { return (n >= 608 && n <= 611) || n == 801; }      // Alligator, Summoned Skull, Manga Ryu-Ran, Mermaid, Blue-Eyes; make_wwe.py checks the names
 // In front of the game's own routine for what a monster on the field is worth now.
 void monster_with_bonus(u32 p, u32 z, Monster *m) {
     monster_now(p, z, m);
@@ -306,6 +308,7 @@ void monster_with_bonus(u32 p, u32 z, Monster *m) {
     if (now == FAIRY || now == INSECT)
         for (u32 i = 0; i < 5; i++)
             if (i != z && face_up(p, i) && boss_of(word_at(p, i)) == now && !switched_off(p, i)) bonus += now == FAIRY ? 500 : 300;
+    if (field_spell_now() == TOON_KINGDOM_ID && is_toon(number_of(card))) bonus += 500, m->def += 500;
     m->atk += bonus;
 }
 
