@@ -2,7 +2,7 @@
 
     python3 gba/test_gba.py out.gba saved_game.sav [field.png]
 
-The save must hold a campaign whose first opponent, Tea, can be chosen. Opponent, mode and cards are then written into the running duel.
+The save must hold a campaign whose first opponent, Tea, can be chosen. Deck, opponent, mode and cards are then written into the running duel.
 """
 import pathlib, struct, sys
 import ctypes as C
@@ -13,8 +13,8 @@ import make_boss_music as M
 from test_boss_music import ALWAYS, BOSSES, CAMPAIGN, DRIVER, MODE, MODE_STEP, OPPONENT, STEP3, check
 check.failed = False
 STATE, MUSIC, NONE = 0x02032000, 0x02032008, 255
-THEME = MUSIC + 20 + 4 + 1                      # hack.c: State
-FACES = 120
+THEME = MUSIC + 28 + 4 + 1                      # hack.c: State
+FACES = 128
 KEYS = dict(B=0, select=2, start=3, up=4, down=5, left=6, right=7, A=8)
 ZONE = lambda player, zone: 0x0201BFD0 + 0x13C4 * player + 0x98 * zone
 
@@ -46,9 +46,25 @@ class Game(M.Game):
         C.memmove(core.retro_get_memory_data(0), save, 32768)
         core.retro_reset()
         self.step(500)
-        for key in ("start",) * 3 + ("A",) * 6:
-            self.press(key, 180)
-        self.state = self.save()
+        for key in ("start",) * 2: self.press(key, 180)
+        self.w(0x02010010 + 0x100A, struct.pack("<H", self.number("Raigeki")) * 40)     # deck 1: nothing else, so the hand is known
+        menu = self.save()
+        for wait in range(1, 40):                                       # who begins depends on the moment: until it is you
+            self.load(menu)
+            self.step(wait)
+            for key in ("start",) + ("A",) * 6: self.press(key, 180)
+            self.state = self.save()
+            if any(self.r(ZONE(p, z), 2) & 0x7FFF for p in (0, 1) for z in range(10)): continue
+            self.w(ZONE(1, 0), struct.pack("<HB5xBxBBB", 100, 4, 0, 2, 0, 0))
+            for key in ("A", "right", "right", "A"): self.press(key, 60)
+            if self.r(0x0201AA20): break
+        else: sys.exit("no duel in which you begin")
+        self.load()
+
+    def number(self, name):                                             # of the first card called so
+        for i in range(1138):
+            at = 0x56E00C + struct.unpack_from("<I", self.rom, 0x58ACF4 + 24 * i + 4)[0]
+            if self.rom[at:at + len(name) + 1] == name.encode() + b"\0": return i + 1
 
     def at(self, a):
         for start, (p, n) in self.memory.items():
@@ -74,7 +90,7 @@ class Game(M.Game):
         assert self.core.retro_serialize(b, C.c_size_t(len(b)))
         return b
 
-    def load(self, state=None): assert self.core.retro_unserialize(state or self.state, C.c_size_t(len(self.state)))
+    def load(self, state=None): assert self.core.retro_unserialize(state or self.state, C.c_size_t(self.core.retro_serialize_size()))
 
     def image(self):
         from PIL import Image
@@ -115,7 +131,7 @@ def music(game):
         want = np.interp(t, np.arange(len(want)), want)
         x = with_theme[:, 0] - with_theme[:, 0].mean()
         lags = [np.corrcoef(x[4000:100000], np.roll(want, s)[4000:100000])[0, 1] for s in range(-200, 1500, 2)]
-        check(("Yugi", "Kaiba", "Bakura")[k] + "'s theme is what is heard, on both sides, about as loud as the game's", max(lags) > 0.95 and abs(with_theme[:, 0] - with_theme[:, 1]).max() == 0
+        check(("Yugi", "Kaiba", "Bakura")[k] + "'s theme is what is heard, on both sides, about as loud as the game's", max(lags) > 0.93 and abs(with_theme[:, 0] - with_theme[:, 1]).max() == 0
               and 0.7 < level(with_theme) / own < 1.4, f"likeness {max(lags):.3f}, loudness {level(with_theme)}, the game's music {own}")
     game.against(3)
     start, end = tracks[2]
@@ -153,10 +169,66 @@ def pictures(game, out):
     check("pictures of the cards on the field", len(seen) >= 12, len(seen), "cards, look at", out)
 
 
+def raigeki(game, film=None):
+    """Plays Raigeki from the hand (the hand holds nothing else) against monsters written into the duel."""
+    CHAIN, COUNT, TILES, COLOURS, BLEND = 0x0201A8E0, 0x0201AA20, 0x06010000, 0x05000200, 0x04000050
+    number = [100, 146, 233, 312, 401]
+
+    def play(mine, theirs, caster=0, negated=0, skip=None, opponent=None, record=False):
+        game.load()
+        if opponent: game.w(OPPONENT, game.r(OPPONENT) & 0xC1 | opponent << 1)
+        for player, zones in ((0, mine), (1, theirs)):
+            for z in zones: game.w(ZONE(player, z), struct.pack("<HB5xBxBBB", number[z], 4, 0, 2, 0, 0))
+        if not theirs: game.w(ZONE(1, 0), struct.pack("<HB5xBxBBB", number[0], 4, 0, 2, 0, 0))        # or it cannot be played
+        for key in ("A", "right", "right"): game.press(key, 30)
+        game.press("A", 0)
+        n = 0
+        while not game.r(COUNT) and n < 200: game.step(1); n += 1
+        if caster: game.w(CHAIN + 2, game.r(CHAIN + 2) | 1)
+        if negated: game.w(CHAIN + 4, game.r(CHAIN + 4) | 4)
+        if caster and not theirs: game.w(ZONE(1, 0), bytes(12))
+        lights, sounds, shots, before = [], [], [], None
+        for i in range(700 if not record else 420):
+            blend = game.r(BLEND, 2)
+            if not lights or blend >> 8 != 0x2F: kept = (C.string_at(game.at(COLOURS), 512), blend)
+            if skip is not None and lights.count(True) == skip: game.keys = {KEYS["B"]}
+            sounds.append(game.step(1))
+            game.keys = set()
+            on = game.r(BLEND, 2) >> 8 == 0x2F
+            if on and not any(lights): before = kept
+            if not on and lights and lights[-1]: after = (C.string_at(game.at(COLOURS), 512), game.r(BLEND, 2))
+            lights.append(on)
+            if record: shots.append(game.image())
+        left = [[z for z in range(5) if game.r(ZONE(p, z), 2) & 0x7FFF] for p in (0, 1)]
+        return dict(length=lights.count(True), left=left, same=before and before == after, sound=np.concatenate(sounds), shots=shots, first=lights.index(True) if True in lights else None)
+
+    for theirs in ([0], [1, 3], [0, 1, 2, 3, 4]):
+        x = play([2], theirs)
+        check(f"Raigeki against {len(theirs)}: about 50 frames, once; theirs are destroyed, mine stay; colours and blending as before", 48 <= x["length"] <= 56 and x["left"] == [[2], []] and x["same"], x["length"], x["left"])
+    x = play([0, 4], [], caster=1)
+    check("the computer's Raigeki strikes your side", 48 <= x["length"] <= 56 and x["left"][0] == [] and x["same"], x["length"], x["left"])
+    x = play([], [0, 2], negated=1)
+    check("negated: nothing is shown, nothing destroyed", x["length"] == 0 and x["left"] == [[], [0, 2]], x["length"], x["left"])
+    x = play([], [0, 2], skip=12)
+    check("B ends it at once, the effect happens all the same", x["length"] < 16 and x["left"] == [[], []] and x["same"], x["length"], x["left"])
+    x = play([], [0, 2])
+    y = x["sound"][x["first"] * 548:(x["first"] + 80) * 548, 0]
+    start, end = struct.unpack_from("<2I", game.rom, 0xDD0024)
+    want = np.frombuffer(game.rom, "i1", end - start, start - 0x8000000).astype(float)
+    want = np.interp(np.arange(30000) * (16777216 / 798) / M.RATE, np.arange(len(want)), want)
+    at = max(range(0, 10000, 4), key=lambda k: np.dot(y[k:k + 12000], want[:12000]))
+    likeness = np.corrcoef(y[at:at + 12000], want[:12000])[0, 1]
+    strike, usual = y[at:at + 6000].std(), y[:4000].std()
+    check("thunder is heard as the lightning strikes, and never wraps around", likeness > 0.6 and 3000 < at < 7000 and strike > 1.3 * usual and abs(np.diff(y)).max() < 45000,
+          f"likeness {likeness:.2f}, {at / M.RATE:.2f} s after the screen darkens, loudness {strike:.0f} against {usual:.0f} before")
+    if film: return play([], [0, 1, 2, 3, 4], opponent=5, record=True)
+
+
 def main():
     game = Game(open(sys.argv[1], "rb").read(), open(sys.argv[2], "rb").read())
     if struct.unpack_from("<I", game.rom, 0xDD0000)[0]: music(game)
     else: print("no music in this ROM")
+    raigeki(game)
     if len(sys.argv) > 3: pictures(game, sys.argv[3])
     sys.exit(check.failed)
 

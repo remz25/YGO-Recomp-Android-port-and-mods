@@ -10,19 +10,21 @@ repository nor anywhere public. How it works: research/gba-rom.md.
 """
 import hashlib, pathlib, struct, sys
 import numpy as np
+import effects
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "music"))
 PATCH = HERE.parent / "payload/mods/card-patches/BYWP/new-cards.ips"
 SHA1 = "97a2e7cf6613538216dc807ae5ed92eaa4b9d7a8"
 CARDS, PALETTES, PICTURES, PICTURE_SIZE = 1138, 0x9A34C, 0xBDC4C, 4320
-CODE_AT, TRACKS_AT, THUMBS_AT, MUSIC_AT = 0xDC0000, 0xDD0000, 0xE00000, 0x1000000
+CODE_AT, TRACKS_AT, EFFECTS_AT, THUMBS_AT, PICTURES_AT, MUSIC_AT = 0xDC0000, 0xDD0000, 0xDD0020, 0xE00000, 0xE80000, 0x1000000
 W, H, COLOURS = 16, 25, 11                      # hack.c: Thumb
 RATE, BLOCK = 16777216 / 798, 16                # the game's sound driver
 LOUDNESS = 15.0                                 # of 127, about as loud as the game's own duel music
 # (ROM offset, what is there, how many bytes our jump takes, entry in hack.s's table)
-HOOKS = [(0x7AB50, "10b512040004000c", 2), (0x83F0C, "f0b50904090c1204", 3), (0x83068, "f0b53a4c3a482218", 5)]
-FACES = [(0x7BC10, 0, 7), (0x7BC64, 1, 8)]      # frame.s is there already: entry, and where it goes on
+HOOKS = [(0x7AB50, "10b512040004000c", 2), (0x83F0C, "f0b50904090c1204", 3), (0x83068, "f0b53a4c3a482218", 5),
+         (0x42CB0, "70b5041c04202179", 7)]
+FACES = [(0x7BC10, 0, 8), (0x7BC64, 1, 9)]      # frame.s is there already: entry, and where it goes on
 SCALED = (0x84610, "f0b557464e464546e0b481b009040c0c")
 MIXER = (0x991B8, "d0d08de2dc029fe5")
 
@@ -127,6 +129,9 @@ def main():
     lay(CODE_AT, code)
     assert len(code) <= TRACKS_AT - CODE_AT
     lay(THUMBS_AT, b"".join(thumb(out, card) for card in range(CARDS)))
+    drawings, sound = effects.raigeki(), effects.thunder()
+    lay(PICTURES_AT, drawings + sound)
+    lay(EFFECTS_AT, struct.pack("<3I", *(0x8000000 + PICTURES_AT + n for n in (0, len(drawings), len(drawings) + len(sound)))))
     if len(sys.argv) == 4:
         table, data = music(pathlib.Path(sys.argv[3]).read_bytes(), MUSIC_AT)
         lay(TRACKS_AT, table)

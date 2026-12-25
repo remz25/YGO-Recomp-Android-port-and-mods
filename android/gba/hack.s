@@ -4,9 +4,17 @@
         .cpu arm7tdmi
         .thumb
         .section .start, "ax"
-        .word   sprite_face_hook, field_face_hook, draw_field_hook, add_sprite_hook, add_scaled_hook, upload_hook, mix_hook
+        .word   sprite_face_hook, field_face_hook, draw_field_hook, add_sprite_hook, add_scaled_hook, upload_hook, mix_entry, raigeki_hook
 next_sprite_face:       .word   0
 next_field_face:        .word   0
+
+@ The mixer, and with it this address, is in every save state: it has to stay the same from version to version.
+        .org    0x100
+        .arm
+mix_entry:
+        ldr     pc, mix_entry_to
+mix_entry_to:   .word   mix_hook
+        .thumb
 
 @ 0x0807BC10 and 0x0807BC64: r0 = card. They go on in frame.s.
         .thumb_func
@@ -91,15 +99,53 @@ add_scaled_hook:
 upload_hook:
         push    {lr}
         bl      every_frame
-        pop     {r3}
+        ldr     r3, =after_upload_entry
         mov     lr, r3
-        push    {r4, r5, r6, r7, lr}
+        push    {r4, r5, r6, r7, lr}            @ the game's routine comes back to us
         ldr     r4, =0x03000040
         ldr     r0, =0x0000024E
         adds    r2, r4, r0
         ldr     r3, =0x08083070 | 1
         bx      r3
+        .thumb_func
+after_upload_entry:
+        bl      after_upload
+        pop     {r3}
+        bx      r3
+
+@ 0x08042CB0, Raigeki's effect: r0 = effect. While our animation runs it says "call me again" (0x80) and does nothing.
+        .thumb_func
+raigeki_hook:
+        push    {r0, r1, r2, lr}
+        bl      raigeki
+        movs    r3, r0
+        pop     {r0, r1, r2}
+        cmp     r3, #0
+        pop     {r3}
+        beq     1f
+        movs    r0, #0x80
+        bx      r3
+1:      mov     lr, r3
+        push    {r4, r5, r6, lr}
+        movs    r4, r0
+        movs    r0, #4
+        ldrb    r1, [r4, #4]
+        ldr     r3, =0x08042CB8 | 1
+        bx      r3
         .pool
+
+@ The compiler's divisions, by the BIOS; ours are of small positive numbers.
+        .global __aeabi_idiv, __aeabi_uidiv, __aeabi_idivmod, __aeabi_uidivmod
+        .thumb_func
+__aeabi_idiv:
+        .thumb_func
+__aeabi_uidiv:
+        .thumb_func
+__aeabi_idivmod:
+        .thumb_func
+__aeabi_uidivmod:
+        svc     #6                              @ r0 = result, r1 = rest; changes r3
+        bx      lr
 
 @ 0x080991B8, the end of the game's sound mixer, which runs in work memory (from 0x03004F18) for every 16 samples: left in
 @ 0x03005834, right 32 bytes on, 8 bits each. Adds the theme: four samples at a time, or one by one while it fades.
@@ -110,6 +156,8 @@ upload_hook:
         .set M_END, 8
         .set M_VOLUME, 12
         .set M_FADE, 16
+        .set M_SOUND, 20
+        .set M_SOUND_END, 24
         .arm
         .align  2
         .macro  mix with
@@ -148,7 +196,10 @@ mix_hook:
         cmp     r1, r2
         ldrhs   r1, [r0, #M_START]
         str     r1, [r0, #M_AT]
-3:      ldr     r0, =0x040000A0
+3:      ldr     r1, [r0, #M_SOUND]
+        cmp     r1, #0
+        bne     6f
+7:      ldr     r0, =0x040000A0
         ldr     pc, =0x03005098
 4:      subs    r2, r2, r12
 
@@ -169,4 +220,28 @@ mix_hook:
         subs    r4, r4, #1
         bne     5b
         b       2b
+6:      ldr     r3, =0x03005834                 @ an animation's sound: loud, so the sum is kept within 8 bits
+        mov     r4, #16
+8:      ldrsb   r5, [r1], #1
+        ldrsb   r7, [r3, #32]
+        add     r7, r7, r5
+        cmp     r7, #127
+        movgt   r7, #127
+        cmn     r7, #128
+        mvnlt   r7, #127
+        strb    r7, [r3, #32]
+        ldrsb   r7, [r3]
+        add     r7, r7, r5
+        cmp     r7, #127
+        movgt   r7, #127
+        cmn     r7, #128
+        mvnlt   r7, #127
+        strb    r7, [r3], #1
+        subs    r4, r4, #1
+        bne     8b
+        ldr     r2, [r0, #M_SOUND_END]
+        cmp     r1, r2
+        movhs   r1, #0
+        str     r1, [r0, #M_SOUND]
+        b       7b
         .pool

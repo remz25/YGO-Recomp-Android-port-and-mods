@@ -30,12 +30,20 @@ enum { SIDEWAYS = 0x60 };                                       // tiles from an
 
 // ---- our memory: the end of the large work memory, which the game never touches
 
-enum { FIELD_BLOCKS = 40, SPRITE_FACES = 10, FIRST_FIELD_TILE = 848, FIRST_ROW = 9, NONE = 0xFF, MAGIC = 0x4152 };
+enum { FIELD_BLOCKS = 40, SPRITE_FACES = 10, FIRST_FIELD_TILE = 848, FIRST_ROW = 9, NONE = 0xFF, MAGIC = 0x4153 };   // MAGIC: another one whenever State changes, for older save states
 typedef struct { u16 key, original; u32 used; u8 more, palette; u16 tile; } Face;     // key: card * 2 + sideways, 0 = none
 typedef struct { u32 before[32], ours[32]; } Block;                                      // four tiles
 typedef struct { u32 before[128], ours[128]; } Big;                                    // sixteen
 typedef struct { u32 before[8], ours[8]; } Row;
-typedef struct { const s8 *volatile at; const s8 *start, *end; volatile u32 volume, fade; } Music;
+typedef struct { const s8 *volatile at; const s8 *start, *end; volatile u32 volume, fade; const s8 *volatile sound; const s8 *sound_end; } Music;
+enum { FX_TILES = 3 * 32 + 16 + 4 };                            // the lightning, the ring, sparks
+typedef struct {
+    u8 on, row, targets, listed; u16 claimed;                   // claimed: which picture blocks our tiles lie in
+    u16 blend, alpha, our_blend, our_alpha;                     // what the game has there, and we
+    u32 started, last_call;
+    u16 bolt[3], ring, spark, x[5], line[5];                    // first tiles; the monsters, from left to right
+    u32 colours[8], tiles[FX_TILES * 8];                        // what was there before
+} Effect;
 typedef struct {
     u16 magic, unused, sprite_card, field_card;
     Music music;                                                // hack.s: MUSIC
@@ -47,6 +55,7 @@ typedef struct {
     Row field_rows[16], sprite_rows[16];
     Block blocks[FIELD_BLOCKS];
     Big bigs[SPRITE_FACES];
+    Effect fx;
 } State;
 #define S (*(State *)0x02032000)
 _Static_assert(sizeof(State) <= 0x8000, "memory");
@@ -285,6 +294,7 @@ static Face *sprite_face(u32 card, u32 original, u32 palette) {
     int oldest = NONE;
     for (int i = 0; i < SPRITE_FACES; ++i) {
         Face *f = &S.sprites[i];
+        if (S.fx.on && S.fx.claimed >> i & 1) continue;
         if (f->key == key && f->original == original) return f;
         if ((!f->key || f->used + 4 < S.frame) && (oldest == NONE || f->used < S.sprites[oldest].used)) oldest = i;     // one just shown may still be on screen
     }
@@ -315,10 +325,14 @@ static void return_row(int r) {
 }
 
 // All sprite palettes are spoken for, so ours take rows that no sprite uses in this frame.
+// Colour rows for sprites, best first: the game never loads 6 to 13 in a duel, but 15 for every word it shows, long before the next upload.
+static const u8 row_order[16] = {13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 14, 15};
+
 static void colour_sprites(void) {
     u8 face_of[64], shown[128], row_of[SPRITE_FACES];
     u32 busy = 0, any = 0;
     int n = 0;
+    if (S.fx.on) busy = 1u << S.fx.row;
     for (int i = 0; i < SPRITE_FACES; ++i) any |= S.sprites[i].key;
     for (int r = 0; r < 16; ++r) any |= S.sprite_row_held[r];
     if (!any) return;
@@ -340,7 +354,7 @@ static void colour_sprites(void) {
     for (int i = 0; i < n; ++i) {
         u16 *look = &SPRITES[4 * shown[i] + 2];
         const int k = face_of[*look >> 4 & 63];
-        for (int r = 15; r >= 0 && row_of[k] == NONE; --r) if (!(busy >> r & 1)) { row_of[k] = r; busy |= 1u << r; }
+        for (int j = 0; j < 16 && row_of[k] == NONE; ++j) if (!(busy >> row_order[j] & 1)) { row_of[k] = row_order[j]; busy |= 1u << row_order[j]; }
         const int r = row_of[k];
         const u32 *tiles = (u32 *)(SPRITE_TILES + 32 * S.sprites[k].tile);
         for (int w = 3; w < 128; w += w & 1 ? 3 : 5)            // the game may have loaded its own over ours: two lines of each tile tell
@@ -373,6 +387,188 @@ static void give_back(void) {
         release(block_at(b), &S.block_held[b], S.blocks[b].before, S.blocks[b].ours, 32);
         forget(&S.field[b]);
     }
+}
+
+// ---- card animations, as ../native/card_effects.cpp draws them; effects.py makes the pictures and sounds
+
+typedef struct { const u32 *pictures; const s8 *sound, *sound_end; } Animation;
+#define RAIGEKI ((const Animation *)0x08DD0020)
+enum { STRIKE = 8, STAGGER = 4, LENGTH = 50, DRAWINGS = 10, SAME_CARD = 120, CALL_AGAIN = 0x80, SEEN_THROUGH = 0x400 };
+#define SPRITE_COUNT R8(0x0300069C)
+#define BLEND R16(0x04000050)
+#define ALPHA R16(0x04000052)
+#define BRIGHTNESS R16(0x04000054)
+#define KEYS_NEW R16(0x03000046)
+#define ZONE(p, z) ((const u16 *)(0x0201BFD0 + 0x13C4 * (p) + 0x98 * (z)))
+
+static void send(volatile void *to, const void *from, u32 words) {      // DMA 3
+    volatile u32 *dma = (volatile u32 *)0x040000D4;
+    dma[0] = (u32)from; dma[1] = (u32)to; dma[2] = 0x84000000 | words;
+    while (dma[2] >> 31) {}
+}
+
+// Finds `count` tiles beside each other that no sprite shows; 0 = none. `used`: one bit for each tile.
+static u32 find_tiles(u32 *used, u32 count, u32 step) {
+    for (u32 first = 688; first + count <= 1024; first += step) {
+        u32 t = first;
+        while (t < first + count && !(used[t >> 5] >> (t & 31) & 1)) ++t;
+        if (t < first + count) continue;
+        for (t = first; t < first + count; ++t) used[t >> 5] |= 1u << (t & 31);
+        return first;
+    }
+    return 0;
+}
+
+static u32 *sprite_tiles(u32 first) { return (u32 *)(SPRITE_TILES + 32 * first); }
+
+static void each_part(void (*f)(u32 *at, u32 *kept, u32 words)) {
+    u32 *kept = S.fx.tiles;
+    for (int i = 0; i < 3; ++i, kept += 256) f(sprite_tiles(S.fx.bolt[i]), kept, 256);
+    f(sprite_tiles(S.fx.ring), kept, 128);
+    f(sprite_tiles(S.fx.spark), kept + 128, 32);
+}
+static void keep(u32 *at, u32 *kept, u32 words) { copy(kept, at, words); }
+static void restore(u32 *at, u32 *kept, u32 words) { copy(at, kept, words); }
+
+static int fx_start(u32 caster) {
+    static const u8 width[4][4] = {{1, 2, 4, 8}, {2, 4, 4, 8}, {1, 1, 2, 4}, {0}}, height[4][4] = {{1, 2, 4, 8}, {1, 1, 2, 4}, {2, 4, 4, 8}, {0}};
+    Effect *x = &S.fx;
+    u32 used[32], rows = 0;
+    int n = 0;
+    if (!RAIGEKI->pictures || S.magic != MAGIC || !S.on_duel || !on_duel_screen()) return 0;
+    for (int z = 0; z < 5; ++z) {                               // the opponent's zones run from right to left
+        const int zone = caster ? z : 4 - z;
+        if (!(*ZONE(!caster, zone) & 0x7FFF)) continue;
+        x->x[n] = 56 + 32 * z;
+        x->line[n++] = caster ? 191 : 127;
+    }
+    if (!n) return 0;
+    x->targets = n;
+    for (int i = 0; i < 32; ++i) used[i] = 0;
+    const u16 *oam = (const u16 *)0x07000000;                   // what is on the screen now, and what comes next
+    for (int list = 0; list < 2; ++list, oam = SPRITES)
+        for (int i = 0; i < 128; ++i) {
+            const u32 a = oam[4 * i], b = oam[4 * i + 1], c = oam[4 * i + 2];
+            if ((a & 0x300) == 0x200) continue;
+            const u32 tiles = width[a >> 14][b >> 14] * height[a >> 14][b >> 14] << (a >> 13 & 1);
+            for (u32 t = c & 1023; t < (c & 1023) + tiles && t < 1024; ++t) used[t >> 5] |= 1u << (t & 31);
+            rows |= a >> 13 & 1 ? 0xFFFF : 1u << (c >> 12);
+        }
+    for (int i = 0; i < SPRITE_FACES; ++i)                      // small cards that were just shown keep their place
+        if (S.sprites[i].key && S.sprites[i].used + 4 >= S.frame) used[sprite_blocks[i] >> 5] |= 0xFFFFu << (sprite_blocks[i] & 16);
+    for (int i = 0; i < 3; ++i) if (!(x->bolt[i] = find_tiles(used, 32, 8))) return 0;
+    if (!(x->ring = find_tiles(used, 16, 8)) || !(x->spark = find_tiles(used, 4, 4))) return 0;
+    x->row = NONE;
+    for (int j = 15; j >= 0; --j) if (!(rows >> row_order[j] & 1) && !S.sprite_row_held[row_order[j]]) x->row = row_order[j];
+    if (x->row == NONE) return 0;
+    x->claimed = x->listed = 0;
+    for (int i = 0; i < SPRITE_FACES; ++i) {                    // the others give theirs up
+        const u32 first = sprite_blocks[i], last = first + 15;
+        int hit = x->ring <= last && x->ring + 15u >= first;
+        hit |= x->spark <= last && x->spark + 3u >= first;
+        for (int k = 0; k < 3; ++k) hit |= x->bolt[k] <= last && x->bolt[k] + 31u >= first;
+        if (!hit) continue;
+        x->claimed |= 1 << i;
+        release(sprite_tiles(first), &S.big_held[i], S.bigs[i].before, S.bigs[i].ours, 128);
+        forget(&S.sprites[i]);
+    }
+    each_part(keep);
+    copy(x->colours, row_at(SPRITE_COLOURS, x->row), 8);
+    x->our_blend = x->blend = BLEND; x->our_alpha = x->alpha = ALPHA;
+    x->started = S.frame;
+    x->on = 1;
+    S.music.sound_end = RAIGEKI->sound_end;
+    return 1;
+}
+
+static void fx_end(void) {
+    if (!S.fx.on) return;
+    S.fx.on = 0;
+    for (int i = 0; i < S.fx.listed; ++i) SPRITES[4 * i] = 0x200;       // not shown
+    S.fx.listed = 0;
+    each_part(restore);
+    copy(row_at(SPRITE_COLOURS, S.fx.row), S.fx.colours, 8);
+    BRIGHTNESS = 0;
+    BLEND = S.fx.blend;
+    ALPHA = S.fx.alpha;
+}
+
+static int sprite(int n, int x, int y, u32 shape, u32 size, u32 tile) {
+    if (n >= 128 || y <= -64 || y >= 160 || x <= -64 || x >= 240) return n;
+    SPRITES[4 * n] = shape | SEEN_THROUGH | (y & 255);
+    SPRITES[4 * n + 1] = size | (x & 511);
+    SPRITES[4 * n + 2] = tile | S.fx.row << 12;
+    return n + 1;
+}
+
+// Puts our sprites into the game's list for the next picture. The game has just uploaded and emptied it, so they come first, in front
+// of its own, and there is time: before the upload every line counts.
+void after_upload(void) {
+    static const s8 way[7][2] = {{-26, -37}, {17, -30}, {-9, -41}, {29, -34}, {5, -27}, {-18, -32}, {11, -39}};    // sparks, in 30 frames
+    Effect *x = &S.fx;
+    if (S.magic != MAGIC || !x->on || SPRITE_COUNT) return;
+    const int t = S.frame + 1 - x->started, scroll = *(volatile short *)0x030046A4;
+    int n = 0;
+    for (int i = 0; i < x->targets; ++i) {
+        const int hit = t - STRIKE - i * STAGGER, cx = x->x[i], cy = x->line[i] - scroll;
+        if (hit < 0) continue;
+        for (int k = 0; k < 3; ++k) n = sprite(n, cx - 16, cy - 176 + 64 * k, 0x8000, 0xC000 | (i & 1) << 12, x->bolt[k]);
+        if (hit < 18 && n < 4 * (27 + i)) {                     // a ring that grows: 6 to 32 pixels, on twice its size
+            const int scale = 256 * 15 * 18 / (6 * 18 + 26 * hit + 1);
+            u16 *matrix = &SPRITES[16 * (27 + i) + 3];
+            matrix[0] = matrix[12] = scale; matrix[4] = matrix[8] = 0;
+            n = sprite(n, cx - 32, cy - 32, 0x0300, 0x8000 | (27 + i) << 9, x->ring);
+        }
+        if (hit < 30)
+            for (int k = 0; k < 7; ++k) {
+                const int w = (k + i) % 7, side = i & 1 ? -way[w][0] : way[w][0];
+                n = sprite(n, cx - 4 + side * hit / 30, cy - 4 + way[w][1] * hit / 30 + 62 * hit * hit / 900, 0, 0, x->spark + (hit >> 3));
+            }
+    }
+    SPRITE_COUNT = x->listed = n;
+}
+
+static int least(int a, int b) { return a < b ? a : b; }
+
+// First thing after a picture: our drawings, colours and the light of the whole screen for the next.
+static void fx_light(void) {
+    Effect *x = &S.fx;
+    static const u8 flash[] = {11, 9, 7, 6, 5, 4, 3, 3, 2, 2, 1, 1, 1};    // one for the whole strike: repeated ones can trigger seizures
+    const int t = S.frame - x->started, f = t - STRIKE;
+    const int left = LENGTH - t, white = f >= 0 && f < (int)sizeof flash ? flash[f] : 0;
+    int dark = least(9, least(t * 3 / 2, left * 9 / 12)) - white * 3 / 2;
+    if (dark < 0 && left < 4) dark = 0;
+    // Our sprites are light on top of what is there; all the rest gets darker or brighter.
+    if (BLEND != x->our_blend) x->blend = BLEND;                // the game has changed it
+    if (ALPHA != x->our_alpha) x->alpha = ALPHA;
+    BLEND = x->our_blend = 0x2F00 | (dark < 0 ? 0x80 : 0xC0) | 0x3F;
+    BRIGHTNESS = dark < 0 ? least(16, -dark) : dark;
+    ALPHA = x->our_alpha = 16 | (dark < 0 ? 16 : 16 - dark) << 8;
+    const u32 *pictures = RAIGEKI->pictures;
+    if (t == 0 || t == 1) {
+        send(sprite_tiles(x->ring), pictures + 8 + DRAWINGS * 96 * 8, 128);
+        send(sprite_tiles(x->spark), pictures + 8 + DRAWINGS * 96 * 8 + 128, 32);
+    }
+    if (f == -1) S.music.sound = RAIGEKI->sound;
+    if (f < 0 ? t <= 1 : f % 3 == 0)
+        for (int k = 0; k < 3; ++k) send(sprite_tiles(x->bolt[k]), pictures + 8 + ((x->started + (f < 0 ? 0 : f / 3)) * 7 % DRAWINGS * 96 + 32 * k) * 8, 256);
+    const int strength = least(16, left * 16 / 12);             // the lightning fades with the dark
+    const u16 *colours = (const u16 *)pictures;
+    u16 *to = SPRITE_COLOURS + 16 * x->row;
+    for (int i = 0; i < 16; ++i) {
+        u32 c = colours[i], out = 0;
+        for (int k = 0; k < 15; k += 5) out |= least(31, ((c >> k & 31) * strength >> 4) + (dark < 0 ? -dark : 0)) << k;
+        to[i] = out;
+    }
+}
+
+// The effect's routine is called, once a step: not 0 = it has to wait. B ends the animation.
+u32 raigeki(const u8 *effect) {
+    if (S.magic != MAGIC || effect[4] & 4) return 0;            // negated
+    const int same = S.fx.last_call && S.frame - S.fx.last_call < SAME_CARD;     // it is called again for each monster it destroys
+    S.fx.last_call = S.frame;
+    if (!same && R8(0x0201AA44) == CALL_AGAIN) return fx_start(effect[2] & 1);
+    return S.fx.on;
 }
 
 // ---- boss music: opponents and rules as in ../research/boss-music.md
@@ -423,6 +619,10 @@ void every_frame(void) {
     ++S.frame;
     const int was = S.on_duel;
     S.on_duel = on_duel_screen();
+    if (S.fx.on) {
+        if (!S.on_duel || S.frame - S.fx.started >= LENGTH || (KEYS_NEW & 2 && S.frame - S.fx.started > 2)) fx_end();
+        else fx_light();
+    }
     if (was && !S.on_duel) give_back();
     if (S.on_duel) colour_sprites();
     music();
