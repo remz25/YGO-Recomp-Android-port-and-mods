@@ -328,7 +328,7 @@ between two of them goes on with the next. A boss trial needs a beaten boss, tak
 
 `test_ai.py` puts 58 positions on the field and lets the computer play its turn. Of the 48 that do not ask for a style, 13 went wrong before.
 
-**Whole duels.** The same 69 duels (six bosses, five later lists) with build 0.11 and 0.12: the test player won 9 and 10. So over whole duels no difference in strength can be shown; some bosses end a duel much earlier (turn 4 instead of 6 to 20),
+**Whole duels.** The same 69 duels (seven bosses, five later lists) with build 0.11 and 0.12: the test player won 9 and 10. So over whole duels no difference in strength can be shown; some bosses end a duel much earlier (turn 4 instead of 6 to 20),
 others lose one they had won. No duel stood still. Illegal moves were not counted by themselves: every plan goes through the game's own checks for a Summon or a Spell. What is proven are the 58 positions, not a higher rate of victories.
 
 ## Deck Recipes
