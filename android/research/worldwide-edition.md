@@ -31,7 +31,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | Rivals: words of their own before a duel you ask for, and after the fifth victory | implemented, tested |
 | Slifer the Sky Dragon and his quest; the full run of that build (0.7): 111 parts, 781 checks, no failure | implemented, tested |
 | Obelisk the Tormentor and his quest | implemented, full run: 124 parts, 857 checks, 0 failed. Ra is not built |
-| Duelist Level 1 to 100, 15 titles, 24 feats (7 of them hidden), lifetime milestones, collection rewards, 28 exclusive packs, Duelist Profile | implemented, its own parts tested; full run: see "Tests" |
+| Duelist Level 1 to 100, 15 titles, 24 feats (7 of them hidden), lifetime milestones, collection rewards, 28 exclusive packs, Duelist Profile | implemented; full run of build 0.9: 157 parts, 1038 checks, no failure left (5 parts failed at first through expectations of the tests, not the game, and were repeated) |
 
 Data: [expanded.toml](../worldwide/expanded.toml) (bosses, Championship), [opponents.toml](../worldwide/opponents.toml) (the others' decks), [convergence.toml](../worldwide/convergence.toml) (added cards), [starter_decks.toml](../worldwide/starter_decks.toml), [city.toml](../worldwide/city.toml) (Battle City). Code: [worldwide/hack](../worldwide/hack). What was found out before: `worldwide/audit`.
 | New ATK and DEF for 504 monsters: 479 as in the 2004 version, 25 rounded down to full hundreds, so all monsters have full hundreds. Sangan and the six recruiters find monsters up to 1700 ATK, in all six languages' texts (`stats.toml`, `../cards/balance.toml`) | implemented, tested |
@@ -215,7 +215,7 @@ All values are in `worldwide/progress.toml`; `hack/progress.c` carries them out.
 | Given up, or switched off | nothing: no DP, no XP, nothing counted |
 | Other XP | tournament 100, boss beaten the first time 100, quest 75, Battle City challenge 25, Bronze and Silver feat 25, Gold and hidden feat 50 |
 | Level n to n + 1 | 20 + 2n XP; level 100 at 11,880. Beyond that XP are only counted, to 999,999 |
-| Ladders | Spells activated, Traps activated, Summons, Fusion Summons, Tribute Summons, attacks, duels: 7 ladders with 77 steps |
+| Ladders | Spells activated, Traps activated, Summons, Fusion Summons, Tribute Summons, attacks, duels: 7 ladders with 75 steps |
 | Collection | different cards 50 to 1,000; each Attribute and Type a quarter, half, three quarters, all of what can be won; Legendary Monsters |
 | Packs | five cards of a list, cards you do not own first. They hold cards of the game and of this build; exclusive is the pack, not the card |
 

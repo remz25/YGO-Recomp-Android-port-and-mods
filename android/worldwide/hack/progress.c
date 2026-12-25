@@ -48,7 +48,9 @@ static u32 feats_of(void) {                                         // the duel 
 }
 #define FOUGHT(o, t) (*(volatile t *)(0x02018150 + (o)))            // the battle being fought: zone of the turn player's monster, damage of each side
 // Every command of the duel passes here before it is queued; bit 15: the computer's.
+static void themed_order(u32 what), themed_tributes(u32 p, u32 tributes), themed_fusion(u32 p);      // themed.c
 void seen_order(u32 what, u32 a, u32 b) {
+    themed_order(what & 0xFFFF);
     if (cd->mark != COUNTING || !cd->live) return;
     u32 now = SIDE(0, 0, u16);
     if (now && now < cd->low) cd->low = now;                        // 0 before the duel has begun; and who has none left does not win
@@ -84,8 +86,8 @@ static void counted_arrival(u32 p, u32 how) {                       // from arri
     if (how == 7) count(C_SPECIALS);
     cd->tributed = 0;
 }
-void summon_from_hand(u32 p, u32 at, u32 z, u32 tributes, u32 up) { if (!p) cd->tributed = tributes != 0; normal_summon(p, at, z, tributes, up); }
-void fusion_summon(u32 p, const u32 *c, u32 a, u32 b) { if (!p) count(C_FUSIONS); special_summon(p, c, a, b); }          // Polymerization, Fusion Gate
+void summon_from_hand(u32 p, u32 at, u32 z, u32 tributes, u32 up) { themed_tributes(p & 1, tributes); if (!p) cd->tributed = tributes != 0; normal_summon(p, at, z, tributes, up); }
+void fusion_summon(u32 p, const u32 *c, u32 a, u32 b) { themed_fusion(p & 1); if (!p) count(C_FUSIONS); special_summon(p, c, a, b); }          // Polymerization, Fusion Gate
 
 // ---- in the save ----
 

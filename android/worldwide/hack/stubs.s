@@ -10,6 +10,8 @@
         .word   summon_action, summonable, type_shown, type_icon, type_in_list, attribute_icon, type_in_trunk, choose_target
 @ progress.c
         .word   order_hook, summon_from_hand, fusion_summon
+@ themed.c
+        .word   fusion_materials, fusion_begins, substitute, not_special
 
 @ The card view, 0x0800F25C: r0 = the card's stat word, r5 = the mask of its Type; -> r3 = the Type whose name is written. Attribute 7 is a God: Divine-Beast.
         .thumb_func

@@ -106,6 +106,23 @@ u32 destroy_card(u32 p, u32 z);
 #include "gods.c"
 static u32 kind_now(u32 p, u32 z) { Monster m; if (!face_up(p, z)) return 0; if (is_god(word_at(p, z))) return DIVINE; monster_now(p, z, &m); return m.kind; }
 
+// ---- themed.c, further below ----
+typedef struct {
+    u16 power[2][5];                                                // Power Bond: the monster there has its original ATK twice: the card | 0x8000
+    u16 owed[2];                                                    // and what it costs in the End Phase
+    u8 bonding, coming, tributed, golem;                            // each 1 + player; golem: attacks, until its battle is over
+    u8 golem_zone, fought;
+} Themed;
+#define td ((volatile Themed *)0x0202DF80)
+static u32 cyber_ready(u32 p);
+static u32 cyber_leaves(u32 p);
+static u32 cyber_action(void);
+static void themed_arrival(u32 p, u32 z, u32 how);
+static u32 themed_idle(void);
+static u32 themed_bonus(u32 p, u32 z);
+static int bond_list(u32 p);
+static u32 wasted(u32 card);
+#define NEWEST_IN_GRAVE(p) (SIDE(p, N_GRAVE, u8) - 1)
 // ---------------------------------------------------------------- the summon
 
 static u32 fits(u32 card, u32 kind) {                               // may a monster of this kind be Tributed for it?
@@ -136,6 +153,7 @@ static u32 chosen_card(void) { return LIST[LIST_AT + (LIST_LINE & 3)]; }
 u32 menu_actions(void) {
     u32 r = game_actions();
     if (CURSOR[1] == FUSION_ROW && !CURSOR[0] && my_turn(0) && (phase_now() == 2 || phase_now() == 4) && in_fusion_deck(0)) r |= 1 << 10 | 1;
+    if (CURSOR[1] == HAND_ROW && !CURSOR[0] && number_of(card_here()) == CYBER_DRAGON && cyber_ready(0)) r |= 0x801;       // Special Summon
     if (CURSOR[1] == HAND_ROW && !CURSOR[0] && is_god(card_here())) r = (r & ~0x30) | (god_ready(0) ? 0x21 : 0);        // Summon, never Set
     if (phase_now() == 3 && !CURSOR[0] && !CURSOR[1] && gd->tired >> CURSOR[2] & 1) r &= ~ATTACK;
     return r;
@@ -214,6 +232,7 @@ u32 arrived(u32 a, u32 b, u32 where, u32 d) {
         cv->ritual = 0;
     }
     cv->coming = 0;
+    themed_arrival(p, z, b);
     if (god_arrived(p, z, b)) return 0;                             // the Normal Summon of a God: nothing can be activated, nothing negates it
     return game_arrived(a, b, where, d);
 }
@@ -243,7 +262,8 @@ static u32 computer(void) {                                         // -> 1 whil
         u32 phase = PHASE & 0x1E, changed = phase != cv->phase;
         cv->phase = phase;
         if (!changed || !my_turn(1) || (phase_now() != 2 && phase_now() != 4)) return 0;
-        if (obelisk_plan()) cv->computer = 20;
+        if (cyber_ready(1)) cv->computer = 30;
+        else if (obelisk_plan()) cv->computer = 20;
         else if (god_plan()) cv->computer = 10;
         else if (in_fusion_deck(1) && computer_plans()) cv->computer = 1;
         else return 0;
@@ -255,6 +275,8 @@ static u32 computer(void) {                                         // -> 1 whil
     case 4: summon(1); return 1;
     case 10: case 11: case 12: tribute(1, gd->zone[cv->computer - 11]); return 1;
     case 13: god_comes(1, cv->card); return 1;
+    case 30: cv->entry = cyber_leaves(1); return 1;
+    case 31: { u32 c = cv->entry; if (c) special_summon(1, &c, 1, 1); cv->computer = 0; cv->phase = 0xFF; return 1; }      // then the phase's other plans
     case 20: queue_trigger((word_at(1, gd->hit.z) & 0xFFF) | gd->hit.z << 16 | 2 << 21 | 0x22 << 25 | 1u << 31, 0); return 1;
     }
     return cv->computer = 0;
@@ -266,7 +288,7 @@ u32 idle(void) {
     u32 r = game_idle();
     if ((u16)r) return r;
     if (cv->turn != TURN) {
-        if (!TURN) for (u32 i = 0; i < sizeof *gd; i++) ((volatile u8 *)gd)[i] = 0;
+        if (!TURN) for (u32 i = 0; i < 0x80 + sizeof *td; i++) ((volatile u8 *)gd)[i] = 0;
         gd->tired = 0; cv->turn = TURN; cv->used = cv->coming = cv->arrived = cv->computer = cv->ritual = 0; cv->collected = 0; cv->phase = 0xFF;
         for (u32 i = 0; i < 10; i++) cv->bites[0][i] = 0;
         for (u32 i = 0; i < 2; i++) if ((u16)(TURN - cv->guard_turn[i]) > 1) cv->guard_card[i] = 0;
@@ -280,12 +302,13 @@ u32 idle(void) {
             return 1;
         }
     }
-    if (god_idle()) return 1;
+    if (god_idle() || themed_idle()) return 1;
     return computer();
 }
 
 // Cyber-Stein and Summoner of Illusions: "1 Fusion Monster". A Convergence Monster is not one.
 int list_for(u32 p, u32 id, u32 x, u32 y) {
+    if (id == card_id(POWER_BOND)) return bond_list(p & 1);
     int r = game_list_for(p, id, x, y);
     if (id != 0x1A3 && id != 0x5E8) return r;
     u32 n = 0;
@@ -356,7 +379,7 @@ void monster_with_bonus(u32 p, u32 z, Monster *m) {
         for (u32 i = 0; i < 5; i++)
             if (i != z && face_up(p, i) && boss_of(word_at(p, i)) == now && !switched_off(p, i)) bonus += now == FAIRY ? 500 : 300;
     if (field_spell_now() == TOON_KINGDOM_ID && is_toon(number_of(card))) bonus += 500, m->def += 500;
-    m->atk += bonus;
+    m->atk += bonus + themed_bonus(p, z);
     god_worth(p, z, m);
 }
 
@@ -366,7 +389,7 @@ void new_turn(void) {
     u32 p = COMMAND >> 15;
     for (u32 z = 0; z < 5; z++) {
         u32 t = boss_of(word_at(p, z));
-        if (t == WARRIOR || t == BEAST_WARRIOR || t == PLANT) ZONE(p, z)[7] |= 0x20;
+        if (t == WARRIOR || t == BEAST_WARRIOR || t == PLANT || number_of(word_at(p, z)) == CYBER_TWIN) ZONE(p, z)[7] |= 0x20;
     }
 }
 u32 may_act(u32 card, u32 p, u32 z) {
@@ -414,13 +437,26 @@ static int first_place(u32 p, u32 places) {
         if (may_point(p, z < 5 ? 0 : z < 10 ? 5 : 10, z < 5 ? z : z < 10 ? z - 5 : 0, places)) return p | z << 8;
     return -1;
 }
+#define MUST 0x80000000                                             // the effect is not optional: the computer hits its own side if there is nothing else; and it chooses well
+static int best_place(u32 places) {                                 // of the player's cards: the strongest face-up monster, else a face-down one, else the first Spell or Trap Card
+    int best = -1, at = -1;
+    Monster m;
+    for (u32 z = 0; z < 5; z++) if (may_point(0, 0, z, places)) {
+        int atk = 1500;
+        if (face_up(0, z)) monster_with_bonus(0, z, &m), atk = m.atk;
+        if (atk > best) best = atk, at = z << 8;
+    }
+    return at < 0 ? first_place(0, places) : at;
+}
 // Choose up to `most` cards, one after the other. Steps 0x80 and 0x7D say what to do, 0x7F and 0x7C move the cursor.
 static u32 point(Entry *e, u32 me, u32 places, u32 most, u32 (*act)(Entry *, u32), const char *first, const char *second) {
-    u32 step = STEP, other = 1 - me, second_one = step == 0x7D || step == 0x7C;
+    u32 step = STEP, other = 1 - me, second_one = step == 0x7D || step == 0x7C, must = places & MUST;
     int place;
+    places &= ~MUST;
     if (step == 0x80 || step == 0x7D) {
         place = first_place(other, places);
-        if (place < 0 && !me) place = first_place(me, places);
+        if (me && place >= 0 && must) place = best_place(places);
+        if (place < 0 && (!me || must)) place = first_place(me, places);
         if (place < 0) return 0;
         if (!me) return message(second_one ? second : first), step - 1;
     } else {
@@ -660,6 +696,7 @@ static u32 holds(u32 p, u32 number) {                               // where a c
     return 0;
 }
 // A card leaves the field for the Graveyard; by_effect: destroyed, not Tributed.
+#include "themed.c"
 static void gone(u32 p, u32 z, u32 c, u32 by_effect) {
     u32 owner = c >> 12 & 1;
     c &= 0xFFF;
@@ -693,6 +730,7 @@ void ritual_summon(u32 p, const u32 *c, u32 a, u32 b) { cv->ritual = 1 + p; if (
 // Arcane Suppression: may this card be activated? Not a Spell Card of its opponent, unless it lies face-up already.
 static u32 suppressed(Entry *e) {
     u32 p = e->who & 1;
+    if (held_back(e)) return 1;                                     // Ancient Gear Golem attacks
     if ((STATS[number_of(e->card)] >> 20 & 31) != SPELL) return 0;
     for (u32 z = 0; z < 5; z++) if (stands(!p, z, ARCANE_SUPPRESSION)) return 1;
     return 0;
@@ -701,7 +739,7 @@ static u32 suppressed(Entry *e) {
 u32 activable_in_hand(Entry *e, u32 a, u32 b) { e->who &= 1; return suppressed(e) ? 0 : can_activate(e, a, b); }
 u32 activable(Entry *e, u32 a, u32 b) {
     u32 p = e->who & 1, z = e->who >> 4 & 63;
-    if (z >= 5 && z < 11 && face_up(p, z) && (word_at(p, z) & 0xFFF) == (e->card & 0xFFF)) return can_activate(e, a, b);
+    if (z >= 5 && z < 11 && !held_back(e) && face_up(p, z) && (word_at(p, z) & 0xFFF) == (e->card & 0xFFF)) return can_activate(e, a, b);
     return suppressed(e) ? 0 : can_activate(e, a, b);               // here the entry is complete, and its kind matters: what a Trap answers
 }
 // The condition of the added Spell Cards in the game's effect table.
@@ -712,12 +750,14 @@ u32 spell_condition(Entry *e) {
     case SACRIFICIAL_OFFERING: return possible(me, FROM_GRAVE, SMALL) != 0;
     case RITUAL_RECOVERY:      return possible(me, TO_HAND, RITUAL_SPELL) != 0;
     case GRAVEYARD_REBIRTH:    return SIDE(me, N_GRAVE, u8) >= 5;
+    case POWER_BOND:           return can_bond(me);
     }
     return 1;
 }
 // The computer tries Pot of Greed first of all, and then these.
 u32 try_spell(u32 id) {
     if (game_try_spell(id)) return 1;
+    if (bond_worth() && game_try_spell(card_id(POWER_BOND))) return 1;
     for (u32 n = RITUAL_CALLING; n <= GRAVEYARD_REBIRTH; n++) {
         u32 no = 0;
         if (n == RITUAL_CALLING) for (u32 i = 0; i < SIDE(1, N_HAND, u8); i++) no |= wanted(1, SEARCH, RITUAL_MONSTER, i, PILE(1, IN_HAND)[i]);
@@ -762,6 +802,8 @@ u32 resolve(Entry *e) {
     if (e->flags & 4) return 0;                                     // negated
     u32 n = number_of(e->card);
     if (is_god(n)) return god_effect(e, me, z);
+    if (n == POWER_BOND) return bond(e, me);
+    if (is_monarch(n)) return monarch(e, me, n);
     if ((n >= ARCANE_SUPPRESSION && n != CRIMSON_AVENGER) || n < FIRST_CARD) return other_effect(e, me, z, n);
     switch (e->who >> 10) {
     case 0x22: return arrival(e, me, e->card);

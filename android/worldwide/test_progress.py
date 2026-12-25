@@ -40,7 +40,9 @@ def due(i, n): return sum(dp for at, dp in LADDERS[i]["steps"] if at <= n), sum(
 
 
 def counted(what, d, want):
-    got = now(d.g); check(f"{what}: {', '.join(f'{v} {k}' for k, v in want.items()) or 'nothing'}", got == want, got)
+    got = now(d.g)
+    if "destroyed" not in want: got.pop("destroyed", None)          # counted since the feats, checked with them
+    check(f"{what}: {', '.join(f'{v} {k}' for k, v in want.items()) or 'nothing'}", got == want, got)
 
 
 def chosen(d, card, zones=(0, 1)):
@@ -113,7 +115,7 @@ def traps():
     d = Duel(later=True); learn(d); g = d.g; w = cards(1, atk=1500, level=4)[0]; big = cards(1, atk=2400)[0]
     for trap in ("Trap Hole", "Mirror Force"):
         d.case([w] if trap == "Mirror Force" else [], [big] if trap == "Mirror Force" else [], my_spells=[-named(trap)[0]], hand=[22]); g.write(zone(0, 5) + 0x91, [4]); pile(g, 1, HAND, [big if 0 else w]); pile(g, 1, DECK, [24] * 20); answer(d, named(trap)[0]); g.shot()
-        got = now(g); check(f"{trap} of the player in the computer's turn: one Trap, none of the computer's Summons or attacks", got == dict(traps=1) and named(trap)[0] in in_pile(g, 0, GRAVE), (got, on_field(g, 0), in_pile(g, 0, GRAVE)))
+        got = now(g); got.pop("destroyed", None); check(f"{trap} of the player in the computer's turn: one Trap, none of the computer's Summons or attacks", got == dict(traps=1) and named(trap)[0] in in_pile(g, 0, GRAVE), (got, on_field(g, 0), in_pile(g, 0, GRAVE)))
     d.case([], [big], hand=[22]); pile(g, 1, HAND, [named("Fissure")[0], w]); pile(g, 1, DECK, [24] * 20); computer_turn(d); counted("the computer Summons, casts and attacks", d, {})
     g.sheet("count_traps", 4)
 

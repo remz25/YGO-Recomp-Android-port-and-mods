@@ -36,11 +36,14 @@ static void god_comes(u32 p, u32 number) {
     SIDE(p, 8, u8) = SIDE(p, 8, u8) | 0x30;                         // the turn's Normal Summon is used, as the game's own path marks it
 }
 // "Can it be Summoned or Set", for the menu and the computer: never by the game's rules.
-u32 summonable(u32 p, u32 card) { return is_god(card) ? 0 : game_summonable(p, card); }
+static u32 wasted(u32 card);
+static u32 cyber_action(void);
+u32 summonable(u32 p, u32 card) { return is_god(card) || (p && wasted(card)) ? 0 : game_summonable(p, card); }
 
 // The action Summon of the menu, called every frame until bit 1 of MENU is gone.
 void summon_action(u32 up, u32 special) {
     u32 card = number_of(DUEL(0x1B28, u16)), n = 0;
+    if (card == CYBER_DRAGON && special) { if (!cyber_action()) MENU = MENU & ~2; return; }
     if (!is_god(card)) { game_summon(up, special); return; }
     switch (MENU_STEP >> 2 & 0xFF) {
     case 0:

@@ -26,6 +26,9 @@ others = [
 continuous = ["Thousand-Eyes Offering"]                             # Continuous Spell Card; the other four are Normal Spell Cards
 # The Egyptian Gods, behind all others: hack/gods.c. They come from their quests (quests.toml) only: in no pack, shop, prize or trade.
 gods = ["Slifer the Sky Dragon", "Obelisk the Tormentor"]
+# The themed cards: hack/themed.c. They come from the themed duelists (themed.toml) only.
+themed = ["Cyber Dragon", "Cyber Twin Dragon", "Cyber End Dragon", "Power Bond", "Ancient Gear Golem", "Zaborg the Thunder Monarch", "Granmarg the Rock Monarch",
+    "Mobius the Frost Monarch", "Thestalos the Firestorm Monarch", "Raiza the Storm Monarch", "Caius the Shadow Monarch"]
 # Two monsters of the game itself without an effect get the one they have in the 2004 version. Their values and pictures stay as they are.
 [effect_for]
 "Bone Mouse" = "When this card is sent from the field to the Graveyard: add 1 \"Skull Servant\" from your Deck to your hand. Then shuffle your Deck."
@@ -202,3 +205,119 @@ def = 4000
 effect = "hack/gods.c"
 art = "gods/obelisk.png"
 text = "Requires 3 Tributes to Normal Summon. Cannot be Set. Its Normal Summon cannot be negated or answered. Cannot be targeted by card effects. You can Tribute 2 monsters: destroy all monsters your opponent controls. This card cannot attack the turn you do. If Special Summoned, this card goes to the Graveyard in the End Phase."
+
+[[card]]
+name = "Cyber Dragon"
+attribute = "LIGHT"
+type = "Machine"
+level = 5
+atk = 2100
+def = 1600
+effect = "hack/themed.c"
+art = "themed/cyber_dragon.png"
+text = "If your opponent controls a monster and you control none, you can Special Summon this card from your hand."
+
+[[card]]
+name = "Cyber Twin Dragon"
+attribute = "LIGHT"
+type = "Machine"
+level = 8
+atk = 2800
+def = 2100
+effect = "hack/themed.c"
+art = "themed/cyber_twin_dragon.png"
+text = "\"Cyber Dragon\" + \"Cyber Dragon\". Fusion Summon it with these 2 monsters only, not with substitutes. This card can attack twice during each Battle Phase."
+
+[[card]]
+name = "Cyber End Dragon"
+attribute = "LIGHT"
+type = "Machine"
+level = 10
+atk = 4000
+def = 2800
+effect = "hack/themed.c"
+art = "themed/cyber_end_dragon.png"
+text = "\"Cyber Dragon\" + \"Cyber Dragon\" + \"Cyber Dragon\". Fusion Summon it with these 3 monsters only, not with substitutes. When it attacks a Defense Position monster with less DEF than its ATK, the difference is inflicted as battle damage."
+
+[[card]]
+name = "Power Bond"
+effect = "hack/themed.c"
+art = "themed/power_bond.png"
+text = "Fusion Summon a Machine Fusion Monster, using monsters from your hand or field. It gains ATK equal to its original ATK. During the End Phase of this turn you take damage equal to its original ATK."
+
+[[card]]
+name = "Ancient Gear Golem"
+attribute = "EARTH"
+type = "Machine"
+level = 8
+atk = 3000
+def = 3000
+effect = "hack/themed.c"
+art = "themed/ancient_gear_golem.png"
+text = "Cannot be Special Summoned. If it attacks, your opponent cannot activate Spell or Trap Cards until the battle is over. When it attacks a Defense Position monster with less DEF than its ATK, the difference is inflicted as battle damage."
+
+[[card]]
+name = "Zaborg the Thunder Monarch"
+attribute = "LIGHT"
+type = "Thunder"
+level = 5
+atk = 2400
+def = 1000
+effect = "hack/themed.c"
+art = "themed/zaborg.png"
+text = "When this card is Tribute Summoned: destroy 1 monster on the field."
+
+[[card]]
+name = "Granmarg the Rock Monarch"
+attribute = "EARTH"
+type = "Rock"
+level = 6
+atk = 2400
+def = 1000
+effect = "hack/themed.c"
+art = "themed/granmarg.png"
+text = "When this card is Tribute Summoned: destroy 1 Set card on the field."
+
+[[card]]
+name = "Mobius the Frost Monarch"
+attribute = "WATER"
+type = "Aqua"
+level = 6
+atk = 2400
+def = 1000
+effect = "hack/themed.c"
+art = "themed/mobius.png"
+text = "When this card is Tribute Summoned: you can destroy up to 2 Spell or Trap Cards on the field."
+
+[[card]]
+name = "Thestalos the Firestorm Monarch"
+attribute = "FIRE"
+type = "Pyro"
+level = 6
+atk = 2400
+def = 1000
+effect = "hack/themed.c"
+art = "themed/thestalos.png"
+text = "When this card is Tribute Summoned: your opponent discards 1 random card. If it is a monster, your opponent takes damage equal to its Level x 100."
+
+[[card]]
+name = "Raiza the Storm Monarch"
+attribute = "WIND"
+type = "Winged Beast"
+level = 6
+atk = 2400
+def = 1000
+effect = "hack/themed.c"
+art = "themed/raiza.png"
+text = "When this card is Tribute Summoned: return 1 card on the field to the top of its owner's Deck."
+
+[[card]]
+name = "Caius the Shadow Monarch"
+attribute = "DARK"
+type = "Fiend"
+level = 6
+atk = 2400
+def = 1000
+effect = "hack/themed.c"
+art = "themed/caius.png"
+text = "When this card is Tribute Summoned: remove 1 card on the field from play. If it was a DARK monster, inflict 1000 damage to your opponent."

@@ -142,7 +142,7 @@ def patch(rom):
     if bytes(rom[CODE:CODE_LIMIT]).strip(b"\0\xff"): sys.exit("The space for the code is not free.")
     rom[CODE:CODE + len(code)] = code
     day_begins, map_step, map_chosen, map_duel_over, make_deck, make_our_pack, new_game, speech_, background = struct.unpack_from("<9I", code)
-    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<54I", code, 36)
+    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<58I", code, 36)
 
     def pointer(at, old, new):
         assert u32(at) == old, hex(at)
@@ -191,7 +191,7 @@ def patch(rom):
     rom[0x39752:0x39756] = bl(0x39752, far(rest[11]))
     # ---- Convergence Summoning, hack/converge.c ----
     first = min(new.values())
-    assert first == 1087 and new["Toon Kingdom"] == 1113 and new["Blazewing Emperor"] == 1114 and len(new) == 60 and new["Slifer the Sky Dragon"] == 1145 and u32(0xC00000 + 4 * first) >> 18 & 3 == 2, "converge.c: FIRST_CARD, CARDS, STATS, TOON_KINGDOM, COLLECTION"
+    assert first == 1087 and new["Toon Kingdom"] == 1113 and new["Blazewing Emperor"] == 1114 and len(new) == 71 and new["Slifer the Sky Dragon"] == 1145 and new["Cyber Dragon"] == 1147 and new["Caius the Shadow Monarch"] == 1157 and u32(0xC00000 + 4 * first) >> 18 & 3 == 2, "converge.c: FIRST_CARD, CARDS, STATS, TOON_KINGDOM, COLLECTION"
     assert sorted(n for c, n in number.items() if ("Toon" in c or "Manga" in c) and c not in ("Toon World", "Toon Kingdom")) == [608, 609, 610, 611, 801], "converge.c: is_toon"
 
     def calls(old, to, count, far=far):                                      # every call of a routine goes to ours, which calls it itself
@@ -220,7 +220,7 @@ def patch(rom):
     call(0x50812, 0x64864, far(rest[19]))                           # the summon of all 16 Ritual Spell Cards
     for a in (0x35524, 0x6B9D2, 0x6D23E): call(a, 0x3539C, far(rest[21]))              # may a card of the hand be activated?
     # the Gods, hack/gods.c: the menu's Summon and Set; "can it be summoned?" for menu and computer; their Type, Attribute and its icon in the card view
-    call(0x25B34, 0x53CE8, far(rest[29]))
+    ours = far(rest[29]); call(0x25B34, 0x53CE8, ours); call(0x25B42, 0x53CE8, ours)
     calls(0x62ADC, rest[30], 15)
     assert u16(0xF25C) == 0x4028 and u16(0xF25E) == 0x0D03
     rom[0xF25C:0xF260] = bl(0xF25C, far(rest[31]))
@@ -240,6 +240,11 @@ def patch(rom):
     # ---- lifetime counters, hack/progress.c ----
     assert bytes(rom[0x264D0:0x264DC]) == struct.pack("<6H", 0xB5F0, 0x0400, 0x0C04, 0x0409, 0x0C0D, 0x0412), "order"
     rom[0x264D0:0x264DC] = struct.pack("<HHII", 0x4778, 0x46C0, 0xE51FF004, rest[37])      # bx pc; nop; ldr pc, [pc, #-4]
+    call(0x477AE, 0x47158, far(rest[41]))                           # the themed cards, hack/themed.c: what a Fusion takes, when it is carried out
+    call(0x36480, 0x47158, far(rest[40])); call(0x5179A, 0x47158, far(rest[40]))        # and when it is asked if there is one
+    call(0x47C7C, 0x46B98, far(rest[42]))                           # may this one stand for another?
+    there = far(rest[43])
+    for a in SPECIALS: call(a, 0x10D64, there)      # "cannot be Special Summoned", where it is not asked in one breath with "can it be Summoned?"
     calls(0x642F8, rest[38], 11, far_keeping)                       # Normal Summon and Set: with Tributes?
     call(0x47F2C, 0x64864, far(rest[39]))                           # the summon of Polymerization, which Fusion Gate uses too
     call(0x7862A, 0x78338, far_keeping(rest[34]))                   # trunk and deck
@@ -267,7 +272,7 @@ def patch(rom):
     PALETTE_AT, last = added_cards.NEW_PALETTES, max(new.values())
     make_gba.PALETTES, make_gba.PICTURES = PALETTE_AT, added_cards.NEW_PICTURES
     thumbs = b"".join(make_gba.thumb(rom, n) for n in range(1, last + 1))
-    assert last == 1146 and not bytes(rom[THUMBS:THUMBS + len(thumbs)]).strip(b"\0\xff"), "pictures.c: CARDS, THUMBS"
+    assert last == 1157 and not bytes(rom[THUMBS:THUMBS + len(thumbs)]).strip(b"\0\xff"), "pictures.c: CARDS, THUMBS"
     rom[THUMBS:THUMBS + len(thumbs)] = thumbs
     for at, there, to in ((0x74E94, "0004020c", rest[5]), (0x74FC0, "0004030c", rest[6]), (0x73B80, "10b512040004000c", rest[7]), (0x89C08, "f0b50904090c1204", rest[8]), (0x896B0, "f0b5474680b40024", rest[10])):
         there = bytes.fromhex(there)
@@ -280,7 +285,7 @@ def patch(rom):
     ids = [u16(added_cards.NEW_NUMBERS + 2 * n) for n in sorted(new.values())]
     assert ids == sorted(ids) and ids[0] > u32(EFFECTS + 24 * COUNT - 24)
     plain = {u16(added_cards.NEW_NUMBERS + 2 * new[c]) for c in OTHERS if "effect" not in OTHERS[c]}
-    spells = {u16(added_cards.NEW_NUMBERS + 2 * new[c]) for c in OTHERS if "attribute" not in OTHERS[c]}
+    spells = {u16(added_cards.NEW_NUMBERS + 2 * new[c]) for c in OTHERS if "attribute" not in OTHERS[c]} | {u16(added_cards.NEW_NUMBERS + 2 * new["Power Bond"])}
     ids = [u16(added_cards.NEW_NUMBERS + 2 * number[c]) for c in ("Bone Mouse", "Clown Zombie")] + [i for i in ids if i not in plain]
     yami = [u32(EFFECTS + 24 * i) for i in range(COUNT)].index(0x14E)                          # Toon Kingdom is a Field Spell and resolves like Yami
     kingdom = u16(added_cards.NEW_NUMBERS + 2 * new["Toon Kingdom"])
@@ -316,7 +321,14 @@ def patch(rom):
     size = 2 * (max(new.values()) + 1)
     rom[twice:twice + size] = rom[added_cards.NEW_NUMBERS:added_cards.NEW_NUMBERS + size]
     struct.pack_into("<H", rom, twice + 2 * new["Supreme General, World Conqueror"], 0x538)
+    struct.pack_into("<H", rom, twice + 2 * new["Cyber Twin Dragon"], 0x538)
     for a in (0x582EE, 0x59BAC): pointer(by[a], 0x8000000 + added_cards.NEW_NUMBERS, 0x8000000 + twice)
+    # Cyber End Dragon and Ancient Gear Golem: damage through Defense Position, like Mad Sword Beast, by one more such list.
+    pierce = twice + size + 3 & ~3
+    rom[pierce:pierce + size] = rom[added_cards.NEW_NUMBERS:added_cards.NEW_NUMBERS + size]
+    for c in ("Cyber End Dragon", "Ancient Gear Golem"): struct.pack_into("<H", rom, pierce + 2 * new[c], 0x53D)
+    assert by[0x24D20] == 0x24D60 and pierce + size <= FRAME
+    pointer(0x24D60, 0x8000000 + added_cards.NEW_NUMBERS, 0x8000000 + pierce)
     # ---- animations of the key cards ----
     effect_table = u32(min(where[0x8000000 + EFFECTS])) - 0x8000000
     rom = animations.lay(rom, effect_table, COUNT + len(ids), {**number, **new}, lambda n: u16(added_cards.NEW_NUMBERS + 2 * n), *rest[12:15])
@@ -327,6 +339,7 @@ def patch(rom):
     return bytes(rom)
 
 
+SPECIALS = (0x32950, 0x378D0, 0x38030, 0x3FBC2, 0x41406, 0x4266E, 0x4295E, 0x4483A, 0x50C62, 0x51BB2, 0x5293E, 0x64782, 0x65492, 0x655CA, 0x6C002, 0x6C0F8, 0x6CB6C)
 BOXES = 0x13F8000                                                   # the pictures of the three deck boxes; to 0x1400000, where the card pictures begin
 SOURCE = {c["name"]: c for c in tomllib.load(open(os.path.join(HERE, "../cards/cards.toml"), "rb"))["card"]}
 OTHERS = {c: SOURCE[c] for c in tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["others"]}
@@ -383,7 +396,7 @@ def quest_data(rom, config, duelists, card, ids, string, put, speech, first, lim
             k = duelists.index(s["opponent"]) if deck else 0
             stages += struct.pack("<4B4H4I", places.index(s["place"]), k, music(k) if deck else 0, 0, say(s["speaker"], s["say"]), say(s["speaker"], s["won"]) if deck else 0,
                                   say(s["speaker"], s["lost"]) if deck else 0, 0, string(s["who"]), *map(string, s["goal"]), ids([card(c) for c, n in deck.items() for _ in range(n)]) if deck else 0)
-        if new.get(q["card"], 0) < 1145: sys.exit(f"{q['name']}: the reward must be a God.")
+        if not 1145 <= new.get(q["card"], 0) <= 1146: sys.exit(f"{q['name']}: the reward must be a God.")
         out += struct.pack("<2I4H4B", string(q["name"]), put(stages), q["wins"], card(q["card"]), say(q["speaker"], q["opens"]), say(q["speaker"], q["ever"]), len(q["stage"]), 0, 0, 0)
     return struct.pack("<2I", put(out), len(quests)) + progress_data(rom, string, put, card, ids, number, new), said
 

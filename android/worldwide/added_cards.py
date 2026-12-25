@@ -21,6 +21,7 @@ TYPES = ["Dragon", "Zombie", "Fiend", "Pyro", "Sea Serpent", "Rock", "Machine", 
          "Winged Beast", "Fairy", "Spellcaster", "Thunder", "Reptile"]
 # Loops over all cards that must see the new ones: what is owned, and the deck editor. The others stay as they are on purpose: the prizes
 # drawn at random from all cards (0x9D9C, 0x75944) and the computer's random decks (0x68FB0) must never bring a Convergence Monster.
+FUSIONS = ("Cyber Twin Dragon", "Cyber End Dragon")               # ordinary Fusion Monsters
 LAST_CARD = [0x76B18, 0x7B4D2, 0x7B5C6, 0x7B5E2, 0x7D9A0, 0x80208, 0x820EC, 0x83AF2, 0x83C56]
 
 
@@ -56,7 +57,7 @@ def add(rom, wanted):
     """wanted: convergence.toml, names of cards in ../cards/cards.toml or its own in the order of their new numbers, and the first ID. -> name to number"""
     source = {c["name"]: c for c in tomllib.load(open(os.path.join(HERE, "../cards/cards.toml"), "rb"))["card"] + wanted["card"]}
     spells = set(wanted["spells"])
-    cards = [source[n] for n in wanted["cards"] + wanted["spells"] + wanted["two_material"] + wanted["others"] + wanted["gods"]]
+    cards = [source[n] for n in wanted["cards"] + wanted["spells"] + wanted["two_material"] + wanted["others"] + wanted["gods"] + wanted["themed"]]
     last, first_id = OLD + len(cards), wanted["first_id"]
     if last >= PLACES: sys.exit(f"There are {PLACES} places for cards.")
     rom.extend(bytes(0x2000000 - len(rom)))
@@ -98,7 +99,7 @@ def add(rom, wanted):
         if c["name"] in spells: word = 0x1640000                    # Field Spell Card
         elif "attribute" not in c: word = 0x1600000 | (4 if c["name"] in wanted["continuous"] else 0) << 17      # Spell Card: Normal, Continuous
         else:                                                       # monster: Fusion frame for the Convergence Monsters, else with or without an effect; a Divine-Beast: see hack/gods.c
-            frame = (1 if "effect" in c else 0) if c["name"] in wanted["others"] + wanted["gods"] else 2
+            frame = (1 if "effect" in c else 0) if c["name"] in wanted["others"] + wanted["gods"] + [n for n in wanted["themed"] if n not in FUSIONS] else 2
             word = c["def"] // 10 | c["atk"] // 10 << 9 | frame << 18 | (20 if c["type"] == "Divine-Beast" else TYPES.index(c["type"]) + 1) << 20 | c["level"] << 25 | ATTRIBUTES[c["attribute"]] << 29
         struct.pack_into("<I", rom, stats + 4 * n, word)
         for t in names: rom[t + 64 * n:t + 64 * n + 64] = c["name"].encode("latin1").ljust(64, b"\0")

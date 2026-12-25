@@ -36,6 +36,7 @@ def through(g, name, measure=False):
         if still > 250: break
         seen |= {c for c in V.on_field(g, 1) + V.in_pile(g, 1, V.GRAVE) if c}
         side, part = V.phase(g)
+        if not side and still > 100 and still % 20 == 0: g.press("b", 60); g.press("right", 14); g.press("a", 40); continue       # "Resolve it as part of a Chain?": NO
         if side and still == 121: print(f"       {name}: asks the player in turn {g.u16(V.TURN)}")
         if side and still > 120: g.press(("b", "right", "a", "start", "a")[i % 5], 30)       # the player has to choose something, a card to discard perhaps
         elif side: g.press("a", 8) if V.message(g) else g.run(12)

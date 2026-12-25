@@ -95,7 +95,7 @@ def wins():
     check("switched off right behind the duel: day and DP go together", (d == 100) == (day == 3), (d, day))
     for how in ("lost", "drawn"):
         g = T.Game(3, blk=blk(dp=100)); ordinary(g, how); g.map(); check(f"{how}: nothing", g.block()["dp"] == 100 and g.day() == 4)
-    g = T.Game(3, blk=blk(dp=999990)); ordinary(g, "won"); g.map(); g.run(20); g.shot(); check("DP stop at 999,999", g.block()["dp"] == 999999)
+    g = T.Game(3, blk=blk(dp=999990)); ordinary(g, "won"); g.map(); g.run(20); g.shot(); b = g.block(); check("DP stop at 999,999", b["dp"] + b["taken"] == 999999, b)
     g.sheet("eco_wins", 5)
 
 
