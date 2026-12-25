@@ -78,6 +78,7 @@ def add(rom, wanted):
         return new
     stats, numbers, palettes = move(STATS, 4), move(NUMBERS, 2), move(PALETTES, 128)
     names = [move(n, 64) for n in NAMES]
+    global ENGLISH; ENGLISH = names[0]
     tables, at = at, NEW_PICTURES
     move(PICTURES, PICTURE)
     at = tables

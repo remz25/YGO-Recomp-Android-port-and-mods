@@ -29,7 +29,7 @@ def own(g, cards):
 
 
 def pages():
-    names(); g = T.Game(3, blk=dict(points=200, money=57, rank=3, victories=23, beaten=0b111, times=(5, 1, 1) + (0,) * 13, challenges=0b101, titles=1))
+    names(); g = T.Game(3, blk=dict(points=200, money=57, economy=0, rank=3, victories=23, beaten=0b111, times=(5, 1, 1) + (0,) * 13, challenges=0b101, titles=1))
     for q in range(P_CITY, P_BACK + 1):
         ok = page(g, q); g.shot()
         for _ in range(13): g.press("down", 8)
@@ -42,32 +42,13 @@ def pages():
 
 
 def rank():
-    g = T.Game(3, blk=dict(points=29, money=29, victories=9, pending=1, called=1)); g.map()
+    g = T.Game(3, blk=dict(points=29, victories=9, pending=1, called=1)); g.map()
     before = g.block(); ordinary(g, "won"); g.map(); b = g.block()
-    check("a victory counts, even while a boss is waiting", (b["points"], b["money"], b["victories"]) == (31, 31, 10), b)
+    check("a victory counts, even while a boss is waiting", (b["points"], b["victories"]) == (31, 10), b)
     check("the new rank is announced once", b["rank"] == 1, b["rank"]); g.shot()
     ordinary(g, "lost"); g.map(); check("a defeat costs nothing and brings nothing", g.block()["points"] == 31)
-    g = T.Game(3, blk=dict(points=9999, money=9999, rank=7)); g.map(); ordinary(g, "won"); g.map(); b = g.block(); check("points stop at 9999", b["points"] == b["money"] == 9999, b)
+    g = T.Game(3, blk=dict(points=9999, rank=7)); g.map(); ordinary(g, "won"); g.map(); b = g.block(); check("points stop at 9999", b["points"] == 9999, b)
     g.sheet("city_rank")
-
-
-def shop():
-    names(); g = T.Game(3, blk=dict(money=26, points=26, beaten=1)); n = g.cards()
-    page(g, P_SHOP); row(g, 1); g.press("a", 60); seen = g.block()
-    check("bought: 10 points less, 5 cards owed, in one store", seen["money"] == 16 and seen["reward"] and seen["points"] == 26, seen)
-    chip = g.chip(); g.shot(); g.until(lambda: g.mode() in ("day", "map"), snap=6); g.map()
-    kinds = [struct.unpack_from("<I", T.ROM, 0xC00000 + 4 * c)[0] >> 20 & 31 for c in seen["card"]]
-    check("5 cards of the pack's Type came, all different", g.cards() == n + 5 and set(kinds) == {18} and len(set(seen["card"])) == 5, (g.cards() - n, kinds))
-    check("no day has passed", g.day() == 3); left = g.block()
-    check("nothing is owed anymore", left["reward"] == 0 and left["money"] == 16, left)
-    page(g, P_SHOP); row(g, 11); g.press("a", 60); g.until(lambda: g.mode() in ("day", "map")); g.map()
-    theme = {N[c] for c in CONFIG["boss"][0]["theme"]}
-    check("the pack of a beaten boss: 15 points, its cards", g.block()["money"] == 1 and set(g.block()["card"]) <= theme, g.block())
-    page(g, P_SHOP); row(g, 0); g.press("a", 60); check("too few points: refused", g.on(P_SHOP) and g.block()["money"] == 1 and g.block()["reward"] == 0)
-    g = T.Game(chip=chip); m = g.cards(); g.until(lambda: g.mode() in ("day", "map") and g.block()["reward"] == 0); g.map()
-    check("switched off after buying: the cards still come, once", g.cards() == m + 5 and g.block()["money"] == 16, (g.cards() - m, g.block()))
-    g = T.Game(3, blk=dict(money=99, beaten=1)); page(g, P_SHOP); row(g, 12); g.press("a", 60); check("the pack of a boss not beaten: refused", g.on(P_SHOP) and g.block()["money"] == 99)
-    g.sheet("city_shop")
 
 
 def sets():
@@ -75,7 +56,7 @@ def sets():
     skulls = [N[c] for c in CITY["collection"][0]["cards"]]
     page(g, P_SETS); row(g, 0); g.press("a", 40); check("incomplete: nothing", g.block()["sets"] == 0)
     own(g, skulls); g.press("a", 40); b = g.block(); g.shot()
-    check("complete: 15 points", b["sets"] == 1 and b["points"] == 35 and b["money"] == 15, b)
+    check("complete: 15 points", b["sets"] == 1 and b["points"] == 35 and b["dp"] == 375, b)
     g.press("a", 40); check("  only once", g.block()["points"] == 35)
     g.sheet("city_sets")
 
@@ -214,6 +195,6 @@ def rival():
     g.sheet("city_rival")
 
 
-PARTS = dict(pages=pages, rank=rank, shop=shop, sets=sets, mat=mat, backs=backs, rules=rules, duels_1=lambda: duels((0, 1, 2, 3, 4)), duels_2=lambda: duels((5, 6, 7, 8, 9)), duels_3=lambda: duels((10, 11, 12, 13)), played_1=lambda: played(11), played_2=lambda: played(12), played_3=lambda: played(13), again=again, ladder_1=ladder, ladder_2=lambda: ladder((8,)), rival=rival)
+PARTS = dict(pages=pages, rank=rank, sets=sets, mat=mat, backs=backs, rules=rules, duels_1=lambda: duels((0, 1, 2, 3, 4)), duels_2=lambda: duels((5, 6, 7, 8, 9)), duels_3=lambda: duels((10, 11, 12, 13)), played_1=lambda: played(11), played_2=lambda: played(12), played_3=lambda: played(13), again=again, ladder_1=ladder, ladder_2=lambda: ladder((8,)), rival=rival)
 if __name__ == "__main__":
     T.main(__doc__, PARTS)

@@ -1,0 +1,111 @@
+# Duelist Points (DP): what brings them, the merchants and their stock, the Underground Duels. make_wwe.py checks it and puts it into the ROM.
+# The save remembers a purchase of the week by its `once` number and Underground wins by tier: keep the numbers and the order.
+
+# One amount for one result, except where it says "besides".
+[dp]
+win = 50                    # an ordinary duel on the map
+strong = 100                # ... against a duelist named under `strong`
+major = 200                 # ... under `major`
+ghoul = 150                 # a Ghoul or another special encounter
+raid = 250                  # besides: the encounter's last duel, if it has several
+test = 150                  # a limitation test
+match = 150                 # a match (best of three) of the game's own tournaments
+saturday = 150              # besides: that match was the Saturday tournament
+cup = 500                   # besides: it was the last one of the Challenge Cup or K.C. Cup
+championship_match = 150    # Grand Championship
+championship = 500          # besides: the title
+boss_first = 750
+boss_again = 200
+friend = 250                # besides: the fifth victory over one boss
+ladder = 250                # besides: a step of the Champion's Ladder
+ladder_done = 500           # besides: its last step
+challenge_first = 250
+challenge_again = 50
+collection = 375
+old_point = 25              # what a Battle Point of build 0.5 becomes
+
+[opponents]
+strong = ["Mai Valentine", "Joey Wheeler", "Bandit Keith", "Rare Hunter", "Arkana", "Strings", "Umbra & Lumis", "Odion"]
+major = ["Bakura Ryou", "Kaiba Seto", "Yugi Muto", "Shadi", "Maximillion Pegasus", "Marik Ishtar", "Ishizu Ishtar"]
+
+# The game's 14 places have no names; these say where they are on its map. The order is the game's own.
+[map]
+places = ["Centre", "Centre North", "Centre East", "Centre South", "South Coast", "South-West", "West Coast", "West", "North-West", "North", "North-East", "Far North-East", "East", "South-East"]
+# One row for each week, in turn: Card Trader, Underground Dealer, KC Exchange, Relic Merchant, Underground Duels. Five different places.
+weeks = [
+  ["Centre North", "South-West", "Centre South", "West", "South Coast"],
+  ["West", "Centre East", "Centre", "North", "South-West"],
+  ["Centre South", "West Coast", "North-East", "South Coast", "Centre North"],
+  ["Centre", "South-East", "Centre North", "South-West", "East"],
+  ["South Coast", "North-West", "West", "Centre East", "Centre"],
+  ["Centre East", "South Coast", "North", "Far North-East", "West Coast"],
+  ["South-West", "North-East", "Centre", "East", "Centre South"],
+  ["Centre North", "East", "South Coast", "West Coast", "North"],
+  ["West Coast", "Centre", "Centre East", "North-West", "South-East"],
+  ["Centre South", "Far North-East", "West", "Centre North", "North-East"],
+  ["North", "Centre South", "South-West", "South-East", "Centre"],
+  ["Centre", "West", "East", "Centre South", "North-West"],
+]
+
+# pack: one of city.toml. packs: another one of these each week. single: one card, another one each week, of those that the game's own packs hold with that
+# rarity (0 the rarest, 7 common). mix: a pack of such cards. bosses: the packs of the bosses beaten so far. convergence, featured: see [convergence].
+# once: a number of its own; it is sold once a week. needs: "title" (a Grand Championship), "underground" (3 wins there), "boss".
+[[merchant]]
+name = "Card Trader"
+letter = "T"
+colour = "green"
+says = "Packs for every kind of deck."
+ware = [{pack = "Dragon's Nest", price = 250}, {pack = "Battle Lines", price = 250}, {pack = "Grimoire", price = 250}, {packs = ["Gear Works", "Night Parade", "Tide Pool"], price = 250},
+        {packs = ["Swarm", "Wild Wings", "Fire and Light"], price = 250}, {single = [4, 5], kind = "monster", price = 300, once = 1}, {single = [4, 5], kind = "monster", price = 300, once = 2}]
+
+[[merchant]]
+name = "Underground Dealer"
+letter = "D"
+colour = "red"
+says = "Rare goods. Do not ask me why."
+ware = [{mix = [0, 3], name = "Black Case", price = 750}, {single = [2, 3], kind = "any", price = 800, once = 3}, {single = [0, 0], kind = "any", price = 1500, once = 4},
+        {single = [0, 0], kind = "any", price = 1200, once = 5, needs = "underground"}]
+
+[[merchant]]
+name = "KC Exchange"
+letter = "K"
+colour = "blue"
+says = "Tested by KaibaCorp for tournament play."
+ware = [{pack = "Spell Archive", price = 375}, {pack = "Hidden Snares", price = 375}, {single = [2, 5], kind = "Spell", price = 500, once = 6}, {single = [2, 5], kind = "Trap", price = 500, once = 7},
+        {mix = [0, 5], name = "Champion's Case", price = 600, needs = "title"}]
+
+[[merchant]]
+name = "Relic Merchant"
+letter = "R"
+colour = "yellow"
+says = "He only talks to those who beat a boss."
+needs = "boss"
+ware = [{convergence = true, price = 2000}, {featured = true, price = 8000, once = 8}, {bosses = true, price = 375}]
+
+# The pack: one Convergence Monster the player does not own, and 4 ordinary cards. The featured one: another each week, all 41 in turn.
+[convergence]
+pack = "Convergence Pack"
+
+[underground]
+name = "Underground Duels"
+letter = "U"
+colour = "white"
+hidden_after = 8            # victories there, of any tier, until the hidden champion plays
+hidden_prize = "Thousand-Eyes Restrict"      # with the first victory over them, and four cards of the Black Case
+# list: whose deck of opponents.toml; one each week, in turn
+[[tier]]
+name = "Street Duel"
+stake = 100
+lists = [3, 4, 6, 7, 8]
+[[tier]]
+name = "High Stakes"
+stake = 500
+lists = [9, 10, 13, 14, 15, 16]
+[[tier]]
+name = "Black Market"
+stake = 1000
+lists = [17, 21, 20, 22, 18]
+[[tier]]
+name = "Hidden Champion"
+stake = 1000
+lists = [24]

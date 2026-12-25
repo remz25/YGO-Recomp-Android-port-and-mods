@@ -5,6 +5,7 @@
         .word   menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, frame_view, frame_summon, frame_summon_2, frame_list, frame_shown
         .word   sprite_face_hook, field_face_hook, draw_field_hook, add_sprite_hook, add_scaled_hook, upload_hook, look_of, raigeki, film_step, mixer_hook
         .word   attack_cursor, computer_target, to_graveyard, run_effect, ritual_summon, activable, activable_in_hand, spell_condition, try_spell, lost_battle, starter_deck
+        .word   tournament_over, test_over, raid_over
 
 @ Link trade, right after a card was chosen from the trunk: r0 = its place (r1 + r2), r3 = its number, 0 = none. A card that we added counts as
 @ none: Convergence Monsters come from the Shadow Encounters only, and the original game knows none of them.

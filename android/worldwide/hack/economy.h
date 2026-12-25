@@ -1,0 +1,22 @@
+// Duelist Points, merchants, Underground Duels: economy.toml, laid down by make_wwe.py.
+
+enum { DP_WIN, DP_STRONG, DP_MAJOR, DP_GHOUL, DP_RAID, DP_TEST, DP_MATCH, DP_SATURDAY, DP_CUP, DP_CHAMPIONSHIP_MATCH, DP_TITLE, DP_BOSS_FIRST, DP_BOSS_AGAIN, DP_FRIEND, DP_LADDER, DP_LADDER_DONE,
+       DP_CHALLENGE_FIRST, DP_CHALLENGE_AGAIN, DP_COLLECTION, DP_OLD_POINT };
+enum { W_PACK, W_PACKS, W_SINGLE, W_CONVERGENCE, W_FEATURED, W_BOSSES };
+enum { NEEDS_NOTHING, NEEDS_TITLE, NEEDS_UNDERGROUND, NEEDS_BOSS };
+typedef struct { u8 kind, once, needs, salt; u16 price, count; const u16 *list; const char *name; } Ware;                 // list: cards; W_PACKS: places in city->shop + 1
+typedef struct { const char *name, *says; const Ware *ware; u8 count, letter, colour, needs; } Merchant;
+typedef struct { const char *name; u16 stake; u8 count, spare; u8 who[8], deck[8]; } Tier;
+#define PLACES 14
+#define UNDERGROUND 4                                               // behind the four merchants, in `week` and `merchant`
+struct Economy {
+    u16 dp[20]; u8 kind[24];                                        // kind: of a duelist: DP_WIN, DP_STRONG, DP_MAJOR
+    const char *const *place; const u8 (*week)[5]; const Merchant *merchant; const Tier *tier; const void *field; const u16 *rest, *common; const char (*card)[64];
+    u8 weeks, tiers, hidden_after, spare; u16 hidden_prize, spare_2;
+    u8 spot[PLACES][2];                                             // right one of the two marks of a place on the map
+};
+#define economy (city->economy)
+static void balance(void);
+static u32 wares(void);
+static u32 economy_choice(void);
+static void pay_dp(u32 what);

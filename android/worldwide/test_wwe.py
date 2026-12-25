@@ -20,8 +20,9 @@ FIELDS = dict(counter=(4, "I"), wins=(9, "B"), pending=(10, "B"), called=(11, "B
               reward=(17, "B"), reward_from=(18, "B"), first=(19, "B"), card=(20, "5H"), warned=(30, "H"), owned=(32, "I"), times=(36, "16B"), cup_number=(52, "H"),
               cup=(54, "B"), cup_round=(55, "B"), who=(56, "8B"), lot=(64, "8B"), result=(72, "12B"), semi=(84, "2B"), final=(86, "2B"), champion=(88, "B"),
               titles=(89, "B"), notice=(90, "B"), finalist=(92, "2B"), reward_boss=(94, "B"), ladder=(95, "B"), points=(96, "H"), money=(98, "H"),
-              victories=(100, "H"), challenges=(102, "H"), sets=(104, "H"), crowns=(106, "B"), mat=(107, "B"), rank=(108, "B"), challenge=(109, "B"), back=(111, "B"))
-P_WEEK, P_CUP, P_SAY, P_DUEL, P_PACK, P_WARNING, P_BOSSES, P_CITY, P_GOALS, P_CHALLENGES, P_LADDER, P_SHOP, P_SETS, P_MAT, P_BACK = range(15)
+              victories=(100, "H"), challenges=(102, "H"), sets=(104, "H"), crowns=(106, "B"), mat=(107, "B"), rank=(108, "B"), challenge=(109, "B"), back=(111, "B"), dp=(112, "I"), stock_week=(116, "H"), bought=(118, "H"),
+              economy=(120, "B"), wager=(121, "B"), under=(122, "3B"), hidden=(125, "B"))
+P_WEEK, P_CUP, P_SAY, P_DUEL, P_PACK, P_WARNING, P_BOSSES, P_CITY, P_GOALS, P_CHALLENGES, P_LADDER, P_PLACES, P_SETS, P_MAT, P_BACK, P_MERCHANT, P_UNDER, P_ASK, P_DONE, P_GOT = range(20)
 NONE, OPEN, GROUPS, SEMI, FINAL, OVER, MISSED = range(7)
 
 

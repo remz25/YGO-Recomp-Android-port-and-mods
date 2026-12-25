@@ -5,9 +5,10 @@ enum { NONE, WHITE, YELLOW, RED, BLUE, GREEN, GREY, PANEL, LINE, DARK, SHADE };
 static const u16 COLOUR[] = {0x2C62, 0x7FFF, 0x23FF, 0x295F, 0x7F2C, 0x2FEA, 0x5EF7, 0x40C4, 0x6E6B, 0x1C41, 0x0821};
 #define REG(o) (*(volatile u16 *)(0x04000000 + (o)))
 
+#define NOTE ((volatile u32 *)0x06014200)                            // 128 x 16 pixels of the map's sprites that it uses on no day, and 16 more ten rows below: the marks; the note
 static void pixel(u32 x, u32 y, u32 c) {
-    if (x >= 240 || y >= 160) return;
-    volatile u32 *row = SCREEN + ((y >> 3) * 30 + (x >> 3) + 1) * 8 + (y & 7);
+    if (x >= (room->target ? 128 : 240) || y >= 160) return;
+    volatile u32 *row = room->target ? NOTE + ((y >> 3) * 32 + (y & 16 ? -64 : 320) + (s32)(x >> 3)) * 8 + (y & 7) : SCREEN + ((y >> 3) * 30 + (x >> 3) + 1) * 8 + (y & 7);
     u32 s = 4 * (x & 7);
     *row = (*row & ~(15u << s)) | c << s;
 }
@@ -43,9 +44,9 @@ static u32 letter(u32 x, u32 y, u32 c, u32 ch) {                    // -> width
 static u32 text(u32 x, u32 y, u32 c, const char *t) { while (*t) x += letter(x, y, c, (u8)*t++); return x; }
 static void text_right(u32 x, u32 y, u32 c, const char *t) { u32 w = 0; for (const char *s = t; *s;) w += letter(0, 0, 0, (u8)*s++); text(x - w + 1, y, c, t); }
 static u32 number(u32 x, u32 y, u32 c, u32 n) {
-    char t[6]; u32 i = 5;
-    t[5] = 0;
-    do { u32 q = __aeabi_uidiv(n, 10); t[--i] = '0' + n - 10 * q; n = q; } while (n);
+    char t[10]; u32 i = 9;
+    t[9] = 0;
+    do { if (i == 6 || i == 2) t[--i] = ','; u32 q = __aeabi_uidiv(n, 10); t[--i] = '0' + n - 10 * q; n = q; } while (n);
     return text(x, y, c, t + i);
 }
 
@@ -83,6 +84,7 @@ static const char *event(u32 w, u32 d, u32 *colour) {               // what the 
     return "";
 }
 static void add(u32 what) { room->item[room->items++] = what; }
+static void draw_economy(void);
 static u32 marked(u32 y, u32 what) {                                // colour of a line the player can choose
     u32 here = room->items && room->item[room->cursor] == what;
     if (here) text(8, y, YELLOW, ">");
@@ -216,11 +218,12 @@ static void draw(void) {
     case P_CUP: draw_cup(); break;
     case P_BOSSES: draw_bosses(); break;
     case P_WARNING: draw_warning(); break;
-    default: draw_city();
+    default: if (room->page > P_BACK || room->page == P_PLACES) draw_economy(); else draw_city();
     }
 }
 
 static void begin_duel(u32 what);
+static void economy_leave(void);
 static void begin_with(u32 what, u32 words) {                       // a duel, after what the opponent has to say
     begin_duel(what);
     u32 deck = DUEL_DECK, info = DUEL_INFO, match = DUEL_MATCH;
@@ -229,13 +232,13 @@ static void begin_with(u32 what, u32 words) {                       // a duel, a
 }
 static void leave(void) {
     Block *b = b_;
+    if (room->page > P_BACK) { economy_leave(); return; }
     switch (room->leave) {
     case DO_BACK: if (room->page > P_CITY) { u32 c = room->page - P_CITY - 1; go(P_CITY); room->cursor = c; } else if (room->page == P_BOSSES || room->page == P_CITY || room->page == P_CUP) go(P_WEEK); else new_mode(MAP_NEW_DAY); break;
     case DO_CUP: go(P_CUP); break;
     case DO_AGAIN: go(P_BOSSES); break;
     case DO_CITY: go(P_CITY); break;
     case DO_PAGE: go(P_CITY + 1 + room->cursor); break;
-    case DO_BUY: buy(); go(P_PACK); break;
     case DO_CHALLENGE: b->challenge = room->cursor; begin_with(CHALLENGE, greeting_of(city->challenge[b->challenge].duelist, 1)); break;
     case DO_LADDER: b->rematch = 2; room->boss = city->order[b->ladder]; begin_with(BOSS, SPEECH + 6 * (S_BOSS + LINES * room->boss + AGAIN)); break;
     case DO_BOSS: b->rematch = 0; room->boss = b->pending - 1; go(P_DUEL); begin_duel(BOSS); break;
@@ -268,7 +271,7 @@ static void keys(void) {
     if (!(k & A)) return;
     u32 want = DO_DUEL;
     if (room->page >= P_CITY) {
-        if (room->page == P_GOALS) return;
+        if (room->page == P_GOALS || room->page == P_PLACES) return;
         want = city_choice();
         if (!want) { sound(3); return; }
         sound(1);

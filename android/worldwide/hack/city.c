@@ -8,11 +8,14 @@ struct City {
     u8 win, boss_first, boss_again, challenge_first, challenge_again, match, title, ladder, ladder_done, friend_, collection, ranks, challenges, packs, collections, steps;
     const Rank *rank; const Challenge *challenge; const Shop *shop; const Collection *set;
     u8 order[16]; u16 ladder_points[16];
+    const struct Economy *economy;
 };
 #define city (data->city)
 enum { FREE, NO_SPELLS, NO_TRAPS, LOW, NO_FUSION, OF_TYPE, OF_ATTRIBUTE };
 #define STAT(n) (((const u32 *)0x08C00000)[n])
 #define LAST_CARD 1144
+
+#include "economy.h"
 
 // ---- counting ----
 
@@ -20,7 +23,6 @@ static u32 bits(u32 v) { u32 n = 0; for (; v; v &= v - 1) n++; return n; }
 static u32 rank(void) { u32 r = city->ranks - 1; while (r && b_->points < city->rank[r].from) r--; return r; }
 static void earn(u32 n) {
     b_->points = b_->points + n > 9999 ? 9999 : b_->points + n;
-    b_->money = b_->money + n > 9999 ? 9999 : b_->money + n;
 }
 static u32 length(const u16 *l) { u32 n = 0; while (l[n]) n++; return n; }
 static u32 have(const u16 *l) { u32 n = 0; for (; *l; l++) n += card_owned(*l) != 0; return n; }
@@ -71,7 +73,7 @@ static void goal(u32 i, Goal *g) {
 // ---- the pages ----
 
 #define ROWS 9
-enum { P_CITY = P_FIRST + 1, P_GOALS, P_CHALLENGES, P_LADDER, P_SHOP, P_SETS, P_MAT, P_BACK };
+enum { P_CITY = P_FIRST + 1, P_GOALS, P_CHALLENGES, P_LADDER, P_PLACES, P_SETS, P_MAT, P_BACK, P_MERCHANT, P_UNDER, P_ASK, P_DONE, P_GOT };
 #define MENUS 7
 #define BACKS 6
 static u32 rows(void) {
@@ -81,32 +83,32 @@ static u32 rows(void) {
     case P_GOALS: return GOALS;
     case P_CHALLENGES: return city->challenges;
     case P_LADDER: return city->steps;
-    case P_SHOP: return city->packs;
+    case P_MERCHANT: return wares();
+    case P_UNDER: return economy->tiers;
     case P_SETS: return city->collections;
     case P_MAT: return 1 + data->bosses;
     }
     return 0;
 }
 static u32 part(u32 x, u32 y, u32 c, u32 a, u32 b) { x = number(x, y, c, a); x = text(x, y, c, "/"); return number(x, y, c, b); }
-static u32 shop_open(u32 i) { u32 b = city->shop[i].boss; return !b || b_->beaten >> (b - 1) & 1; }
 static u32 all_beaten(void) { return bits(b_->beaten) >= data->bosses; }
 static u32 set_state(u32 i) { return b_->sets >> i & 1 ? 2 : have(city->set[i].cards) == length(city->set[i].cards); }     // 1 complete, 2 rewarded
 
 static void draw_city(void) {
-    static const char *const NAME[] = {"BATTLE CITY", "ACHIEVEMENTS", "CHALLENGES", "CHAMPION'S LADDER", "BOOSTER SHOP", "COLLECTIONS", "DUEL MAT", "CARD BACKS"};
+    static const char *const NAME[] = {"BATTLE CITY", "ACHIEVEMENTS", "CHALLENGES", "CHAMPION'S LADDER", "", "COLLECTIONS", "DUEL MAT", "CARD BACKS"};
     static const char *const BACK[BACKS] = {"Standard", "Sapphire", "Emerald", "Amethyst", "Silver", "Crimson"};
-    static const char *const MENU[] = {"Achievements", "Challenges", "Champion's Ladder", "Booster Shop", "Collections", "Duel Mat", "Card Backs"};
+    static const char *const MENU[] = {"Achievements", "Challenges", "Champion's Ladder", "Merchants", "Collections", "Duel Mat", "Card Backs"};
     Block *b = b_;
     u32 page = room->page, here = room->cursor, all = rows(), top = here < ROWS - 1 || all <= ROWS ? 0 : here + 2 > all ? all - ROWS : here + 2 - ROWS;
     title(NAME[page - P_CITY]);
-    { char t[4] = " BP"; u32 x = 190; if (page != P_CITY) { x = number(x, 2, WHITE, b->money); text(x, 2, WHITE, t); } }
+    balance();
     if (page == P_CITY) {
         u32 r = rank();
         frame(4, 15, 232, 38);
         text(10, 19, GREY, "Rank"); text(60, 19, YELLOW, city->rank[r].name);
         text(10, 30, GREY, "Record"); { u32 x = number(60, 30, WHITE, b->points); x = text(x + 3, 30, WHITE, "points");
             if (r + 1u < city->ranks) { x = number(x + 8, 30, GREY, city->rank[r + 1].from - b->points); text(x + 3, 30, GREY, "to the next rank"); } }
-        text(10, 41, GREY, "Shop"); { u32 x = number(60, 41, WHITE, b->money); text(x + 3, 41, WHITE, "Battle Points to spend"); }
+        text(10, 41, GREY, "Balance"); { u32 x = number(60, 41, WHITE, b->dp); text(x + 3, 41, WHITE, "Duelist Points (DP)"); }
         frame(4, 56, 232, 90);
         for (u32 i = 0; i < MENUS; i++) {
             u32 y = 60 + 12 * i, c = i == here ? YELLOW : WHITE;
@@ -141,10 +143,6 @@ static void draw_city(void) {
             { u32 x = number(140, y, GREY, city->ladder_points[n]); text(x + 3, y, GREY, "LP"); }
             if (n < b->ladder) text_right(230, y, GREEN, "won"); else if (n == b->ladder) text_right(230, y, YELLOW, "next");
             break; }
-        case P_SHOP: { u32 open = shop_open(i);
-            text(18, y, i == here ? YELLOW : open ? WHITE : GREY, open ? city->shop[i].name : "? ? ?");
-            if (open) { part(140, y, GREY, have(city->shop[i].cards), length(city->shop[i].cards)); u32 x = number(200, y, b->money >= city->shop[i].price ? GREEN : RED, city->shop[i].price); text(x + 3, y, GREY, "BP"); }
-            break; }
         case P_SETS: { u32 s = set_state(i);
             text(18, y, i == here ? YELLOW : s ? WHITE : GREY, city->set[i].name);
             if (s) text_right(230, y, s == 1 ? YELLOW : GREEN, s == 1 ? "complete!" : "done"); else part(180, y, GREY, have(city->set[i].cards), length(city->set[i].cards));
@@ -174,8 +172,7 @@ static void draw_city(void) {
     case P_LADDER:
         if (all_beaten()) text(10, 131, GREY, "A defeat costs only the day."); else text(10, 131, RED, "Opens once every boss was beaten.");
         help(DECK_SIZE < 40 ? "Your deck is not ready.     B Back" : "A Next step (takes the day)     B Back"); break;
-    case P_SHOP: text(10, 131, GREY, "5 cards. Victories bring Battle Points."); help("A Buy     B Back"); break;
-    case P_SETS: text(10, 131, GREY, "Own one of each card."); { u32 x = number(130, 131, WHITE, city->collection); text(x + 3, 131, WHITE, "points each"); } help("A Take the points     B Back"); break;
+    case P_SETS: text(10, 131, GREY, "Own one of each card."); { u32 x = number(130, 131, WHITE, city->collection); x = text(x + 3, 131, WHITE, "points, "); x = number(x, 131, WHITE, economy->dp[DP_COLLECTION]); text(x + 3, 131, WHITE, "DP each"); } help("A Take the points     B Back"); break;
     case P_MAT: text(10, 131, GREY, "Lies there until a Field Spell does."); help("A Choose     B Back"); break;
     case P_BACK: text(10, 131, GREY, "A higher rank brings the next one."); help("A Choose     B Back"); break;
     }
@@ -183,7 +180,7 @@ static void draw_city(void) {
 
 // ---- what is chosen ----
 
-enum { DO_CITY = DO_DUEL + 1, DO_PAGE, DO_CHALLENGE, DO_LADDER, DO_BUY };
+enum { DO_CITY = DO_DUEL + 1, DO_PAGE, DO_CHALLENGE, DO_LADDER, DO_ASK, DO_PAY, DO_DONE };
 static u32 city_choice(void) {                                      // A was pressed. -> what to leave for, 0 = refused, 99 = done here
     Block *b = b_;
     u32 i = room->cursor;
@@ -191,8 +188,8 @@ static u32 city_choice(void) {                                      // A was pre
     case P_CITY: return DO_PAGE;
     case P_CHALLENGES: return DECK_SIZE < 40 || against(city->challenge[i].rule, city->challenge[i].what) ? 0 : DO_CHALLENGE;
     case P_LADDER: return DECK_SIZE < 40 || !all_beaten() ? 0 : DO_LADDER;
-    case P_SHOP: return shop_open(i) && b->money >= city->shop[i].price && b->reward == NOTHING ? DO_BUY : 0;
-    case P_SETS: if (set_state(i) != 1) return 0; b->sets |= 1 << i; earn(city->collection); store(); return 99;
+    case P_MERCHANT: case P_UNDER: case P_ASK: case P_DONE: case P_GOT: return economy_choice();
+    case P_SETS: if (set_state(i) != 1) return 0; b->sets |= 1 << i; earn(city->collection); pay_dp(DP_COLLECTION); room->gained = 0; store(); return 99;
     case P_MAT: if (i && !(b->beaten >> (i - 1) & 1)) return 0; b->mat = i; store(); return 99;
     case P_BACK: if (rank() < i) return 0; b->back = i; store(); return 99;
     }
@@ -205,9 +202,4 @@ static void draw_pack(const u16 *list, u32 prize, u32 look, u32 from) {
     for (u32 i = prize != 0; i < PACK; i++) b->card[i] = pick(list, i, 0);
     b->reward = OWED; b->reward_from = from; b->reward_look = look;
 }
-static void buy(void) {                                             // paid and drawn in one and the same store: neither can be lost alone
-    const Shop *s = &city->shop[room->cursor];
-    b_->money -= s->price;
-    draw_pack(s->cards, 0, s->look, SHOP);
-    store();
-}
+#include "economy.c"

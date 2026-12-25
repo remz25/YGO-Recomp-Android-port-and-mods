@@ -1,7 +1,7 @@
-# The Battle City screen (in the Weekly Overview): what a victory is worth, challenges, the ladder, the shop, the collections.
+# The Battle City screen (in the Weekly Overview): what a victory is worth, challenges, the ladder, the packs, the collections.
 # make_wwe.py checks it and puts it into the ROM. The save remembers challenges and collections by their place here: add new ones only at the end, 16 of each at most.
 
-# Points for the rank (never lost) and at the same time Battle Points to spend in the shop.
+# Points for the rank, never lost. What is to be spent are Duelist Points: economy.toml.
 [points]
 win = 2                     # an ordinary duel on the map
 boss_first = 10
@@ -157,11 +157,8 @@ points = [9000, 9000, 9000, 10000, 10000, 10000, 12000, 12000, 12000]       # th
 step = "One step higher on the Champion's Ladder! The next boss is already waiting for you."
 done = "Nobody is left above you! You climbed the whole Champion's Ladder! Your name goes on the wall, and the Ladder begins again for whoever dares!"
 
-# Packs of 5 for Battle Points. types, attribute, kind: which of the cards that the game's own packs hold are in it: never a card that no pack has,
-# never a Convergence Monster. The packs of the bosses follow by themselves, each once its boss was beaten.
-[shop]
-price = 10
-boss_price = 15
+# Packs of 5, which the merchants of economy.toml sell. types, attribute, kind: which of the cards that the game's own packs hold are in it: never a card that no pack has,
+# never a Convergence Monster. The packs of the bosses follow by themselves.
 [[pack]]
 name = "Dragon's Nest"
 types = ["Dragon"]
@@ -192,11 +189,9 @@ types = ["Pyro", "Fairy"]
 [[pack]]
 name = "Spell Archive"
 kind = "Spell"
-price = 15
 [[pack]]
 name = "Hidden Snares"
 kind = "Trap"
-price = 15
 
 # Own one copy of each card: type, attribute, level (from), rare (the rarest ranks of the game's packs), new, or cards by name.
 # Fusion and Ritual Monsters do not count for types, attributes and levels.
