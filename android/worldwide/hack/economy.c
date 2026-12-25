@@ -27,8 +27,9 @@ static void owe(u32 n) {
     settle_owed();                                                  // of the duel before, whose day is saved by now
     b->owed_day = TODAY; b->money += n; store();
 }
+static void collection_today(void);
 static void arrived_today(void) {                                   // the first step of a day, and when the map comes back
-    settle_owed(); progress_today();
+    settle_owed(); progress_today(); collection_today();
     room->toast = 200; room->shown = 0xFFFF;
 }
 static u32 worth(void) { return economy->dp[ENCOUNTER & 1 ? DP_GHOUL : economy->kind[DUEL_INFO >> 12 & 31]]; }

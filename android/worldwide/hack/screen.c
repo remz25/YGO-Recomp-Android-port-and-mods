@@ -95,6 +95,7 @@ static u32 marked(u32 y, u32 what) {                                // colour of
 #define P_BOSSES P_FIRST
 #include "city.c"
 #include "recipes.c"
+#include "catalogue.c"
 
 static void draw_week(void) {
     Block *b = b_;
@@ -228,7 +229,7 @@ static void draw(void) {
     case P_THEMED: draw_themed(); break;
     case P_TRIAL: draw_trial(); break;
     case P_RECIPES: case P_RECIPE: case P_CONTENT: case P_LOAD: case P_NAME: case P_SURE: draw_recipes(); break;
-    default: if (room->page >= P_RECORDS) draw_progress(); else if (room->page > P_BACK || room->page == P_PLACES) draw_economy(); else draw_city();
+    default: if (room->page >= P_CATALOGUE) draw_catalogue(); else if (room->page >= P_RECORDS) draw_progress(); else if (room->page > P_BACK || room->page == P_PLACES) draw_economy(); else draw_city();
     }
 }
 
@@ -242,11 +243,12 @@ static void begin_with(u32 what, u32 words) {                       // a duel, a
 }
 static void leave(void) {
     Block *b = b_;
+    if (room->page >= P_CATALOGUE) { go(P_CITY); room->cursor = M_CATALOGUE; return; }
     if (room->page >= P_RECIPES) { go(P_WEEK); return; }
     if (room->page == P_QUEST) { quest_leave(); return; }
     if (room->page == P_TRIAL) { trial_leave(); return; }
     if (room->page == P_THEMED) {
-        if (room->leave != DO_THEMED) { go(P_CITY); room->cursor = MENUS - 2; return; }
+        if (room->leave != DO_THEMED) { go(P_CITY); room->cursor = M_THEMED; return; }
         room->ware = room->cursor; begin_with(THEMED, SPEECH + 6 * city->duel[room->ware].say); return;
     }
     if (room->page >= P_RECORDS) { progress_leave(); return; }
@@ -257,7 +259,7 @@ static void leave(void) {
     case DO_AGAIN: go(P_BOSSES); break;
     case DO_CITY: go(P_CITY); break;
     case DO_RECIPES: go(P_RECIPES); break;
-    case DO_PAGE: go(room->cursor == MENUS - 1 ? P_PROFILE : room->cursor == MENUS - 2 ? P_THEMED : P_CITY + 1 + room->cursor); break;
+    case DO_PAGE: go(room->cursor == M_PROFILE ? P_PROFILE : room->cursor == M_THEMED ? P_THEMED : room->cursor == M_CATALOGUE ? P_CATALOGUE : P_CITY + 1 + room->cursor); break;
     case DO_TRIAL: go(P_TRIAL); break;                              // he may be challenged again
     case DO_RECALL: say(city->quest[room->cursor].ever, TO_MAP); break;
     case DO_CHALLENGE: b->challenge = room->cursor; begin_with(CHALLENGE, greeting_of(city->challenge[b->challenge].duelist, 1)); break;
@@ -282,6 +284,7 @@ static void keys(void) {
     Block *b = b_;
     u32 k = KEYS_NEW, old = room->cursor;
     if (!k) return;
+    if (room->page >= P_CATALOGUE) { catalogue_keys(k); return; }
     if (room->page >= P_RECIPES) { recipe_keys(k); return; }
     if (k & B || (room->page == P_WEEK && k & SELECT)) { sound(2); room->leave = DO_BACK; return; }
     u32 last = room->page == P_WEEK ? room->items : room->page == P_BOSSES ? data->bosses : rows();
@@ -322,6 +325,7 @@ static void screen(void) {
             add(DO_CITY);
         }
         if (room->page >= P_CITY) room->different = different();
+        if (room->page >= P_CATALOGUE) catalogue_begin();
         draw();
         REG(0) = 0x0100;
         room->light = 16; room->step = 1;

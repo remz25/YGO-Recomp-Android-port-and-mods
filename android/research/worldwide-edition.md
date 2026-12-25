@@ -34,13 +34,16 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | The Winged Dragon of Ra and his quest | implemented, tested |
 | The Pharaoh's Challenge: four duels in a row, Atem last; two titles, golden card back, five cards | implemented, tested |
 | 11 themed cards (Cyber Dragon and his Fusions, Power Bond, Ancient Gear Golem, six Monarchs) and nine themed duelists who give them | implemented, tested |
+| Temporal Reversal, the fifth experimental card; the Rare Hunter plays it, it is in the boss pack | implemented, tested |
+| Deck Recipes: 24 decks with names, saved, loaded, renamed, copied, deleted (SELECT on the map) | implemented, tested |
+| Balance: a gentler start of the bosses, cheaper Convergence Monsters, see "Balance" | implemented, measured |
 | Full run of build 0.10 | 224 parts, 1372 checks, no failure left (one check expected the old menu line, was corrected and its part repeated) |
 | Duelist Level 1 to 100, 16 titles, 24 feats (7 of them hidden), lifetime milestones, collection rewards, 28 exclusive packs, Duelist Profile | implemented; full run of build 0.9: 157 parts, 1038 checks, no failure left (5 parts failed at first through expectations of the tests, not the game, and were repeated) |
 
 Data: [expanded.toml](../worldwide/expanded.toml) (bosses, Championship), [opponents.toml](../worldwide/opponents.toml) (the others' decks), [convergence.toml](../worldwide/convergence.toml) (added cards), [starter_decks.toml](../worldwide/starter_decks.toml), [city.toml](../worldwide/city.toml) (Battle City). Code: [worldwide/hack](../worldwide/hack). What was found out before: `worldwide/audit`.
 | New ATK and DEF for 504 monsters: 479 as in the 2004 version, 25 rounded down to full hundreds, so all monsters have full hundreds. Sangan and the six recruiters find monsters up to 1700 ATK, in all six languages' texts (`stats.toml`, `../cards/balance.toml`) | implemented, tested |
 | Duelist Points (DP): one balance for everything, up to 999,999; a note on the map after each duel (`economy.toml`) | implemented, tested |
-| Four merchants who move every week, seen on the map; packs, weekly single cards, stock with conditions; Convergence Pack 2,000 DP, featured Convergence Monster 8,000 DP | implemented, tested |
+| Four merchants who move every week, seen on the map; packs, weekly single cards, stock with conditions; Convergence Pack 1,500 DP, featured Convergence Monster 6,000 DP | implemented, tested |
 | Underground Duels: three fixed wagers and a hidden champion after 8 victories there, at a place that changes every week | implemented, tested |
 
 ## Tests
@@ -75,6 +78,8 @@ All in mGBA with the built ROM; the last build, except for the idle duels (an ea
 | `test_quests.py` third_opening and seven parts r_... | Ra's quest: opening at 60, talks, three duels, the card exactly once, all three decks played to the end | PASS |
 | `test_themed.py`, 32 parts | each themed card for player and computer; page, announcement, the nine duels with deck, victory, reward, rematches to three copies, defeat, draw, switched off at every state of the save; each deck played to the end by the computer | PASS |
 | `test_pharaoh.py`, 12 parts | who is invited; all four trials in order with their decks; no way to the map; defeat in each trial; draw; switched off in a duel, between two, and at every state of the save after the last victory; reward once; second time without reward; titles, collection, card back; each deck played to the end | PASS |
+| `test_reversal.py`, 8 parts | Temporal Reversal used by the player and by the computer: the cards it answers, Traps in a chain, and when it must not be offered | PASS |
+| `test_recipes.py`, 5 parts | every page; loading into other decks, missing cards, the rules' limits; all 24 places; each byte of the newer copy damaged, switched off at every moment of writing; the game's own save unchanged | PASS |
 | Snatch Steal and the like on a monster of Power Bond | | NOT TESTED |
 | How fast levels and DP come for a person | | NOT TESTED |
 | The quest played by a person from the first victory on, and how hard its duels are | | NOT TESTED |
@@ -124,7 +129,7 @@ places. Battle City > Merchants shows the week's places on a small map.
 | Card Trader | 3 packs, 250 | 2 packs, 250; 2 single cards, 300 | |
 | Underground Dealer | Black Case (rare cards), 750 | single cards, 800 and 1,500 | a second very rare card, 1,200: 3 Underground wins |
 | KC Exchange | Spell Archive, Hidden Snares, 375 | a Spell and a Trap Card, 500 each | Champion's Case, 600: a Grand Championship title |
-| Relic Merchant | Convergence Pack, 2,000 | the featured Convergence Monster, 8,000 | there only once a boss was beaten; the packs of the beaten bosses, 375 |
+| Relic Merchant | Convergence Pack, 1,500 | the featured Convergence Monster, 6,000 | there only once a boss was beaten; the packs of the beaten bosses, 375 |
 
 Single cards are sold once a week; packs without a limit. Where everybody is and what they sell follows from the day counter alone (twelve weeks, then again; each list of cards in a fixed shuffled order), so
 nothing of it is saved but the purchases of the week.
@@ -151,11 +156,11 @@ nothing of it is saved but the purchases of the week.
 
 `economy.py` simulates 52 weeks. How often a player wins is assumed there, not measured:
 
-| Player | DP a week without wagers | with careful wagers | Weeks to the first 2,000 / 8,000 DP, without wagers |
+| Player | DP a week without wagers | with careful wagers | Weeks to the first 1,500 / 6,000 DP, without wagers |
 |---|---:|---:|---:|
-| beginner | 510 | 75 | 4 / 13 |
-| average | 818 | 460 | 3 / 8 |
-| expert | 1,250 | 2,266 | 2 / 5 |
+| beginner | 510 | 75 | 3 / 10 |
+| average | 818 | 460 | 2 / 6 |
+| expert | 1,250 | 2,266 | 2 / 4 |
 
 So wagers are for those who win more than they lose. Nobody gets stuck: every ordinary victory brings at least 50 DP.
 
@@ -293,6 +298,43 @@ collection rewards. If both copies are damaged, counting begins anew and nothing
 | 0x02018150 | the battle: +0x12 and +0x1E damage to player and computer |
 | 0x47F2C | the summon of Polymerization and Fusion Gate |
 | 0x0300044E | what the game copies to the screen in every picture. Each screen of the game sets it to 1 first; ours now do too, else the text screen covers them straight after loading |
+
+## Temporal Reversal
+
+A Normal Trap Card (`hack/reversal.c`): "When your opponent activates a Magic or Trap Card that would destroy a card on your side of the field: negate the activation of that card and destroy it."
+
+It is offered as a direct answer to such an activation only, and it knows the cards that count: each Magic and Trap Card of the game that destroys on the field was read in the engine, with what it needs to hit something of yours (Dark Hole:
+a monster; Heavy Storm: this Trap itself is enough; Mystical Space Typhoon: its target is yours; Crush Card: a monster with 1500 ATK or more ...). The computer uses the same test.
+
+Not counted, because nothing would be destroyed at that moment or because the game does it elsewhere: effects of monsters, battles, Earthshaker, Skull Lair, Horn of Heaven, Limiter Removal at the end of the turn.
+The table in [new-effects.md](new-effects.md) that says "not implemented" is about the 2004 version.
+
+## Deck Recipes
+
+`hack/recipes.c`. 24 places of 224 bytes, each in two copies, in the save chip from 0x2800 (copy 2 from 0x3D00) up to 0x5200, which the game never touches. The newer good copy counts; the older one is what gets overwritten.
+Loading takes the deck apart and puts the recipe together with the game's own routines (0x8AF18, 0x8AF6C ...), card by card, so the number of cards cannot change and its rules stay in force. What the player does not own is
+left out, and the page says so before; nothing is replaced by another card. Recipes hold no cards: deleting one costs nothing.
+
+RAM 0x0202B600 to 0x0202DA00 is used by the game nowhere: looked at on the map, in the deck editor, the overview, a duel and after it. Recipes work from 0x0202D600.
+
+## Balance
+
+`measure.py` plays whole duels against an opponent with a careful beginner's rules. It plays worse than a person, so only comparisons count. With a starter deck it loses nearly everything, *in the untouched game too*; with
+a solid deck of 1700 to 1900 monsters and the usual staples (cards of the original only) it can tell opponents apart.
+
+MEASURED
+
+Changed for that reason:
+
+| What | Before | Now | Why |
+|---|---|---|---|
+| First boss | after 4 ordinary victories | after 6; later ones still after 4 | he met a starter deck |
+| Rex Raptor's boss deck | Raigeki, Change of Heart, Snatch Steal, Torrential Tribute, Premature Burial | more Dinosaurs and Rocks instead | first boss, stronger than the fifth |
+| Weevil's | Raigeki, Change of Heart, Snatch Steal | three more Insects | second boss |
+| Mako's | Change of Heart, Snatch Steal | two more of the sea | third boss |
+| Convergence Pack, featured one | 2,000 and 8,000 DP | 1,500 and 6,000 | all 41 took an average player about 100 weeks |
+
+From Kaiba on the bosses stay as hard as they were meant to be. Levels, victories' DP and the ordinary opponents were left alone.
 
 ## Small pictures
 

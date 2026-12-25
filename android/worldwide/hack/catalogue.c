@@ -19,7 +19,7 @@ static void owned_load(void) {
     owned_read(1);
     if (!second) memset(&sh->own, 0, sizeof sh->own);
 }
-static u32 marked(u32 n) { return bit(sh->own.marked, n); }
+static u32 favourite(u32 n) { return bit(sh->own.marked, n); }
 // Cards owned for the first time go to the newest ones. A save that has none of this yet: what is owned already is not new.
 static void collection_today(void) {
     Owned *o = &sh->own;
@@ -54,8 +54,8 @@ static u32 booster_open(const Booster *b) {                         // as the ga
     case SPECIAL_10: { u32 n = 0; for (u32 i = 0; i < catalogue->boosters; i++) { const Booster *q = &catalogue->booster[i]; n += q->type >= 11 && q->type <= 26 && booster_open(q) == REPEAT; } return n > 9 ? REPEAT : LOCKED; }
     case IN_A_ROW: return (P(0x215F, u8) >> 7 | (P(0x2160, u8) & 1) << 1) > 2 ? REPEAT : LATER;
     case ON_MONDAY: return weekday() == 1 && TODAY != 1 && modulo(TODAY, 28) != 1 ? REPEAT : LATER;
-    case CARDS_: return room->different >= b->what ? REPEAT : LOCKED;
-    case COPIES: return LATER;
+    case COPIES: return owned() >= b->what ? REPEAT : LOCKED;
+    case HALF: { u32 n = 0; for (u32 i = 1; i < 1087; i++) n += card_owned(i) != 0; return 100 * n >= 51 * 1086 ? REPEAT : LOCKED; }
     }
     return LATER;
 }
@@ -63,9 +63,9 @@ static u32 seller(u32 kind, u32 which) {                            // of a pack
     u32 later = 0;
     for (u32 m = 0; m < UNDERGROUND; m++) for (u32 k = 0; k < economy->merchant[m].count; k++) {
         const Ware *w = &economy->merchant[m].ware[k];
-        if (kind == S_SHOP && w->kind == W_PACK && w->list == city->shop[which].cards) return m + 1;
-        if (kind == S_SHOP && w->kind == W_PACKS) for (u32 i = 0; i < w->count; i++) if (w->list[i] == which + 1) { if (i == modulo(week() - 1 + w->salt, w->count)) return m + 1; later = 8 | (m + 1); }
-        if (kind == S_SHOP && w->kind == W_BOSSES && city->shop[which].boss) return m + 1;
+        if (kind == SRC_SHOP && w->kind == W_PACK && w->list == city->shop[which].cards) return m + 1;
+        if (kind == SRC_SHOP && w->kind == W_PACKS) for (u32 i = 0; i < w->count; i++) if (w->list[i] == which + 1) { if (i == modulo(week() - 1 + w->salt, w->count)) return m + 1; later = 8 | (m + 1); }
+        if (kind == SRC_SHOP && w->kind == W_BOSSES && city->shop[which].boss) return m + 1;
     }
     return later;
 }
@@ -85,30 +85,30 @@ static void where(u32 n, u32 source, Where *w) {
     u32 kind = source >> 10, i = source & 1023;
     w->what = w->name = w->how = w->more = ""; w->number = 0; w->state = REPEAT;
     switch (kind) {
-    case S_BOOSTER: { const Booster *b = &catalogue->booster[i]; w->what = "Booster Pack:"; w->name = b->name; w->how = b->how; w->state = booster_open(b); break; }
-    case S_SHOP: {
-        const Shop *s = &city->shop[i]; u32 m = seller(S_SHOP, i), at = (m & 7) - 1;
+    case SRC_BOOSTER: { const Booster *b = &catalogue->booster[i]; w->what = "Booster Pack:"; w->name = b->name; w->how = b->how; w->state = booster_open(b); break; }
+    case SRC_SHOP: {
+        const Shop *s = &city->shop[i]; u32 m = seller(SRC_SHOP, i), at = (m & 7) - 1;
         w->what = "Pack:"; w->name = s->name;
         if (s->boss) { w->how = "Beat this boss:"; w->more = data->boss[s->boss - 1].name; w->state = b_->beaten >> (s->boss - 1) & 1 ? REPEAT : LOCKED; break; }
         if (m) { w->how = "Sold by"; w->more = economy->merchant[at].name; w->state = !there(at) ? LOCKED : m & 8 ? LATER : REPEAT; }
         else { w->how = "Battle City challenges"; w->state = LATER; }
         break; }
-    case S_BOSS: { const Boss *s = &data->boss[i]; w->what = "Boss:"; w->name = s->name; w->how = "With his pack, new ones first"; w->state = b_->beaten >> i & 1 ? REPEAT : b_->pending == i + 1 ? NOW : LOCKED; break; }
-    case S_CONVERGENCE: case S_MIX: case S_SINGLE: {
+    case SRC_BOSS: { const Boss *s = &data->boss[i]; w->what = "Boss:"; w->name = s->name; w->how = "With his pack, new ones first"; w->state = b_->beaten >> i & 1 ? REPEAT : b_->pending == i + 1 ? NOW : LOCKED; break; }
+    case SRC_CONVERGENCE: case SRC_MIX: case SRC_SINGLE: {
         const Ware *q = ware_of(i); const Merchant *m = &economy->merchant[i >> 4 & 3]; u32 open = there(i >> 4 & 3) && met(q->needs);
         w->what = q->kind == W_FEATURED ? "Card of the week:" : q->kind == W_SINGLE ? "Single card:" : "Pack:"; w->name = q->name ? q->name : m->name; w->how = "Price in DP:"; w->number = q->price; w->more = q->name ? m->name : "";
         w->state = !open ? LOCKED : (q->kind == W_SINGLE || q->kind == W_FEATURED) && q->list[modulo(week() - 1 + q->salt, q->count)] != n ? LATER : sold(q->once) ? LATER : REPEAT;
         break; }
-    case S_CHALLENGE: w->what = "Challenge:"; w->name = city->challenge[i].name; w->how = "Prize of the first victory"; w->state = b_->challenges >> i & 1 ? CLAIMED : NOW; break;
-    case S_EXCLUSIVE: w->what = "Exclusive:"; w->name = progress->pack[i].name; w->how = "Reward of"; w->more = exclusive_by(i); w->state = exclusive_left(i) ? LATER : CLAIMED; break;
-    case S_THEMED: { const ThemedDuel *d = &city->duel[i]; w->what = "Themed duel:"; w->name = d->name; w->how = themed_open(i) ? "Every victory, up to 3 copies" : "Campaign wins needed:"; w->number = themed_open(i) ? 0 : d->wins;
+    case SRC_CHALLENGE: w->what = "Challenge:"; w->name = city->challenge[i].name; w->how = "Prize of the first victory"; w->state = b_->challenges >> i & 1 ? CLAIMED : NOW; break;
+    case SRC_EXCLUSIVE: w->what = "Exclusive:"; w->name = progress->pack[i].name; w->how = "Reward of"; w->more = exclusive_by(i); w->state = exclusive_left(i) ? LATER : CLAIMED; break;
+    case SRC_THEMED: { const ThemedDuel *d = &city->duel[i]; w->what = "Themed duel:"; w->name = d->name; w->how = themed_open(i) ? "Every victory, up to 3 copies" : "Campaign wins needed:"; w->number = themed_open(i) ? 0 : d->wins;
         w->state = !themed_open(i) ? LOCKED : themed_won(i) && copies(n) >= 3 ? CLAIMED : REPEAT; break; }
-    case S_QUEST: { const Quest *q = &city->quest[i]; w->what = "Quest:"; w->name = q->name; w->how = quest_open(i) ? "Reward of its last duel" : "Campaign wins needed:"; w->number = quest_open(i) ? 0 : q->wins;
+    case SRC_QUEST: { const Quest *q = &city->quest[i]; w->what = "Quest:"; w->name = q->name; w->how = quest_open(i) ? "Reward of its last duel" : "Campaign wins needed:"; w->number = quest_open(i) ? 0 : q->wins;
         w->state = !quest_open(i) ? LOCKED : quest_done(i) ? CLAIMED : NOW; break; }
-    case S_STARTER: w->what = "Starter deck:"; w->name = catalogue->starter[i]; w->how = "Chosen when a new game begins"; w->state = CLAIMED; break;
-    case S_HIDDEN: w->what = "Underground:"; w->name = economy->tier[3].name; w->how = "Prize of the first victory"; w->state = b_->hidden ? CLAIMED : tier_open(3) ? NOW : LOCKED; break;
-    case S_TEST: w->what = "Limitation test:"; w->name = "any card you lack"; w->how = "Passed on its day of the calendar"; w->state = LATER; break;
-    case S_TARGET: w->what = "Marked duelist:"; w->name = "pack of any cards"; w->how = "Beat the target of the day"; w->state = LATER; break;
+    case SRC_STARTER: w->what = "Starter deck:"; w->name = catalogue->starter[i]; w->how = "Chosen when a new game begins"; w->state = CLAIMED; break;
+    case SRC_HIDDEN: w->what = "Underground:"; w->name = economy->tier[3].name; w->how = "Prize of the first victory"; w->state = b_->hidden ? CLAIMED : tier_open(3) ? NOW : LOCKED; break;
+    case SRC_TEST: w->what = "Limitation test:"; w->name = "any card you lack"; w->how = "Passed on its day of the calendar"; w->state = LATER; break;
+    case SRC_PASSWORD: w->what = "Password"; w->how = "The eight digits printed on the real card"; w->state = REPEAT; break;
     }
 }
 
@@ -122,7 +122,7 @@ static const char *const KIND[] = {"all", "Monster", "Normal Monster", "Effect M
 static const char *const ATTRIBUTES[] = {"all", "LIGHT", "DARK", "WATER", "FIRE", "EARTH", "WIND"};
 static const char *const TYPE[] = {"all", "Dragon", "Zombie", "Fiend", "Pyro", "Sea Serpent", "Rock", "Machine", "Fish", "Dinosaur", "Insect", "Beast", "Beast-Warrior", "Plant", "Aqua", "Warrior", "Winged Beast", "Fairy", "Spellcaster", "Thunder",
     "Reptile", "Trap", "Magic"};
-static const char *const SORT[] = {"number", "name", "ATK", "DEF", "Level"};
+static const char *const SORT[] = {"name", "number", "ATK", "DEF", "Level"};
 static const u8 LAST_VALUE[] = {4, 7, 6, 20, 12, 8, 0, SORTS - 1, 0, 0};
 static u32 same(u32 a, u32 b) { if (a - 'A' < 26) a += 32; if (b - 'A' < 26) b += 32; return a == b; }
 static u32 contains(const char *t, const char *word) {
@@ -132,7 +132,7 @@ static u32 contains(const char *t, const char *word) {
 static u32 ritual(u32 s) { return (s >> 20 & 31) < 21 && (s >> 18 & 3) == 3; }
 static u32 fits_filter(u32 n) {
     const u8 *v = sh->value; u32 s = STAT(n), type = s >> 20 & 31, monster = type < 21, frame = s >> 18 & 3, c = copies(n);
-    switch (v[F_OWN]) { case 1: if (!c) return 0; break; case 2: if (c) return 0; break; case 3: if (c >= 3) return 0; break; case 4: if (!marked(n)) return 0; }
+    switch (v[F_OWN]) { case 1: if (!c) return 0; break; case 2: if (c) return 0; break; case 3: if (c >= 3) return 0; break; case 4: if (!favourite(n)) return 0; }
     switch (v[F_KIND]) {
     case 1: if (!monster) return 0; break;
     case 2: if (!monster || frame) return 0; break;
@@ -150,22 +150,23 @@ static u32 fits_filter(u32 n) {
     return contains(economy->card[n], sh->word);
 }
 static u32 rank_of(u32 n) {                                         // the higher, the earlier
+    if (sh->value[F_SORT] == SORT_NUMBER) return LAST_CARD - n;
     u32 s = STAT(n), monster = (s >> 20 & 31) < 21;
     return !monster ? 0 : sh->value[F_SORT] == SORT_ATK ? 1 + (s >> 9 & 511) : sh->value[F_SORT] == SORT_DEF ? 1 + (s & 511) : 1 + (s >> 25 & 15);
 }
-static void gather(void) {
+static void list_cards(void) {
     u16 *l = sh->list; u32 n = 0, section = sh->section, sort = section == FILTERED ? sh->value[F_SORT] : section == NEWEST_ || section == THEMES_ ? SORT_NUMBER : SORT_NAME;
     if (section == NEWEST_) { const Owned *o = &sh->own; for (u32 i = 0; i < NEWEST && i < o->news; i++) l[n++] = o->newest[modulo(o->news - 1 - i, NEWEST)].card; }
     else if (section == THEMES_) for (const u16 *c = catalogue->theme[sh->theme].cards; *c; c++) l[n++] = *c;
-    else for (u32 i = 1; i <= LAST_CARD; i++) {
-        u32 c = sort == SORT_NUMBER ? i : catalogue->order[i - 1];
-        if (section == MINE ? card_owned(c) : section == MISSING_ ? !card_owned(c) : section == MARKED_ ? marked(c) : section == FUSIONS ? (STAT(c) >> 20 & 31) < 21 && (STAT(c) >> 18 & 3) == 2 : section == FILTERED ? fits_filter(c) : 1) l[n++] = c;
+    else for (u32 i = 0; i < catalogue->cards; i++) {
+        u32 c = catalogue->order[i];
+        if (section == MINE ? card_owned(c) : section == MISSING_ ? !card_owned(c) : section == MARKED_ ? favourite(c) : section == FUSIONS ? (STAT(c) >> 20 & 31) < 21 && (STAT(c) >> 18 & 3) == 2 : section == FILTERED ? fits_filter(c) : 1) l[n++] = c;
     }
-    if (sort > SORT_NAME) for (u32 gap = 364; gap; gap = gap == 1 ? 0 : __aeabi_uidiv(gap, 3))                // Shell's sort; equal ones stay near the order of their names
+    if (sort != SORT_NAME && section == FILTERED) for (u32 gap = 364; gap; gap = gap == 1 ? 0 : __aeabi_uidiv(gap, 3))                // Shell's sort; equal ones stay near the order of their names
         for (u32 i = gap; i < n; i++) { u32 c = l[i], r = rank_of(c), k = i; for (; k >= gap && rank_of(l[k - gap]) < r; k -= gap) l[k] = l[k - gap]; l[k] = c; }
     sh->listed = n;
 }
-static u32 found(void) { u32 n = 0; for (u32 i = 1; i <= LAST_CARD; i++) n += fits_filter(i); return n; }
+static u32 found(void) { u32 n = 0; for (u32 i = 0; i < catalogue->cards; i++) n += fits_filter(catalogue->order[i]); return n; }
 
 // ---- the pages ----
 
@@ -184,14 +185,22 @@ static void art(u32 on) {                                           // the big p
     sh->art = 1;
 }
 static u32 word_width(const char *t) { u32 w = 0; for (; *t && *t != ' '; t++) w += letter(0, 0, 0, (u8)*t); return w; }
-static void card_text(u32 n) {                                      // beside the picture, and below it
-    const char *t = (const char *)0x0889C47C + catalogue->text[n]; u32 y = 58, left = 88, x = left;
-    while (*t && y < 142) {
+static const char *card_page(const char *t, u32 c) {               // beside the picture, and below it -> what did not fit. c 0: only measure
+    u32 y = 53, left = 88, x = left;
+    while (*t) {
         u32 w = word_width(t);
-        if (x + w > 234) { y += 9; if (y >= 100) left = 8; x = left; }
-        for (; *t && *t != ' '; t++) x += letter(x, y, WHITE, (u8)*t);
+        if (x + w > 234) { y += 9; if (y >= 98) left = 8; x = left; if (y > 134) break; }
+        for (; *t && *t != ' '; t++) x += letter(x, y, c, (u8)*t);
         while (*t == ' ') t++, x += 3;
     }
+    return t;
+}
+static u32 card_text(u32 n) {                                      // few are longer than one page: R shows the rest
+    const char *t = (const char *)0x0889C47C + catalogue->text[n];
+    for (u32 i = 0; i < sh->top; i++) t = card_page(t, 0);
+    if (!*t) sh->top = 0, t = (const char *)0x0889C47C + catalogue->text[n];
+    t = card_page(t, WHITE);
+    return *t || sh->top;
 }
 static u32 colour_of(u32 n) { u32 t = STAT(n) >> 20 & 31; return t == 22 ? GREEN : t == 21 ? RED : (STAT(n) >> 18 & 3) == 2 ? BLUE : WHITE; }
 static u32 line_of_stats(u32 x, u32 y, u32 n) {
@@ -202,7 +211,7 @@ static u32 line_of_stats(u32 x, u32 y, u32 n) {
     x = text(x, y, GREY, "Lv"); return number(x + 1, y, GREY, s >> 25 & 15);
 }
 static void draw_cards_of(void) {
-    u32 here = room->cursor, all = sh->listed, top = here < 8 || all <= 10 ? 0 : here + 2 > all ? all - 10 : here - 8, x;
+    u32 here = sh->line, all = sh->listed, top = here < 8 || all <= 10 ? 0 : here + 2 > all ? all - 10 : here - 8, x;
     title(sh->section == THEMES_ ? catalogue->theme[sh->theme].name : HEAD[sh->section]); { u32 have_ = 0; for (u32 i = 0; i < all; i++) have_ += card_owned(sh->list[i]) != 0; part(180, 2, WHITE, have_, all); }
     frame(4, 15, 232, 115); frame(4, 133, 232, 13);
     if (!all) { text(18, 60, GREY, sh->section == NEWEST_ ? "New cards will be listed here." : sh->section == MARKED_ ? "Mark a card with SELECT." : "No card fits."); help("B Back"); return; }
@@ -210,24 +219,23 @@ static void draw_cards_of(void) {
         u32 y = 19 + 11 * (i - top), n = sh->list[i], c = copies(n);
         if (i == here) text(8, y, YELLOW, ">");
         text(18, y, i == here ? YELLOW : c ? colour_of(n) : GREY, economy->card[n]);
-        if (marked(n)) text(208, y, YELLOW, "*");
+        if (favourite(n)) text(208, y, YELLOW, "*");
         if (c) { x = text(217, y, WHITE, "x"); number(x, y, WHITE, c > 99 ? 99 : c); }
     }
     u32 n = sh->list[here];
     x = line_of_stats(10, 136, n);
-    if ((STAT(n) >> 20 & 31) < 21) { x = text(150, 136, GREY, "ATK"); number(x + 2, 136, WHITE, (STAT(n) >> 9 & 511) * 10); x = text(194, 136, GREY, "DEF"); number(x + 2, 136, WHITE, (STAT(n) & 511) * 10); }
-    help("A Card   SELECT Favourite   L R Page   B Back");
+    if ((STAT(n) >> 20 & 31) < 21) { x = text(134, 136, GREY, "ATK"); number(x + 2, 136, WHITE, (STAT(n) >> 9 & 511) * 10); x = text(186, 136, GREY, "DEF"); number(x + 2, 136, WHITE, (STAT(n) & 511) * 10); }
+    help("A Card   SELECT Mark   L R Page   B Back");
 }
 static void draw_card(void) {
     u32 n = sh->card, s = STAT(n), c = copies(n), x;
-    title(economy->card[n]); if (marked(n)) text(228, 2, YELLOW, "*");
+    title(economy->card[n]); if (favourite(n)) text(228, 2, YELLOW, "*");
     frame(4, 13, 232, 134); fill(8, 16, 72, 80, NONE);
     line_of_stats(88, 18, n);
     if ((s >> 20 & 31) < 21) { x = text(88, 29, GREY, "ATK"); x = number(x + 2, 29, WHITE, (s >> 9 & 511) * 10); x = text(x + 6, 29, GREY, "DEF"); number(x + 2, 29, WHITE, (s & 511) * 10); }
-    x = text(88, 41, GREY, "You own"); number(x + 3, 41, c ? GREEN : RED, c);
-    if (c > (TRUNK(n) & 1023)) { x = text(152, 41, GREY, "in decks"); number(x + 3, 41, WHITE, c - (TRUNK(n) & 1023)); }
-    card_text(n);
-    help("A Where from   < > Next card   SELECT Mark   B");
+    x = text(88, 39, GREY, "You own"); number(x + 3, 39, c ? GREEN : RED, c);
+    if (c > (TRUNK(n) & 1023)) { x = text(152, 39, GREY, "in decks"); number(x + 3, 39, WHITE, c - (TRUNK(n) & 1023)); }
+    help(card_text(n) ? "A Where from   < > Next   R More text   B" : "A Where from   < > Next   SELECT Mark   B");
 }
 static u32 seen_before(u32 n) { for (u32 i = 0; i < NEWEST && i < sh->own.news; i++) if (sh->own.newest[i].card == n) return sh->own.newest[i].day + 1; return 0; }
 static void draw_where(void) {
@@ -238,7 +246,7 @@ static void draw_where(void) {
     for (u32 i = top; i < all && i < top + 5; i++) {
         Where w; u32 y = 19 + 23 * (i - top); where(sh->card, sh->source[i], &w);
         if (i == here) text(8, y, YELLOW, ">");
-        x = text(16, y, GREY, w.what); text(x + 4, y, i == here ? YELLOW : WHITE, w.name); text_right(231, y, SHADES[w.state], STATE[w.state]);
+        x = text(16, y, GREY, w.what); x = text(x + 4, y, i == here ? YELLOW : WHITE, w.name); text_right(231, x > 198 ? y + 10 : y, SHADES[w.state], STATE[w.state]);
         x = text(24, y + 10, GREY, w.how); if (w.number) x = number(x + 4, y + 10, WHITE, w.number); text(x + 4, y + 10, GREY, w.more);
     }
     if (top) text(228, 9, GREY, "^");
@@ -249,11 +257,11 @@ static void draw_where(void) {
 }
 static void draw_sections(void) {
     u32 x;
-    title("CARD CATALOGUE"); part(180, 2, WHITE, room->different, LAST_CARD);
+    title("CARD CATALOGUE"); part(180, 2, WHITE, room->different, catalogue->cards);
     frame(4, 15, 232, 107); frame(4, 125, 232, 21);
     for (u32 i = 0; i < SECTIONS; i++) { u32 y = 20 + 12 * i, c = i == room->cursor ? YELLOW : WHITE; if (c == YELLOW) text(8, y, YELLOW, ">"); text(18, y, c, SECTION[i]); }
-    number(196, 20, GREY, LAST_CARD); number(196, 32, GREY, room->different); number(196, 44, GREY, LAST_CARD - room->different);
-    number(196, 56, GREY, sh->own.news < NEWEST ? sh->own.news : NEWEST); u32 n = 0; for (u32 i = 1; i <= LAST_CARD; i++) n += marked(i); number(196, 68, GREY, n); number(196, 80, GREY, catalogue->themes);
+    number(196, 20, GREY, catalogue->cards); number(196, 32, GREY, room->different); number(196, 44, GREY, catalogue->cards - room->different);
+    number(196, 56, GREY, sh->own.news < NEWEST ? sh->own.news : NEWEST); u32 n = 0; for (u32 i = 1; i <= LAST_CARD; i++) n += favourite(i); number(196, 68, GREY, n); number(196, 80, GREY, catalogue->themes);
     x = text(10, 126, GREY, "Grey cards are missing."); text(10, 136, GREY, "A card's page tells where it can be had.");
     (void)x; help("A Choose     B Back");
 }
@@ -317,8 +325,8 @@ static void draw_catalogue(void) {
 // ---- the keys ----
 
 static void turn_to(u32 page, u32 cursor) { room->page = page; room->cursor = cursor; room->dirty = 1; }
-static void list_now(void) { gather(); sh->at = 0; sh->line = 0; turn_to(P_CARDS, 0); }
-static void show_card(void) { sh->card = sh->list[sh->line]; if (room->page != P_CARD) turn_to(P_CARD, 0); room->dirty = 1; art(1); }
+static void list_now(void) { list_cards(); sh->at = 0; sh->line = 0; turn_to(P_CARDS, 0); }
+static void show_card(void) { sh->top = 0; sh->card = sh->list[sh->line]; if (room->page != P_CARD) turn_to(P_CARD, 0); room->dirty = 1; art(1); }
 static void mark_card(u32 n) { sh->own.marked[n >> 3] ^= 1 << (n & 7); owned_store(); sound(1); room->dirty = 1; }
 static void word_keys(u32 k) {
     u32 n = name_length(sh->word); char add = 0;
@@ -332,12 +340,13 @@ static void word_keys(u32 k) {
     if (n < sizeof sh->word - 1 && (add != ' ' || n)) sh->word[n] = add, sh->word[n + 1] = 0, sound(1); else sound(3);
 }
 static u32 moved(u32 k, u32 all, u32 page) {                        // the cursor -> 1
-    u32 c = room->cursor;
+    u32 c = room->page == P_CARDS ? sh->line : room->cursor;            // that list is too long for the cursor
     if (!all) return 0;
     if (k & UP) c = c ? c - 1 : all - 1; else if (k & DOWN) c = c + 1 < all ? c + 1 : 0;
     else if (k & (LEFT | L)) c = c > page ? c - page : 0; else if (k & (RIGHT | R_KEY)) c = c + page < all ? c + page : all - 1;
     else return 0;
-    if (c != room->cursor) { room->cursor = c; sound(0); room->dirty = 1; }
+    if (room->page == P_CARDS) sh->line = c; else room->cursor = c;
+    sound(0); room->dirty = 1;
     return 1;
 }
 static void catalogue_keys(u32 k) {
@@ -367,13 +376,14 @@ static void catalogue_keys(u32 k) {
     case P_CARDS:
         if (k & B) { sound(2); if (sh->section == THEMES_) turn_to(P_THEMES, sh->theme); else if (sh->section == FILTERED) turn_to(P_FILTERS, F_SHOW); else turn_to(P_CATALOGUE, sh->section); return; }
         if (moved(k, sh->listed, 10) || !sh->listed) return;
-        if (k & SELECT) mark_card(sh->list[c]);
-        else if (k & A) { sound(1); sh->line = c; show_card(); }
+        if (k & SELECT) mark_card(sh->list[sh->line]);
+        else if (k & A) { sound(1); show_card(); }
         return;
     case P_CARD:
-        if (k & B) { sound(2); turn_to(P_CARDS, sh->line); return; }
-        if (k & (LEFT | UP | L)) { sh->line = sh->line ? sh->line - 1 : sh->listed - 1; sound(0); show_card(); return; }
-        if (k & (RIGHT | DOWN | R_KEY)) { sh->line = sh->line + 1 < sh->listed ? sh->line + 1 : 0; sound(0); show_card(); return; }
+        if (k & B) { sound(2); turn_to(P_CARDS, 0); return; }
+        if (k & (L | R_KEY)) { sh->top++; sound(0); room->dirty = 1; return; }              // around, card_text() sees to that
+        if (k & (LEFT | UP)) { sh->line = sh->line ? sh->line - 1 : sh->listed - 1; sound(0); show_card(); return; }
+        if (k & (RIGHT | DOWN)) { sh->line = sh->line + 1 < sh->listed ? sh->line + 1 : 0; sound(0); show_card(); return; }
         if (k & SELECT) mark_card(sh->card);
         else if (k & A) {
             sound(1); sh->sources = 0;

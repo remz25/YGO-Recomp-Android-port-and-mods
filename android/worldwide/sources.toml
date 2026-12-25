@@ -1,0 +1,61 @@
+# The card catalogue: the names of the game's own booster packs, when each can be had, and the themes. Where every card comes from is not written here:
+# sources.py collects it from the files that really give the cards out, so the catalogue and the rewards cannot disagree.
+
+# type: the pack's number in the game (audit/WE_CARD_DATABASE_AND_CAPACITY.md). The game gives the packs no names, so they are called by their covers.
+# when: always, owns (a card), points (the game's own), everybody (beaten once), everybody_10, saturdays (tournaments won), special_10 (packs open), in_a_row, monday, copies (cards in all), half (of all cards), chance
+booster = [
+    {type = 1, name = "Dark Magician", when = "always"},
+    {type = 2, name = "Mystical Elf", when = "always"},
+    {type = 3, name = "Red-Eyes", when = "always"},
+    {type = 4, name = "violet lady", when = "always"},
+    {type = 5, name = "blue mirror", when = "always"},
+    {type = 6, name = "green insect", when = "always"},
+    {type = 7, name = "red machine", when = "always"},
+    {type = 0x29, name = "blue knight", when = "always"},
+    {type = 0x0B, name = "Blue-Eyes", when = "owns", what = "Blue-Eyes White Dragon"},
+    {type = 0x0C, name = "Exodia", when = "owns", what = "Exodia the Forbidden One"},
+    {type = 0x0D, name = "steel dragon", when = "owns", what = "Red-Eyes B. Dragon"},
+    {type = 0x0E, name = "crystal cannon", when = "owns", what = "Barrel Dragon"},
+    {type = 0x15, name = "grey idol", when = "points", what = 500},
+    {type = 0x16, name = "Toon dragon", when = "points", what = 1000},
+    {type = 0x17, name = "violet knight", when = "points", what = 2000},
+    {type = 0x18, name = "genie", when = "points", what = 3000},
+    {type = 0x19, name = "golden giant", when = "everybody"},
+    {type = 0x1A, name = "FINAL", when = "everybody_10"},
+    {type = 0x21, name = "three dragons", when = "saturdays", what = 1},
+    {type = 0x22, name = "Dark Magician Girl", when = "saturdays", what = 10},
+    {type = 0x23, name = "golden dragon", when = "special_10"},
+    {type = 0x2A, name = "swordswoman", when = "in_a_row"},
+    {type = 0x65, name = "Monday pack", when = "monday"},
+    {type = 0x66, name = "red eye", when = "copies", what = 500, random = "Trap"},
+    {type = 0x67, name = "green eye", when = "copies", what = 1000, random = "Spell"},
+    {type = 0x68, name = "Millennium Puzzle", when = "half"},
+    {type = 0x69, name = "Duelist Weekly", when = "chance", how = "Inside the magazine, every Tuesday"},
+    {type = 0x6A, name = "Duelist Weekly", when = "chance", how = "Inside the magazine, every Tuesday"},
+    {type = 0x6B, name = "Saturday prize", when = "chance", how = "Saturday tournament won"},
+    {type = 0x6C, name = "K.C. Cup prize", when = "chance", how = "K.C. Cup won"},
+    {type = 0x6D, name = "Challenge Cup prize", when = "chance", how = "Challenge Cup won"},
+]
+
+# Themes beside the sets of progress.toml and city.toml that name their cards
+[[theme]]
+name = "Cyber Dragon"
+cards = ["Cyber Dragon", "Cyber Twin Dragon", "Cyber End Dragon", "Power Bond", "Polymerization", "Limiter Removal"]
+[[theme]]
+name = "Ancient Gear"
+cards = ["Ancient Gear Golem"]
+[[theme]]
+name = "The six Monarchs"
+cards = ["Thestalos the Firestorm Monarch", "Mobius the Frost Monarch", "Zaborg the Thunder Monarch", "Granmarg the Rock Monarch", "Raiza the Storm Monarch", "Caius the Shadow Monarch"]
+[[theme]]
+name = "Dark Magician"
+cards = ["Dark Magician", "Dark Magician Girl", "Magician of Black Chaos", "Dark Magic Ritual", "Thousand Knives"]
+[[theme]]
+name = "Blue-Eyes and Red-Eyes"
+cards = ["Blue-Eyes White Dragon", "Blue-Eyes Ultimate Dragon", "Blue-Eyes Toon Dragon", "Red-Eyes B. Dragon", "Red-Eyes Black Metal Dragon", "B. Skull Dragon"]
+[[theme]]
+name = "Moths"
+cards = ["Petit Moth", "Larvae Moth", "Cocoon of Evolution", "Great Moth", "Perfectly Ultimate Great Moth"]
+[[theme]]
+name = "Thousand Eyes"
+cards = ["Thousand-Eyes Idol", "Relinquished", "Thousand-Eyes Restrict", "Black Illusion Ritual", "Thousand-Eyes Offering"]

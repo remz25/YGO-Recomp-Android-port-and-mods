@@ -14,6 +14,7 @@ import make_patch
 sys.path.insert(1, os.path.join(HERE, "../gba"))
 import make_gba
 import animations, boxes, stats
+import sources
 import opponents
 CODE, CODE_LIMIT, DATA, END = 0xD60000, 0xD80000, 0xBD0000, 0xC00000      # CODE: hack/wwe.ld
 ICON = 0xD5FF00                                                    # the DIVINE icon of the duel, in front of CODE
@@ -123,9 +124,12 @@ def patch(rom):
     table = put(struct.pack(f"<{len(speeches)}I", *speeches))
     names = [string(n) for n in duelists]
     lists = [0] + [put(struct.pack(f"<{len(c) + 2}H", play, *c, 0)) for _, (c, play) in sorted(opponents.read(rom, number, config["boss"]).items())]
+    for i, b in enumerate(config["boss"]): sources.note("boss", i, [card(c) for c in b["convergence"]])
     head = struct.pack("<I4B", 0x44455857, config["wins"], config["weeks"], len(config["boss"]), config["first_wins"]) + bosses.ljust(16 * 36, b"\0")
     head += struct.pack("<24I", *names) + bytes([0] + [config["strength"][n] for n in duelists[1:]]) + struct.pack("<3I", table, len(speeches), put(struct.pack(f"<{len(lists)}I", *lists)))
-    head += struct.pack("<I", put(city_data(rom, city, config, number, new, duelists, card, ids, string, put, lambda n: field(n)) + quests + duels))
+    whole = city_data(rom, city, config, number, new, duelists, card, ids, string, put, lambda n: field(n)) + quests + duels + bytes(4)
+    head_city, city_size = put(whole), len(whole)
+    head += struct.pack("<I", head_city)
     starters = tomllib.load(open(os.path.join(HERE, "starter_decks.toml"), "rb"))["deck"]
     for d in starters:
         l = {**d["monsters"], **d["spells"], **d["traps"]}
@@ -133,6 +137,11 @@ def patch(rom):
         for c, n in l.items():
             if n > (limit(card(c)) if number[c] <= CARDS else 3): sys.exit(f"{d['name']}: {n} x {c} are more than the rules allow.")
         head += struct.pack("<I", ids([card(c) for c, n in [*l.items(), *d["fusion"].items()] for _ in range(n)]))
+    for i, d in enumerate(starters): sources.note("starter", i, [card(c) for c in {**d["monsters"], **d["spells"], **d["traps"], **d["fusion"]}])
+    sources.note("test", 0, [n for n in range(1, CARDS + 1) if u16(0xC01400 + 2 * n) not in sources.TOKENS])
+    names = {n: text(added_cards.ENGLISH + 64 * n) for n in range(1, max(new.values()) + 1)}
+    cat = put(sources.catalogue(rom, put, string, ids, card, number, names, 0x953AC0, max(new.values()), width))
+    at = head_city - 0x8000000 - DATA - HEAD; pool[at + city_size - 4:at + city_size] = struct.pack("<I", cat)
     assert len(head) == HEAD
     blob = head + bytes(pool)
     if DATA + len(blob) > END: sys.exit("Too much data.")
@@ -400,6 +409,7 @@ def quest_data(rom, config, duelists, card, ids, string, put, speech, first, lim
             stages += struct.pack("<4B4H4I", places.index(s["place"]), k, music(k) if deck else 0, 0, say(s["speaker"], s["say"]), say(s["speaker"], s["won"]) if deck else 0,
                                   say(s["speaker"], s["lost"]) if deck else 0, 0, string(s["who"]), *map(string, s["goal"]), ids([card(c) for c, n in deck.items() for _ in range(n)]) if deck else 0)
         if new.get(q["card"]) not in (1145, 1146, 1158): sys.exit(f"{q['name']}: the reward must be a God.")
+        sources.note("quest", len(out) // 20, [card(q["card"])])
         out += struct.pack("<2I4H4B", string(q["name"]), put(stages), q["wins"], card(q["card"]), say(q["speaker"], q["opens"]), say(q["speaker"], q["ever"]), len(q["stage"]), 0, 0, 0)
     return struct.pack("<2I", put(out), len(quests)) + progress_data(rom, string, put, card, ids, number, new), said
 
@@ -427,6 +437,7 @@ def duel_data(rom, config, duelists, card, ids, string, put, speech, first, limi
         return struct.pack("<5I3H6B", string(q["name"]), string(q["text"]), string(q.get("prize", "")), ids([card(c) for c, n in deck.items() for _ in range(n)]), ids([card(c) for c in q["reward"]]) if reward else 0,
                            *(say(q.get("speaker", q["opponent"]), q[w]) for w in ("say", "won", "lost")), k, music(k), q.get("wins", 0), 0, 0, 0)
     duels = b"".join(duel(q, True) for q in t["duel"])
+    for i, q in enumerate(t["duel"]): sources.note("themed", i, [card(c) for c in q["reward"]])
     p = tomllib.load(open(os.path.join(HERE, "pharaoh.toml"), "rb")); played |= set(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["gods"]) | {"The Winged Dragon of Ra"}
     if len(p["trial"]) != 4 or len(p["cards"]) != 5: sys.exit("pharaoh.toml: four trials and five cards")
     words = [say(p["speaker"], p[w]) for w in ("opens", "draw", "interrupted", "ending")]
@@ -453,7 +464,7 @@ def progress_data(rom, string, put, card, ids, number, new):
     def pack(name, l):
         nonlocal out
         if len(l) < 10 or 0 in l: sys.exit(f"{name}: too few cards.")
-        packs[name] = len(packs) + 1; out += struct.pack("<2I4B", fits(name, 130), ids(l), 0x6B, 0, 0, 0)
+        sources.note("exclusive", len(packs), l); packs[name] = len(packs) + 1; out += struct.pack("<2I4B", fits(name, 130), ids(l), 0x6B, 0, 0, 0)
     for p in t["pack"]:
         kinds = [{"Trap": 21, "Spell": 22}[k] for k in p.get("kinds", [])]
         pack(p["name"], [n for n in sorted(rare) if rare[n] <= p["rare"] and (not kinds or kind(n) in kinds)])
@@ -517,9 +528,11 @@ def city_data(rom, city, config, number, new, duelists, card, ids, string, put, 
     for q in city["pack"]:
         l = some(lambda n: kind(n) == {"Trap": 21, "Spell": 22}[q["kind"]] if "kind" in q else plain(n) and TYPES[kind(n) - 1] in q["types"])
         if len(l) < 10: sys.exit(f"{q['name']}: too few cards.")
-        packs[q["name"]] = len(packs)
+        sources.note("shop", len(packs), l); packs[q["name"]] = len(packs)
         PACK_LISTS.append(ids(l))
         shop += struct.pack("<2I2BH", string(q["name"]), PACK_LISTS[-1], 0x6B, 0, 0)
+    for i, b in enumerate(config["boss"]): sources.note("shop", len(packs) + i, [card(c) for c in b["theme"]])
+    for i, q in enumerate(city["challenge"]): sources.note("challenge", i, [card(q["prize"])])
     for i, b in enumerate(config["boss"]): shop += struct.pack("<2I2BH", string(b["pack"]), ids([card(c) for c in b["theme"]]), 0x6B, i + 1, 0)
     challenges = b""
     for q in city["challenge"]:
@@ -566,7 +579,8 @@ def economy_data(rom, config, number, new, duelists, card, ids, string, put, fie
     convergence = shuffled(convergence, 0)
     if len(convergence) != 41: sys.exit("41 Convergence Monsters are expected.")
     once, merchants, salt, rest = [], b"", 0, 0
-    for m in e["merchant"]:
+    sources.note("hidden", 0, [card(e["underground"]["hidden_prize"])])
+    for place, m in enumerate(e["merchant"]):
         ware = b""
         for w in m["ware"]:
             name, salt = 0, salt + 1
@@ -581,6 +595,9 @@ def economy_data(rom, config, number, new, duelists, card, ids, string, put, fie
             if "mix" in w or k == 2: l = l if len(l) >= 8 else sys.exit(f"{m['name']}: too few cards: {w}")
             at = PACK_LISTS[packs[name]] if l is None else ids(l)
             if w.get("name") == "Black Case": rest = at
+            row = m["ware"].index(w)
+            if row > 15: sys.exit(f"{m['name']}: 16 wares at most.")
+            if l is not None and k in (0, 2, 3, 4): sources.note({0: "mix", 2: "single", 3: "convergence", 4: "single"}[k], place << 4 | row, l)
             if "once" in w: once.append(w["once"])
             ware += struct.pack("<4B2H2I", k, w.get("once", 0), NEEDS[w.get("needs", "")], 0, w["price"], len(l or [0]), at, string(name) if name else 0)
         merchants += struct.pack("<3I4B", string(m["name"]), string(m["says"]), put(ware), len(m["ware"]), ord(m["letter"]), COLOURS[m["colour"]], NEEDS[m.get("needs", "")])

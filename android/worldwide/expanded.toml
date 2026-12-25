@@ -1,7 +1,7 @@
 # Worldwide Edition, Expanded Championship: when bosses come, who they are, their decks, Field Spells and packs; how strong the
 # duelists are in the Grand Championship. make_wwe.py checks it and puts it into the ROM.
 #
-# The first three bosses have neither Raigeki nor cards that take a monster away: measure.py had shown them stronger than some later ones.
+# The first three bosses take no monsters away, and the first two have no Raigeki: measure.py had shown them stronger than some later ones.
 # Card names are those the game shows. A boss's place in this file is what the save remembers: add new ones only at the end.
 
 wins = 4                    # ordinary campaign wins until the next boss waits

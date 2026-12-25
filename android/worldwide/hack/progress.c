@@ -423,6 +423,6 @@ static void progress_leave(void) {
     static const u8 PAGE[] = {P_TITLES, P_FEATS, P_TRACKS, P_RECORDS};
     if (room->page == P_NEWS) { news(0, NEWS_ROWS); progress_store(); new_mode(MAP_NEW_DAY); }
     else if (room->page != P_PROFILE) { u32 c = 0; while (PAGE[c] != room->page) c++; go(P_PROFILE); room->cursor = c; }
-    else if (room->leave == DO_BACK) { go(P_CITY); room->cursor = MENUS - 1; }
+    else if (room->leave == DO_BACK) { go(P_CITY); room->cursor = M_PROFILE; }
     else { look_through(); go(PAGE[room->cursor]); }
 }

@@ -140,6 +140,7 @@ static void load(void) {
 void new_game(void) {
     new_profile();
     for (u32 i = 0; i < 0x600; i++) ((volatile u8 *)BLOCK_AT(0))[i] = 0;
+    for (u32 i = 0; i < 0x400; i++) ((volatile u8 *)0x0E005200)[i] = 0;                // catalogue.h
 }
 
 // A new game: the player has chosen one of the three boxes.
