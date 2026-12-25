@@ -19,7 +19,7 @@ Themes from Worldwide Edition against Yugi, Kaiba, Bakura and the bosses, from a
 
 ## Steam Deck
 
-Buttons, fast forward and rewind: [research/emulator-controls.md](research/emulator-controls.md). The same game as one AppImage, built with `steamdeck/build.sh`: [research/steam-deck.md](research/steam-deck.md).
+For GBA emulators: [research/gba-rom.md](research/gba-rom.md). Buttons, fast forward and rewind: [research/emulator-controls.md](research/emulator-controls.md). The same game as one AppImage, built with `steamdeck/build.sh`: [research/steam-deck.md](research/steam-deck.md).
 
 ## New cards
 `cards/cards.toml` lists the new cards and `cards/art/` holds their pictures
