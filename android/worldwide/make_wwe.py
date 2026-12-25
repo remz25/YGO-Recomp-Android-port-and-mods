@@ -5,6 +5,7 @@
 
 Needs hack/wwe.bin (hack/build.sh) and expanded.toml. The ROM is yours to supply; neither it nor the result may be passed on.
 """
+import added_cards
 import hashlib, os, re, struct, sys, textwrap, tomllib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -38,6 +39,8 @@ def patch(rom):
     if bytes(rom[CODE:END]).strip(b"\0\xff"): sys.exit("The space for the code is not free.")
     number = {}
     for n in range(CARDS, 0, -1): number[text(NAMES + 64 * n)] = n
+    new, _ = added_cards.add(rom, tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb")))
+    number.update(new)
     duelists = [text(u32(0x22FD04 + 24 * k + 4)) for k in range(24)]
     config = tomllib.load(open(os.path.join(HERE, "expanded.toml"), "rb"))
 

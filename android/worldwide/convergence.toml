@@ -1,0 +1,10 @@
+# The Convergence Monsters: added cards, numbers from 1087 on in this order. Names, values, texts and pictures are those of ../cards/cards.toml.
+# The order must never change once somebody has a saved game with them: the save counts cards by number. New ones go to the end.
+first_id = 0x700
+cards = [
+    "Crimson Flame Emperor", "Tidal Sovereign", "Ancient Verdant Dragon", "Tempest Sky Sovereign", "Celestial Radiance", "Abyssal Overlord",
+    "Draconic World Emperor", "Undying Emperor of the Dead", "Demon Lord of the Abyss", "Infernal Sun Dragon", "Abyssal Leviathan Emperor",
+    "Titan of the Shattered World", "Omega Machine Colossus", "Leviathan, Devourer of Seas", "Extinction Dragon Tyrant", "Ultimate Hive Overlord",
+    "King of the Primal Hunt", "War God, Feral Tyrant", "Worldroot, Eternal Overgrowth", "Abyssal Worldbreaker", "Supreme General, World Conqueror",
+    "Heaven's Tempest Phoenix", "Seraphic Judgement Sovereign", "Archmage of the Eternal Circle", "Raijin, Storm Sovereign", "Serpent King, Ouroboros",
+]
