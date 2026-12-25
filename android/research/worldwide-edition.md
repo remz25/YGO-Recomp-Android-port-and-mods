@@ -40,6 +40,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | Events: one a week, eight special ones; weekly tasks; boss trials (`events.toml`, `hack/events.c`) | implemented, tested |
 | Computer opponents that look for the winning blow, use Monarchs for their effect, plan Power Bond, and have a style each (`styles.toml`, `hack/ai.c`) | implemented, tested |
 | Balance: a gentler start of the bosses, cheaper Convergence Monsters, see "Balance" | implemented, measured |
+| Full run of build 0.12 | 289 parts, 1734 checks, no failure left. One check expected the original's way to attack from an opponent who now plays defensively, 26 compared a number that now also holds the style: tests corrected, repeated on the same build |
 | Full run of build 0.11 | 238 parts, no failure left (14 failed at first through the tests, not the game: a save read before it was written, a name missing in a table; corrected and repeated on the same build) |
 | Full run of build 0.10 | 224 parts, 1372 checks, no failure left (one check expected the old menu line, was corrected and its part repeated) |
 | Duelist Level 1 to 100, 16 titles, 32 feats (24 until build 0.11; 7 of them hidden), lifetime milestones, collection rewards, 28 exclusive packs, Duelist Profile | implemented; full run of build 0.9: 157 parts, 1038 checks, no failure left (5 parts failed at first through expectations of the tests, not the game, and were repeated) |
@@ -60,7 +61,7 @@ All in mGBA with the built ROM; the last build, except for the idle duels (an ea
 | `test_converge.py`, `collection_1` to `3` and `aegis` | each of the 15 of the Two-Material Collection summoned by the player and by the computer, every effect; Radiant Aegis Knight against the computer's attacks and the player's | PASS, 68 checks |
 | `test_others.py`, 7 parts | the 16 other cards, Bone Mouse and Clown Zombie: effect, what must not happen, what the computer does with them | PASS, 55 checks |
 | `test_starters.py` | each box: exact cards, saved, first duel | PASS, 9 checks |
-| `test_city.py`, 19 parts | every page; points, ranks, collections, mats, backs; each kind of rule with a wrong and a right deck; all 14 challenges and the ladder won, lost, drawn, interrupted; three Legends played to the end by the computer | PASS, 117 checks |
+| `test_city.py`, 18 parts | every page; points, ranks, collections, mats, backs; each kind of rule with a wrong and a right deck; all 26 challenges and the ladder won, lost, drawn, interrupted; three Legends played to the end by the computer | PASS, 117 checks |
 | `test_converge.py`, the other 11 parts | each of the 26 monsters, what must be refused, battles, activated effects, the computer, deck editor and save, trade, Toon Kingdom | PASS, 137 checks |
 | `test_pictures.py`, 10 parts | 16 and 17 different cards at once; a long duel against each of the 9 bosses: every face-up card shows its own picture | PASS |
 | `test_opponents.py` | all 26 lists: the deck in the duel is the one in the file, card by card; the computer plays it through against a player who only draws and has 30000 Life Points | PASS, 52 checks; it won all 26, in turn 10 to 40 |
@@ -83,6 +84,9 @@ All in mGBA with the built ROM; the last build, except for the idle duels (an ea
 | `test_themed.py`, 32 parts | each themed card for player and computer; page, announcement, the nine duels with deck, victory, reward, rematches to three copies, defeat, draw, switched off at every state of the save; each deck played to the end by the computer | PASS |
 | `test_pharaoh.py`, 12 parts | who is invited; all four trials in order with their decks; no way to the map; defeat in each trial; draw; switched off in a duel, between two, and at every state of the save after the last victory; reward once; second time without reward; titles, collection, card back; each deck played to the end | PASS |
 | `test_reversal.py`, 8 parts | Temporal Reversal used by the player and by the computer: the cards it answers, Traps in a chain, and when it must not be offered | PASS |
+| `test_catalogue.py`, 4 parts | every section, theme, filter and order against the cards' own numbers; pictures by the pixel; sources; marks; damaged save | PASS |
+| `test_events.py`, 10 parts | the event of 13 weeks of a year; won, lost, drawn, switched off in and between duels; rules; trials; tasks; older saves; power off at nine moments; the whole way from the catalogue's hint over the event to the card in the collection | PASS |
+| `test_ai.py`, 9 parts | 58 positions, one turn of the computer each | PASS |
 | `test_recipes.py`, 5 parts | every page; loading into other decks, missing cards, the rules' limits; all 24 places; each byte of the newer copy damaged, switched off at every moment of writing; the game's own save unchanged | PASS |
 | Snatch Steal and the like on a monster of Power Bond | | NOT TESTED |
 | How fast levels and DP come for a person | | NOT TESTED |
@@ -323,6 +327,9 @@ Weekly events come in the order Rare Card Hunt, themed week, cup, shadows; each 
 between two of them goes on with the next. A boss trial needs a beaten boss, takes a day and pays its DP once. Three weekly tasks count what the lifetime counters count.
 
 `test_ai.py` puts 58 positions on the field and lets the computer play its turn. Of the 48 that do not ask for a style, 13 went wrong before.
+
+**Whole duels.** The same 69 duels (six bosses, five later lists) with build 0.11 and 0.12: the test player won 9 and 10. So over whole duels no difference in strength can be shown; some bosses end a duel much earlier (turn 4 instead of 6 to 20),
+others lose one they had won. No duel stood still. Illegal moves were not counted by themselves: every plan goes through the game's own checks for a Summon or a Spell. What is proven are the 58 positions, not a higher rate of victories.
 
 ## Deck Recipes
 
