@@ -1,0 +1,41 @@
+# ATK and DEF of the game's own monsters. The values of ../cards/balance.toml (the 2004 version) are used for every monster of the same name: all 479 of
+# them had the same values in both games. Here: what is different.
+
+# In balance.toml, but not a card of this game.
+missing = ["Robolady", "Roboyarou", "Skull Knight #2", "Lizard Soldier", "Swarm of Scarabs", "Des Lacooda", "Cobraman Sakuzy", "Gravekeeper's Curse", "Gravekeeper's Vassal", "Yomi Ship",
+           "Wolf Axwielder", "Souleater", "Dark Scorpion Burglars", "Gravekeeper's Spear Soldier", "Master Kyonshee", "Molten Behemoth", "Shapesnatch", "Great Long Nose", "Giant Axe Mummy",
+           "Helpoemer", "Fairy King Truesdale", "Luster Dragon", "Dark Dust Spirit", "Dark Ruler Ha Des"]
+
+# The same monster, written in another way: name in balance.toml = name in this game.
+[called]
+"Winged Dragon, Guardian of the Fortress #1" = "Winged Dragon,Guardian of the Fortress #1"
+"Kuwagata Alpha" = "Kuwagata A"
+"Shining Angel" = "Shining Fairy"
+
+# Not in full hundreds: rounded down, [ATK, DEF]. The first two stand in the 2004 list with 2350 and 2150 DEF, the others are not in it.
+[rounded]
+"Mikazukinoyaiba" = [2400, 2300]
+"Fortress Whale" = [2500, 2100]
+"Darkfire Dragon" = [1500, 1200]
+"The Last Warrior from Another Planet" = [2300, 2300]
+"Garma Sword" = [2500, 2100]
+"Goddess of Whim" = [900, 700]
+"Crab Turtle" = [2500, 2500]
+"Gate Guardian" = [3700, 3400]
+"Gale Dogra" = [600, 600]
+"Wall of Illusion" = [1000, 1800]
+"Cosmo Queen" = [2900, 2400]
+"Valkyrion the Magna Warrior" = [3500, 3800]
+"Javelin Beetle" = [2400, 2500]
+"Skull Knight" = [2600, 2200]
+"Sengenjin" = [2700, 2500]
+"Sword Hunter" = [2400, 1700]
+"Chakra" = [2400, 2000]
+"Wingweaver" = [2700, 2400]
+"Sorcerer of the Doomed" = [1400, 1200]
+"Tri-Horned Dragon" = [2800, 2300]
+"Barox" = [1300, 1500]
+"Clown Zombie" = [1300, 0]
+"Musician King" = [1700, 1500]
+"Metal Dragon" = [1800, 1700]
+"Castle of Dark Illusions" = [900, 1900]

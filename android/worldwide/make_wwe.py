@@ -13,7 +13,7 @@ sys.path.insert(1, os.path.join(HERE, "../cards"))
 import make_patch
 sys.path.insert(1, os.path.join(HERE, "../gba"))
 import make_gba
-import animations, boxes
+import animations, boxes, stats
 import opponents
 CODE, DATA, END = 0xBC0000, 0xBD0000, 0xBE0000
 THUMBS = 0xD10000                                                   # pictures.c too
@@ -47,6 +47,9 @@ def patch(rom):
     if bytes(rom[CODE:END]).strip(b"\0\xff"): sys.exit("The space for the code is not free.")
     number = {}
     for n in range(CARDS, 0, -1): number[text(NAMES + 64 * n)] = n
+    same = {}
+    for n in range(1, CARDS + 1): same.setdefault(text(NAMES + 64 * n).lower(), []).append(n)
+    stats.lay(rom, same)
     new, free = added_cards.add(rom, tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb")))
     number.update(new)
     duelists = [text(u32(0x22FD04 + 24 * k + 4)) for k in range(24)]
