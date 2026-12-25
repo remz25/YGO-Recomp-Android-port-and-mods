@@ -88,12 +88,14 @@ def patch(rom):
     for b in config["boss"]:
         k = duelists.index(b["duelist"])
         cards = [card(c) for c, n in b["deck"].items() for _ in range(n)]
+        own = [card(c) for c in b.get("fusion", [])]
+        if not {*own, *(card(c) for c in b["convergence"])} <= set(new.values()): sys.exit(f"{b['name']}: fusion and convergence are for Convergence Monsters.")
         fusion = [c for c in b["deck"] if u32(STATS + 4 * number[c]) >> 18 & 3 == 2 and u32(STATS + 4 * number[c]) >> 20 & 31 < 21]
         main = len(cards) - sum(b["deck"][c] for c in fusion)
         if not 40 <= main <= 60 or any(n > 3 for n in b["deck"].values()): sys.exit(f"{b['name']}: {main} cards in the deck; 40 to 60 are needed, 3 of a kind at most. Fusion Monsters: {fusion}")
         ids = lambda l: put(struct.pack(f"<{len(l) + 1}H", *l, 0))
         bosses += struct.pack("<4BHxx7I", 1, k, u8_deck(rom, k), 0x6B, number[b["field"]], field(b["look"]), string(b["name"]), string(b["title"]), string(b["pack"]),
-                              ids(cards), ids([card(c) for c in b["theme"]]), ids([card(c) for c in b.get("convergence", [])]))
+                              ids(cards + own), ids([card(c) for c in b["theme"]]), ids([card(c) for c in b.get("convergence", [])]))
         speeches += [speech(b["duelist"], b[w]) for w in ("intro", "beaten", "wins", "draw")]
     table = put(struct.pack(f"<{len(speeches)}I", *speeches))
     names = [string(n) for n in duelists]
@@ -108,7 +110,7 @@ def patch(rom):
     code = open(os.path.join(HERE, "hack", "wwe.bin"), "rb").read()
     rom[CODE:CODE + len(code)] = code
     day_begins, map_step, map_chosen, map_duel_over, make_deck, make_our_pack, new_game, speech_, background = struct.unpack_from("<9I", code)
-    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein) = struct.unpack_from("<13I", code, 36)
+    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card) = struct.unpack_from("<14I", code, 36)
 
     def pointer(at, old, new):
         assert u32(at) == old, hex(at)
@@ -165,6 +167,9 @@ def patch(rom):
     calls(0x385A8, destroy_card, 31)
     calls(0x249E8, battle, 4)
     call(0x22098, 0x53724, far(won_battle))
+    # link trade: adds r0, r1, r2; ldrh r3, [r0] (the card chosen)
+    assert u16(0x92B08) == 0x1888 and u16(0x92B0A) == 0x8803, "trade"
+    rom[0x92B08:0x92B0C] = bl(0x92B08, far(trade_card))
     # The effect table is sorted by ID and searched by halves. Ours have the highest IDs: they go behind the others, at a new place.
     EFFECTS, COUNT = 0x232BF4, 425
     ids = [u16(added_cards.NEW_NUMBERS + 2 * n) for n in sorted(new.values())]

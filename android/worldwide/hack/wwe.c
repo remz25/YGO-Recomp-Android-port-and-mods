@@ -28,7 +28,7 @@ typedef struct {
     u32 speeches;
 } Data;
 #define data ((const Data *)0x08BD0000)
-static u32 card_id(u32 number) { return ((const u16 *)0x08833C80)[number]; }
+static u32 card_id(u32 number) { return ((const u16 *)0x08C01170)[number]; }
 static u32 field_look(u32 id) { return ((u32 (*)(u32))0x08011831)(id); }    // the game's number for the background of a Field Spell
 
 // Our dialogues have numbers far beyond the game's. A number stands for six languages there, so for six numbers here.
@@ -260,7 +260,10 @@ static void draw_reward(u32 n, u32 first) {
     Block *b = b_;
     memset(b->card, 0, sizeof b->card);
     u32 i = 0;
-    if (first || !random_of(3)) { b->card[0] = pick(s->convergence, 0, 1); if (b->card[0]) i = 1; }
+    if (first || !random_of(3)) {                                  // never one a second time
+        u32 c = pick(s->convergence, 0, 1);
+        if (c && !card_owned(c)) b->card[i++] = c;
+    }
     for (; i < PACK; i++) b->card[i] = pick(s->theme, i, 0);
     b->reward = OWED; b->reward_from = BOSS; b->reward_boss = n; b->first = first;
 }

@@ -116,7 +116,7 @@ class Game:
     def day(self): return self.u16(SAVE + 0x2150)
     def cards(self):
         n = 0
-        for (t,) in struct.iter_unpack("<I", self.read(SAVE + 8, 4 * 1100)[4:]): n += (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3)
+        for (t,) in struct.iter_unpack("<I", self.read(SAVE + 8, 4 * 1113)[4:]): n += (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3)
         return n
     def block(self, chip=None):
         """What the save chip holds: the newer good copy."""
@@ -141,10 +141,14 @@ class Game:
         self.press("a", 40)
         return True
     def dueling(self): return self.u8(0x03004898) == 2 and self.u8(SIDE(0) + 2) >= 5 and self.u8(SIDE(1) + 2) >= 5 and self.u16(0x020182C0 + 0x808) == 0
-    def to_duel(self): return self.until(self.dueling, "a", 300, 10) and not self.run(200)
+    in_duel = False
+    def to_duel(self):                                              # until the hands are dealt; the opponents are too strong to dawdle after that
+        if not self.in_duel: self.in_duel = self.until(self.dueling, "a", 300, 10) and not self.run(200)
+        return self.in_duel
     def end(self, how):
         """The duel running ends: won, lost or drawn."""
         if not self.to_duel(): return False
+        self.in_duel = False
         self.shot()
         for p in (0, 1):
             if how != ("lost", "won")[p] and how in ("won", "lost"): continue
@@ -203,6 +207,7 @@ def t_wins():
 def t_bosses(which=None):
     numbers = {}
     for n in range(1086, 0, -1): numbers[ROM[0x385524 + 64 * n:][:64].split(b"\0")[0].decode("latin1").strip()] = n
+    for n, c in enumerate(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["cards"], 1087): numbers[c] = n
     for i, b in enumerate(CONFIG["boss"]):
         if which and i not in which: continue
         g = Game(10, blk=dict(pending=i + 1, called=1, wins=4)); before = g.cards()
@@ -216,6 +221,8 @@ def t_bosses(which=None):
         check("  won: 5 cards of the pack, once; beaten, day passed, wins from 0",
               g.cards() == before + 5 and len(set(first)) == 5 and set(first) <= names | {numbers[c] for c in b.get("convergence", [])} and s["beaten"] == 1 << i and s["pending"] == 0 and s["wins"] == 0
               and s["reward"] == 0 and s["times"][i] == 1 and g.day() == 11, (before, g.cards(), first, s, g.day()))
+        ours = {numbers[c] for c in b["convergence"]}
+        check("  the first victory brings one of its Convergence Monsters", len(ours & set(first)) == 1 and first[0] in ours, first)
         g.sheet(f"boss_{i + 1}")
 
 
@@ -347,6 +354,19 @@ def t_field():
     check("gone from its zone, it does not come back", g.u16(z) & 0x7FF == 0 or g.u16(z) & 0x7FF != first[0] & 0x7FF, hex(g.u16(z)))
     g = Game(1, blk=dict()); g.map(); g.until(lambda: g.u8(0x030048B8) == 0x1C and g.u8(0x03004898) >= 1, "a", 60, 30); g.to_duel()
     check("ordinary duels start without one", g.u16(z) == 0, hex(g.u16(z)))
+
+
+def t_repeats():
+    """Later victories: a Convergence Monster now and then, never one the player has."""
+    ours = [1087 + n for n, c in enumerate(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["cards"]) if c in CONFIG["boss"][0]["convergence"]]
+    got = []
+    for k, have in enumerate((ours[:1], ours, ours[:2], ours[:1], ours, ours[:2], ours, ours[:1])):
+        g = Game(10, blk=dict(beaten=1, pending=1, called=1, wins=4))
+        g.map(); g.run(7 * k)
+        for n in have: g.write(SAVE + 8 + 4 * n, [1])
+        g.overview(); g.item(2); g.to_duel(); g.end("won"); g.until(lambda: g.page() == P_PACK); c = g.block()["card"]
+        got.append((len(have), [x for x in c if x >= 1087])); check(f"victory {k + 1}, {len(have)} of 3 owned: 5 different cards, none of those", len(set(c)) == 5 and not set(have) & set(c), c)
+    print("   ", got)
 
 
 def t_old():

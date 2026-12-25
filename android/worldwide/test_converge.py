@@ -361,6 +361,17 @@ def computer():
     g.sheet("computer", 6)
 
 
-PARTS = dict(arrivals_1=lambda: arrivals(0), arrivals_2=lambda: arrivals(1), arrivals_3=lambda: arrivals(2), rules=rules, battles=battles, activated=activated, computer=computer)
+def trade():
+    """The trade screen needs two consoles: only its routine for a chosen card is run here, by itself (needs the module unicorn)."""
+    import unicorn as U, unicorn.arm_const as A
+    for card, want in ((0, 0), (1, 1), (1086, 1086), (1087, 0), (1112, 0)):
+        m = U.Uc(U.UC_ARCH_ARM, U.UC_MODE_THUMB); m.mem_map(0x8000000, 1 << 25); m.mem_write(0x8000000, T.ROM); m.mem_map(0x2000000, 0x40000); m.mem_map(0x3000000, 0x8000)
+        m.mem_write(0x3000040 + 0x4872, struct.pack("<H", card)); m.reg_write(A.UC_ARM_REG_SP, 0x3007E00)
+        m.emu_start(0x8092B04 | 1, 0x8092B5A, count=200)
+        got, flags = struct.unpack("<HB", m.mem_read(0x201F8B0, 3))
+        check(f"card {card} chosen for a trade: {'accepted' if want else 'none'}", got == want and flags & 1 == bool(want), (got, flags))
+
+
+PARTS = dict(arrivals_1=lambda: arrivals(0), arrivals_2=lambda: arrivals(1), arrivals_3=lambda: arrivals(2), rules=rules, battles=battles, activated=activated, computer=computer, trade=trade)
 if __name__ == "__main__":
     T.main(__doc__, PARTS)
