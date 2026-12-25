@@ -29,7 +29,7 @@ moved by a program; each piece of our code must be fitted again.
 
 Test: Crimson Avenger's name, values, picture and palette written over Armored Lizard, put into the first zone of a running duel: field line and card view show it rightly (PASS; its text was not moved).
 
-## Proposed stages
+## Proposed stages (replaced by the Expanded Championship plan, see `worldwide/audit/`)
 
 Each ends in a ROM that can be played. The result is a second game beside the 2004 one, with its own save.
 
