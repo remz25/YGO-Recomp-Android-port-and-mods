@@ -6,6 +6,59 @@
         .word   sprite_face_hook, field_face_hook, draw_field_hook, add_sprite_hook, add_scaled_hook, upload_hook, look_of, raigeki, film_step, mixer_hook
         .word   attack_cursor, computer_target, to_graveyard, run_effect, ritual_summon, activable, activable_in_hand, spell_condition, try_spell, lost_battle, starter_deck
         .word   tournament_over, test_over, raid_over
+@ gods.c
+        .word   summon_action, summonable, type_shown, type_icon, type_in_list, attribute_icon, type_in_trunk
+
+@ The card view, 0x0800F25C: r0 = the card's stat word, r5 = the mask of its Type; -> r3 = the Type whose name is written. Attribute 7 is a God: Divine-Beast.
+        .thumb_func
+type_shown:
+        lsrs    r3, r0, #29
+        cmp     r3, #7
+        beq     1f
+        ands    r0, r5
+        lsrs    r3, r0, #20
+        bx      lr
+1:      movs    r3, #24
+        bx      lr
+@ The line below the duel field, 0x080326EC: r1 = stat word, r5 = mask; -> r1 = 4 x the Type, by which its small picture is taken.
+        .thumb_func
+type_icon:
+        push    {r3}
+        lsrs    r3, r1, #29
+        cmp     r3, #7
+        pop     {r3}
+        beq     1f
+        ands    r1, r5
+        lsrs    r1, r1, #18
+        bx      lr
+1:      movs    r1, #84                                         @ 21: one of the empty places, with an empty picture (make_wwe.py)
+        bx      lr
+@ In the lists of trunk and deck, 0x08078636: r1 = stat word, r0 = mask -> r1 = the Type, 0: no picture
+        .thumb_func
+type_in_trunk:
+        push    {r2}
+        lsrs    r2, r1, #29
+        cmp     r2, #7
+        pop     {r2}
+        beq     1f
+        ands    r1, r0
+        lsrs    r1, r1, #20
+        bx      lr
+1:      movs    r1, #0
+        bx      lr
+@ The same in the lists of cards, 0x08075612: r3 = stat word, r6 = mask -> r3
+        .thumb_func
+type_in_list:
+        push    {r0}
+        lsrs    r0, r3, #29
+        cmp     r0, #7
+        pop     {r0}
+        beq     1f
+        ands    r3, r6
+        lsrs    r3, r3, #18
+        bx      lr
+1:      movs    r3, #84
+        bx      lr
 
 @ Link trade, right after a card was chosen from the trunk: r0 = its place (r1 + r2), r3 = its number, 0 = none. A card that we added counts as
 @ none: Convergence Monsters come from the Shadow Encounters only, and the original game knows none of them.

@@ -22,6 +22,11 @@ def play(k, expected, measure):
     cards = collections.Counter(c for w in (V.HAND, V.DECK, V.FUSION) for c in V.in_pile(g, 1, w))
     if not measure: T.check(f"list {k}: the {sum(cards.values())} cards of its deck and nothing else, play {style:#x}", cards == collections.Counter(expected[0]) and style == expected[1],
                             (style, {V.name(c): n for c, n in ((cards - collections.Counter(expected[0])) + (collections.Counter(expected[0]) - cards)).items()}))
+    through(g, f"list {k}", measure)
+
+
+def through(g, name, measure=False):
+    """The player does nothing, the computer plays on until it is over."""
     g.run(200); g.write(T.SIDE(0), struct.pack("<H", 30000)); seen, last, still = set(), None, 0
     over = lambda: g.u8(0x030048B0) >> 6 or V.points(g, 0) == 0 or V.points(g, 1) == 0
     for i in range(3000):
@@ -31,7 +36,7 @@ def play(k, expected, measure):
         if still > 250: break
         seen |= {c for c in V.on_field(g, 1) + V.in_pile(g, 1, V.GRAVE) if c}
         side, part = V.phase(g)
-        if side and still == 121: print(f"       list {k}: asks the player in turn {g.u16(V.TURN)}")
+        if side and still == 121: print(f"       {name}: asks the player in turn {g.u16(V.TURN)}")
         if side and still > 120: g.press(("b", "right", "a", "start", "a")[i % 5], 30)       # the player has to choose something, a card to discard perhaps
         elif side: g.press("a", 8) if V.message(g) else g.run(12)
         elif part < 2 and not V.message(g): V.to(g, 0, 13); g.press("a", 16)
@@ -41,9 +46,9 @@ def play(k, expected, measure):
             g.press("a", 40)
         else: g.press("a" if i % 3 else "b", 12)
     won = V.points(g, 0) == 0
-    print(f"       list {k}: {'won' if won else 'not won'} in turn {g.u16(V.TURN)}; {V.points(g, 0)} : {V.points(g, 1)}; {len(seen)} different cards used: "
+    print(f"       {name}: {'won' if won else 'not won'} in turn {g.u16(V.TURN)}; {V.points(g, 0)} : {V.points(g, 1)}; {len(seen)} different cards used: "
           + ", ".join(sorted(V.name(c) for c in seen)), flush=True)
-    if not measure: T.check(f"list {k}: the computer plays the duel through", over() or g.u16(V.TURN) > TURNS, (last, V.on_field(g, 0), V.on_field(g, 1)))
+    if not measure: T.check(f"{name}: the computer plays the duel through", over() or g.u16(V.TURN) > TURNS, (last, V.on_field(g, 0), V.on_field(g, 1)))
 
 
 if __name__ == "__main__":

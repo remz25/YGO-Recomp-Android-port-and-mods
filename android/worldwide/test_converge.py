@@ -239,7 +239,7 @@ def arrivals(part):                                                 # each of th
 
 def name_of(n):
     import tomllib, os
-    return name(n) if n < FIRST else [c for l in ("cards", "spells", "two_material", "others") for c in tomllib.load(open(os.path.join(T.HERE, "convergence.toml"), "rb"))[l]][n - FIRST]
+    return name(n) if n < FIRST else [c for l in ("cards", "spells", "two_material", "others", "gods") for c in tomllib.load(open(os.path.join(T.HERE, "convergence.toml"), "rb"))[l]][n - FIRST]
 
 
 def battle(d, attacker, target):
@@ -479,7 +479,7 @@ def deck():                                                         # from the t
 def trade():
     """The trade screen needs two consoles: only its routine for a chosen card is run here, by itself (needs the module unicorn)."""
     import unicorn as U, unicorn.arm_const as A
-    for card, want in ((0, 0), (1, 1), (1086, 1086), (1087, 0), (1113, 0), (1128, 0), (1129, 0), (1144, 0)):
+    for card, want in ((0, 0), (1, 1), (1086, 1086), (1087, 0), (1113, 0), (1128, 0), (1129, 0), (1144, 0), (1145, 0)):
         m = U.Uc(U.UC_ARCH_ARM, U.UC_MODE_THUMB); m.mem_map(0x8000000, 1 << 25); m.mem_write(0x8000000, T.ROM); m.mem_map(0x2000000, 0x40000); m.mem_map(0x3000000, 0x8000)
         m.mem_write(0x3000040 + 0x4872, struct.pack("<H", card)); m.reg_write(A.UC_ARM_REG_SP, 0x3007E00)
         m.emu_start(0x8092B04 | 1, 0x8092B5A, count=200)

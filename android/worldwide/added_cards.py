@@ -16,7 +16,7 @@ NEW_PICTURES = 0x1400000                                            # behind the
 NAMES = [0x8365FC + 0x10FC0 * i for i in range(6)]
 TEXTS = [(0x953AC0, 0x89C47C), (0x955AC0, 0x8B8FA8), (0x957AC0, 0x8CEB84), (0x959AC0, 0x8F11F0), (0x95BAC0, 0x9117D8), (0x95DAC0, 0x9339FC)]
 CODE_END = 0x98000
-ATTRIBUTES = dict(LIGHT=1, DARK=2, WATER=3, FIRE=4, EARTH=5, WIND=6)
+ATTRIBUTES = dict(LIGHT=1, DARK=2, WATER=3, FIRE=4, EARTH=5, WIND=6, DIVINE=7)
 TYPES = ["Dragon", "Zombie", "Fiend", "Pyro", "Sea Serpent", "Rock", "Machine", "Fish", "Dinosaur", "Insect", "Beast", "Beast-Warrior", "Plant", "Aqua", "Warrior",
          "Winged Beast", "Fairy", "Spellcaster", "Thunder", "Reptile"]
 # Loops over all cards that must see the new ones: what is owned, and the deck editor. The others stay as they are on purpose: the prizes
@@ -56,7 +56,7 @@ def add(rom, wanted):
     """wanted: convergence.toml, names of cards in ../cards/cards.toml or its own in the order of their new numbers, and the first ID. -> name to number"""
     source = {c["name"]: c for c in tomllib.load(open(os.path.join(HERE, "../cards/cards.toml"), "rb"))["card"] + wanted["card"]}
     spells = set(wanted["spells"])
-    cards = [source[n] for n in wanted["cards"] + wanted["spells"] + wanted["two_material"] + wanted["others"]]
+    cards = [source[n] for n in wanted["cards"] + wanted["spells"] + wanted["two_material"] + wanted["others"] + wanted["gods"]]
     last, first_id = OLD + len(cards), wanted["first_id"]
     if last >= PLACES: sys.exit(f"There are {PLACES} places for cards.")
     rom.extend(bytes(0x2000000 - len(rom)))
@@ -97,9 +97,9 @@ def add(rom, wanted):
         struct.pack_into("<H", rom, numbers + 2 * n, card_id)
         if c["name"] in spells: word = 0x1640000                    # Field Spell Card
         elif "attribute" not in c: word = 0x1600000 | (4 if c["name"] in wanted["continuous"] else 0) << 17      # Spell Card: Normal, Continuous
-        else:                                                       # monster: Fusion frame for the Convergence Monsters, else with or without an effect
-            frame = (1 if "effect" in c else 0) if c["name"] in wanted["others"] else 2
-            word = c["def"] // 10 | c["atk"] // 10 << 9 | frame << 18 | TYPES.index(c["type"]) + 1 << 20 | c["level"] << 25 | ATTRIBUTES[c["attribute"]] << 29
+        else:                                                       # monster: Fusion frame for the Convergence Monsters, else with or without an effect; a Divine-Beast: see hack/gods.c
+            frame = (1 if "effect" in c else 0) if c["name"] in wanted["others"] + wanted["gods"] else 2
+            word = c["def"] // 10 | c["atk"] // 10 << 9 | frame << 18 | (20 if c["type"] == "Divine-Beast" else TYPES.index(c["type"]) + 1) << 20 | c["level"] << 25 | ATTRIBUTES[c["attribute"]] << 29
         struct.pack_into("<I", rom, stats + 4 * n, word)
         for t in names: rom[t + 64 * n:t + 64 * n + 64] = c["name"].encode("latin1").ljust(64, b"\0")
         palette, pixels = picture(os.path.join(HERE, "../cards/art", c["art"]))

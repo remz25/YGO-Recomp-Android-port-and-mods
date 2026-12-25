@@ -34,6 +34,7 @@ typedef struct {
 #define STYLE (*(volatile u32 *)0x02015BEC)                                 // how the computer plays: 1 smarter, 0x180 burning, 0x200 Exodia, ... (audit/WE_OPPONENT_DECKS.md)
 #define data ((const Data *)0x08BD0000)
 static u32 card_id(u32 number) { return ((const u16 *)0x08C01400)[number]; }
+enum { SLIFER = 1145, GODS = 1 };                                    // the last cards of all: gods.c
 enum { TOON_KINGDOM = 1113, TOON_KINGDOM_ID = 0x71A, TOON_LOOK = 15 };     // the game's backgrounds: 0 to 14
 u32 look_of(u32 id) { return id == TOON_KINGDOM_ID ? TOON_LOOK : ((u32 (*)(u32))0x08011831)(id); }  // the number of a Field Spell's background
 
@@ -52,11 +53,12 @@ const char *speech(u32 number) {
 // ---- the save block ----
 
 #define BLOCK_MARK 0x58455757                                       // "WWEX"
-#define BLOCK_VERSION 1
+#define BLOCK_VERSION 2                                             // 1, to build 0.6: 128 bytes and the sum
+#define OLD_SIZE 128
 #define BLOCK_AT(copy) (0x0E002200 + 0x100 * (copy))
 #define PACK 5
 enum { NOTHING, OWED, GIVING };                                     // reward
-enum { NOBODY, BOSS, CUP, CHALLENGE, SHOP, UNDER, SINGLE };                                         // reward_from, playing
+enum { NOBODY, BOSS, CUP, CHALLENGE, SHOP, UNDER, SINGLE, QUEST };                                         // reward_from, playing
 enum { CUP_NONE, CUP_OPEN, CUP_GROUPS, CUP_SEMI, CUP_FINAL, CUP_OVER, CUP_MISSED };
 enum { UNPLAYED, FIRST, SECOND, EVEN };                             // result of a match
 typedef struct {
@@ -79,9 +81,11 @@ typedef struct {
     u8 economy, wager, under[3], hidden;                            // economy: 1, `money` of build 0.5 was turned into dp; wager: tier + 1, | 0x80 once the stake is paid; under: wins by tier
                                                                     // money: today DP of a duel of the game's own days, which count once the game has saved that owed_day has come
     u16 owed_day;                                                   // mat: boss + 1; back: colour of the cards' backs, for pictures.c; rank: the one last announced; challenge: being played
+    u8 quest[3], told;                                              // quests.c: stages done of each; one bit for each that was announced
+    u8 later[8];                                                    // 0
     u32 sum;
 } Block;
-_Static_assert(sizeof(Block) == 132, "size");
+_Static_assert(sizeof(Block) == 144 && __builtin_offsetof(Block, quest) == OLD_SIZE, "size");
 
 typedef struct {
     Block b;
@@ -96,13 +100,20 @@ typedef struct {
 _Static_assert(sizeof(Room) <= 0xC0, "cv is behind it");
 
 _Static_assert(__builtin_offsetof(Block, back) == 0x6F, "pictures.c knows it");
-static u32 sum(const Block *b) {
+static u32 sum_of(const Block *b, u32 n) {
     const u8 *p = (const u8 *)b; u32 s = 0x1505;
-    for (u32 n = sizeof *b - 4; n--;) s = s * 33 + *p++;
+    while (n--) s = s * 33 + *p++;
     return s;
 }
+static u32 sum(const Block *b) { return sum_of(b, sizeof *b - 4); }
 static u32 good(const Block *b) { return b->mark == BLOCK_MARK && b->version == BLOCK_VERSION && sum(b) == b->sum; }
-static void read_save(u32 at, Block *b) { volatile u8 *f = (volatile u8 *)at, *t = (volatile u8 *)b; for (u32 i = 0; i < sizeof *b; i++) t[i] = f[i]; }
+static void read_save(u32 at, Block *b) {
+    volatile u8 *f = (volatile u8 *)at, *t = (volatile u8 *)b;
+    for (u32 i = 0; i < sizeof *b; i++) t[i] = f[i];
+    if (b->mark != BLOCK_MARK || b->version != 1 || sum_of(b, OLD_SIZE) != *(u32 *)b->quest) return;
+    for (u32 i = OLD_SIZE; i < sizeof *b; i++) t[i] = 0;            // an older save goes on where it was, with no quest begun
+    b->version = BLOCK_VERSION; b->sum = sum(b);
+}
 static void store(void) {
     Block *b = b_;
     b->mark = BLOCK_MARK; b->version = BLOCK_VERSION; b->counter++;
@@ -174,13 +185,14 @@ static void go(u32 page) {
 
 // What has become due since the last time. -> 1 if there is something to say.
 enum { P_WEEK, P_CUP, P_SAY, P_DUEL, P_PACK, P_WARNING, P_FIRST };  // pages
-enum { TO_MAP, TO_WEEK, TO_CUP, TO_DUEL, TO_PACK, TO_RESULT, TO_DONE };      // after: where a dialogue leads
+enum { TO_MAP, TO_WEEK, TO_CUP, TO_DUEL, TO_PACK, TO_RESULT, TO_DONE, TO_TALKED };      // after: where a dialogue leads
 static void say(u32 number, u32 after) { room->answer = number; room->after = after; go(P_SAY); }
 
 static u32 rank(void);
 static void earn(u32 n);
 static u32 win_worth(void);
 static u32 city_title(void);
+static u32 quest_news(void);
 struct City;
 static u32 something_new(void) {
     Block *b = b_;
@@ -223,7 +235,7 @@ static u32 something_new(void) {
         say(S_BOSS + LINES * (b->pending - 1) + INTRO, TO_WEEK);
         return 1;
     }
-    return 0;
+    return quest_news();
 }
 
 // ---- called from the day's list of the game ----
@@ -277,10 +289,12 @@ u32 map_duel_over(void) {
 
 // ---- hooks inside the game's routines ----
 
+static const u16 *quest_deck(void);
 static u32 ours(void) { extern u32 mode(void); return MODE_NOW == ((u32)mode | 1); }
 void make_deck(u32 deck) {                                          // 40 cards or more, so the game adds nothing against the player's own deck
     const u16 *c;
     if (ours() && b_->playing == BOSS) { STYLE = 0xF; c = data->boss[room->boss].cards; }
+    else if (ours() && b_->playing == QUEST) { STYLE = 0xF; c = quest_deck(); }
     else if (deck - 1 < LISTS) { c = data->list[deck]; STYLE = *c++; }
     else { game_deck(deck); return; }
     while (*c) add_to_deck(1, card_id(*c++));
@@ -427,6 +441,7 @@ static void end_day(void) {
 
 #include "screen.c"
 #include "converge.c"
+static const u16 *quest_deck(void) { return stage_of(room->ware)->cards; }
 static u32 win_worth(void) { return city->win; }
 static u32 city_title(void) { return city->title; }
 
@@ -438,6 +453,7 @@ static void begin_duel(u32 what) {
     if (what == BOSS) duelist = data->boss[room->boss].duelist, deck = data->boss[room->boss].deck;
     else if (what == CHALLENGE) duelist = city->challenge[b->challenge].duelist, deck = city->challenge[b->challenge].deck;
     else if (what == UNDER) duelist = under_who(room->ware), deck = under_deck(room->ware), b->wager = room->ware + 1;
+    else if (what == QUEST) duelist = stage_of(room->ware)->duelist, deck = stage_of(room->ware)->deck;
     else duelist = b->who[cup_opponent()], deck = deck_of(duelist, 0) & 0xFF;
     room->opponent = duelist; room->placed = 0;
     b->playing = what;
@@ -454,7 +470,7 @@ static void begin_with_points(u32 p, u32 n) {                       // by the ga
     if (n > now) gain(p, n - now); else if (n && n < now) damage(p, now - n);
 }
 static void field_spell(void) {
-    if (room->placed || b_->playing == CUP || SEQUENCE != 2 || SIDE(0, HAND, u8) < 5 || SIDE(1, HAND, u8) < 5 || ORDERS) return;
+    if (room->placed || b_->playing == CUP || b_->playing == QUEST || SEQUENCE != 2 || SIDE(0, HAND, u8) < 5 || SIDE(1, HAND, u8) < 5 || ORDERS) return;
     room->placed = 1;
     if (b_->playing == UNDER) { take_stake(); return; }
     if (b_->playing == CHALLENGE) {
@@ -502,6 +518,7 @@ static void duel_over(void) {
         return;
     }
     if (what == UNDER) { settle(how); return; }
+    if (what == QUEST) { quest_over(how); return; }
     if (what == CHALLENGE) {
         u32 i = b->challenge;
         const Challenge *c = &city->challenge[i];
@@ -540,6 +557,7 @@ static void after(void) {
     case TO_DUEL: go(P_DUEL); break;
     case TO_PACK: if (b->reward_from == SINGLE) { room->merchant = 255; give(); go(P_GOT); } else go(P_PACK); break;
     case TO_DONE: go(P_DONE); break;
+    case TO_TALKED: quest_talked(); break;
     case TO_RESULT:
         if (room->answer) say(room->answer, b->reward == OWED ? TO_PACK : cup_running() ? TO_CUP : TO_MAP);
         else go(cup_running() ? P_CUP : P_WEEK);

@@ -7,7 +7,7 @@ from test_converge import name_of, on_field, points
 CITY = tomllib.load(open(os.path.join(T.HERE, "city.toml"), "rb"))
 P = CITY["points"]
 N = {}
-for n in range(1144, 0, -1): N[name_of(n) if n > 1086 else None] = n
+for n in range(1145, 0, -1): N[name_of(n) if n > 1086 else None] = n
 def names():
     for n in range(1086, 0, -1): N[T.ROM[0x385524 + 64 * n:][:64].split(b"\0")[0].decode("latin1").strip()] = n
 PLACE = lambda n: SAVE + 8 + 4 * n
@@ -35,7 +35,7 @@ def pages():
         for _ in range(13): g.press("down", 8)
         g.shot(); check(f"page {q} opens", ok)
         g.press("b", 50)
-        if q != P_CITY: check("  B: back to the menu, on the same line", g.on(P_CITY) and g.u8(OURS + 135) == q - P_CITY - 1, g.u8(OURS + 135)); g.press("b", 50)
+        if q != P_CITY: check("  B: back to the menu, on the same line", g.on(P_CITY) and g.u8(T.CURSOR) == q - P_CITY - 1, g.u8(T.CURSOR)); g.press("b", 50)
         check("  B: back to the overview", g.until(lambda: g.on(P_WEEK), "", 10)); g.press("b", 50)
     g.map(); check("nothing of it took a day", g.day() == 3)
     g.sheet("city_pages", 4)
@@ -94,7 +94,7 @@ def challenge(i, how="won", again=False, deck=None):
     page(g, P_CHALLENGES); row(g, i); g.press("a", 60)
     return g, q
 def main_deck(g, cards):                                            # the player's deck: exactly these
-    for c in range(1, 1145):
+    for c in range(1, 1146):
         t = g.u32(PLACE(c)); g.write(PLACE(c), struct.pack("<I", t & 0xFFFF0000 | t & 0x33FF))
     for c, n in cards.items(): g.write(PLACE(c), struct.pack("<I", g.u32(PLACE(c)) | n << (14 if struct.unpack_from("<I", T.ROM, 0xC00000 + 4 * c)[0] >> 18 & 3 == 2 and c not in SPELLS else 10)))
 SPELLS = set()

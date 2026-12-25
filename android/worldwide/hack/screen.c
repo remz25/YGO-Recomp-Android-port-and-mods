@@ -219,6 +219,8 @@ static void draw(void) {
     case P_CUP: draw_cup(); break;
     case P_BOSSES: draw_bosses(); break;
     case P_WARNING: draw_warning(); break;
+    case P_QUESTS: draw_quests(); break;
+    case P_QUEST: draw_quest(); break;
     default: if (room->page > P_BACK || room->page == P_PLACES) draw_economy(); else draw_city();
     }
 }
@@ -233,13 +235,15 @@ static void begin_with(u32 what, u32 words) {                       // a duel, a
 }
 static void leave(void) {
     Block *b = b_;
-    if (room->page > P_BACK) { economy_leave(); return; }
+    if (room->page == P_QUEST) { quest_leave(); return; }
+    if (room->page > P_QUESTS) { economy_leave(); return; }
     switch (room->leave) {
     case DO_BACK: if (room->page > P_CITY) { u32 c = room->page - P_CITY - 1; go(P_CITY); room->cursor = c; } else if (room->page == P_BOSSES || room->page == P_CITY || room->page == P_CUP) go(P_WEEK); else new_mode(MAP_NEW_DAY); break;
     case DO_CUP: go(P_CUP); break;
     case DO_AGAIN: go(P_BOSSES); break;
     case DO_CITY: go(P_CITY); break;
     case DO_PAGE: go(P_CITY + 1 + room->cursor); break;
+    case DO_RECALL: say(city->quest[room->cursor].ever, TO_MAP); break;
     case DO_CHALLENGE: b->challenge = room->cursor; begin_with(CHALLENGE, greeting_of(city->challenge[b->challenge].duelist, 1)); break;
     case DO_LADDER: b->rematch = 2; room->boss = city->order[b->ladder]; begin_with(BOSS, SPEECH + 6 * (S_BOSS + LINES * room->boss + AGAIN)); break;
     case DO_BOSS: b->rematch = 0; room->boss = b->pending - 1; go(P_DUEL); begin_duel(BOSS); break;
@@ -269,6 +273,7 @@ static void keys(void) {
         if (k & DOWN) room->cursor = old + 1 < last ? old + 1 : 0;
         if (room->cursor != old) { sound(0); room->dirty = 1; return; }
     }
+    if (room->page == P_QUEST && k & L && here(stage_of(room->ware)->place)) { sound(1); room->leave = DO_SHOP; return; }
     if (!(k & A)) return;
     u32 want = DO_DUEL;
     if (room->page >= P_CITY) {

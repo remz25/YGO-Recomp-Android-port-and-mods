@@ -15,13 +15,15 @@ sys.path.insert(1, os.path.join(HERE, "../gba"))
 import make_gba
 import animations, boxes, stats
 import opponents
-CODE, DATA, END = 0xBC0000, 0xBD0000, 0xBE0000
+CODE, CODE_LIMIT, DATA, END = 0xD60000, 0xD80000, 0xBD0000, 0xBE0000      # CODE: hack/wwe.ld
+ICON = 0xD5FF00                                                    # the DIVINE icon of the duel, in front of CODE
 THUMBS = 0xD10000                                                   # pictures.c too
 FRAME = 0xD00000                                                    # hack/stubs.s knows it too
 IDS, NUMBERS, STATS, NAMES, CARDS = 0x833C80, 0x8355FC, 0x832B84, 0x385524, 1086
 # The person who speaks, as the game's own dialogues number the pictures.
 ACTOR = {"Kaiba Seto": 1, "Bandit Keith": 7, "Maximillion Pegasus": 8, "Rare Hunter": 13, "Weevil Underwood": 17, "Rex Raptor": 19, "Mako Tsunami": 21,
-         "Bakura Ryou": 24, "Marik Ishtar": 28, "Ishizu Ishtar": 34, "announcer": 35}
+         "Bakura Ryou": 24, "Marik Ishtar": 28, "Ishizu Ishtar": 34, "announcer": 35,
+         "Strings": 23, "Shadi": 27, "Antiquarian": 37}                                             # 37: the hooded figure in chains
 STAKE_LOST = "You left an Underground Duel before it was over. Down there that counts as a defeat: your stake is gone!"
 SPEECHES = [  # in the order of the enum in wwe.c
     "Attention, duelists! The Grand Championship begins this week! Eight duelists, two groups and one final. Open the Weekly Overview with SELECT and take part by Saturday!",
@@ -45,7 +47,7 @@ def patch(rom):
     text = lambda a: rom[a & 0xFFFFFF:rom.index(b"\0", a & 0xFFFFFF)].decode("latin1").strip()
     if hashlib.sha1(rom).hexdigest() != "53d4ae06d1b605f8925c53d6c585478d73ff55c0": sys.exit("This is not the USA ROM of Worldwide Edition, or it was changed.")
     rom = bytearray(rom)
-    if bytes(rom[CODE:END]).strip(b"\0\xff"): sys.exit("The space for the code is not free.")
+    if bytes(rom[DATA:END]).strip(b"\0\xff"): sys.exit("The space for the code is not free.")
     number = {}
     for n in range(CARDS, 0, -1): number[text(NAMES + 64 * n)] = n
     same = {}
@@ -115,12 +117,13 @@ def patch(rom):
         bosses += struct.pack("<4BHxx7I", 1, k, u8_deck(rom, k), 0x6B, number[b["field"]], field(b["look"]), string(b["name"]), string(b["title"]), string(b["pack"]),
                               ids(cards + own), ids([card(c) for c in b["theme"]]), ids([card(c) for c in b.get("convergence", [])]))
         speeches += [speech(b["duelist"], b[w]) for w in ("intro", "beaten", "wins", "draw", "again", "friend")]
+    quests, more = quest_data(rom, config, duelists, card, ids, string, put, speech, len(speeches), limit, number, new, lambda k: u8_deck(rom, k)); speeches += more
     table = put(struct.pack(f"<{len(speeches)}I", *speeches))
     names = [string(n) for n in duelists]
     lists = [0] + [put(struct.pack(f"<{len(c) + 2}H", play, *c, 0)) for _, (c, play) in sorted(opponents.read(rom, number, config["boss"]).items())]
     head = struct.pack("<I4B", 0x44455857, config["wins"], config["weeks"], len(config["boss"]), 0) + bosses.ljust(16 * 36, b"\0")
     head += struct.pack("<24I", *names) + bytes([0] + [config["strength"][n] for n in duelists[1:]]) + struct.pack("<3I", table, len(speeches), put(struct.pack(f"<{len(lists)}I", *lists)))
-    head += struct.pack("<I", put(city_data(rom, city, config, number, new, duelists, card, ids, string, put, lambda n: field(n))))
+    head += struct.pack("<I", put(city_data(rom, city, config, number, new, duelists, card, ids, string, put, lambda n: field(n)) + quests))
     starters = tomllib.load(open(os.path.join(HERE, "starter_decks.toml"), "rb"))["deck"]
     for d in starters:
         l = {**d["monsters"], **d["spells"], **d["traps"]}
@@ -135,9 +138,11 @@ def patch(rom):
 
     # ---- code and the jumps to it ----
     code = open(os.path.join(HERE, "hack", "wwe.bin"), "rb").read()
+    if len(code) > CODE_LIMIT - CODE: sys.exit("Too much code.")
+    if bytes(rom[CODE:CODE_LIMIT]).strip(b"\0\xff"): sys.exit("The space for the code is not free.")
     rom[CODE:CODE + len(code)] = code
     day_begins, map_step, map_chosen, map_duel_over, make_deck, make_our_pack, new_game, speech_, background = struct.unpack_from("<9I", code)
-    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<43I", code, 36)
+    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<50I", code, 36)
 
     def pointer(at, old, new):
         assert u32(at) == old, hex(at)
@@ -156,6 +161,12 @@ def patch(rom):
         at = stubs[0]; stubs[0] += 8
         assert stubs[0] <= end
         struct.pack_into("<HHI", rom, at, 0x4B00, 0x4718, to)       # ldr r3, [pc]; bx r3
+        return at
+
+    def far_keeping(to):                                            # far() costs r3; this one only r12
+        at = stubs[0]; stubs[0] += 16
+        assert stubs[0] <= end and at % 4 == 0
+        struct.pack_into("<HHIII", rom, at, 0x4778, 0x46C0, 0xE59FC000, 0xE12FFF1C, to)      # bx pc; nop; ldr ip, [pc]; bx ip
         return at
 
     def bl(at, to): d = to - at - 4; return struct.pack("<HH", 0xF000 | d >> 12 & 0x7FF, 0xF800 | d >> 1 & 0x7FF)
@@ -180,7 +191,7 @@ def patch(rom):
     rom[0x39752:0x39756] = bl(0x39752, far(rest[11]))
     # ---- Convergence Summoning, hack/converge.c ----
     first = min(new.values())
-    assert first == 1087 and new["Toon Kingdom"] == 1113 and new["Blazewing Emperor"] == 1114 and len(new) == 58 and u32(0xC00000 + 4 * first) >> 18 & 3 == 2, "converge.c: FIRST_CARD, CARDS, STATS, TOON_KINGDOM, COLLECTION"
+    assert first == 1087 and new["Toon Kingdom"] == 1113 and new["Blazewing Emperor"] == 1114 and len(new) == 59 and new["Slifer the Sky Dragon"] == 1145 and u32(0xC00000 + 4 * first) >> 18 & 3 == 2, "converge.c: FIRST_CARD, CARDS, STATS, TOON_KINGDOM, COLLECTION"
     assert sorted(n for c, n in number.items() if ("Toon" in c or "Manga" in c) and c not in ("Toon World", "Toon Kingdom")) == [608, 609, 610, 611, 801], "converge.c: is_toon"
 
     def calls(old, to, count):                                      # every call of a routine goes to ours, which calls it itself
@@ -208,6 +219,27 @@ def patch(rom):
     call(0x28BD4, 0x948E4, far(rest[18]))                           # the call of an effect: whose it is
     call(0x50812, 0x64864, far(rest[19]))                           # the summon of all 16 Ritual Spell Cards
     for a in (0x35524, 0x6B9D2, 0x6D23E): call(a, 0x3539C, far(rest[21]))              # may a card of the hand be activated?
+    # the Gods, hack/gods.c: the menu's Summon and Set; "can it be summoned?" for menu and computer; their Type, Attribute and its icon in the card view
+    call(0x25B34, 0x53CE8, far(rest[29]))
+    calls(0x62ADC, rest[30], 15)
+    assert u16(0xF25C) == 0x4028 and u16(0xF25E) == 0x0D03
+    rom[0xF25C:0xF260] = bl(0xF25C, far(rest[31]))
+    pointer(0x230BF4, 0, 0x89769E8); pointer(0x230C20, 0, 0x8976E08)      # the game has the picture and shows it nowhere
+    icon = rom[0x976E88:0x976F50]                                   # the same for the line below the duel field: LIGHT's, with that picture and its colours
+    assert icon[8:40] == rom[0x9768E8:0x976908]
+    icon[8:40], icon[48:176] = rom[0x9769E8:0x976A08], rom[0x976E08:0x976E88]
+    assert not bytes(rom[ICON - 256:ICON + 200]).strip(b"\0\xff"); rom[ICON:ICON + 200] = icon
+    rom[ICON - 256:ICON - 56] = icon[:48] + bytes(128) + icon[176:]      # an empty one of the same form
+    pointer(0x230C4C, 0x8977338, 0x8000000 + ICON)
+    empty = 0x8000000 + ICON - 256
+    assert u16(0x326EC) == 0x4029 and u16(0x326EE) == 0x0C89
+    rom[0x326EC:0x326F0] = bl(0x326EC, far_keeping(rest[32]))               # and none of a Type: there is none for Divine-Beast
+    assert u16(0x75612) == 0x4033 and u16(0x75614) == 0x0C9B
+    rom[0x75612:0x75616] = bl(0x75612, far_keeping(rest[33])); pointer(0x230CC8, 0, empty)
+    call(0x7862A, 0x78338, far_keeping(rest[34]))                   # trunk and deck
+    assert u16(0x78636) == 0x4001 and u16(0x78638) == 0x0D09
+    rom[0x78636:0x7863A] = bl(0x78636, far_keeping(rest[35]))
+    for a, op in ((0xEACE, 0x2C06), (0xFC06, 0x2806)): assert u16(a) == op; struct.pack_into("<H", rom, a, op + 1)
     calls(0x3539C, rest[20], 12)                                    # and one elsewhere?
     call(0x6BE6E, 0x6B6DC, far(rest[23]))                           # the computer's Spell Cards
     call(0x771E8, 0xE4C8, far(rest[25]))                            # the deck a new game gives
@@ -229,7 +261,7 @@ def patch(rom):
     PALETTE_AT, last = added_cards.NEW_PALETTES, max(new.values())
     make_gba.PALETTES, make_gba.PICTURES = PALETTE_AT, added_cards.NEW_PICTURES
     thumbs = b"".join(make_gba.thumb(rom, n) for n in range(1, last + 1))
-    assert last == 1144 and not bytes(rom[THUMBS:THUMBS + len(thumbs)]).strip(b"\0\xff"), "pictures.c: CARDS, THUMBS"
+    assert last == 1145 and not bytes(rom[THUMBS:THUMBS + len(thumbs)]).strip(b"\0\xff"), "pictures.c: CARDS, THUMBS"
     rom[THUMBS:THUMBS + len(thumbs)] = thumbs
     for at, there, to in ((0x74E94, "0004020c", rest[5]), (0x74FC0, "0004030c", rest[6]), (0x73B80, "10b512040004000c", rest[7]), (0x89C08, "f0b50904090c1204", rest[8]), (0x896B0, "f0b5474680b40024", rest[10])):
         there = bytes.fromhex(there)
@@ -308,6 +340,48 @@ def in_packs(rom):
     return out
 
 
+FONT = 0x359600                                                     # hack/screen.c
+def width(rom, line):
+    """How many pixels `text` in hack/screen.c needs."""
+    sign, place = ",.:;?!-/'()+=<>%&#*", (0x9D, 0x9C, 0x9A, 0x99, 0x98, 0x97, 0x83, 0x82, 0x7A, 0x77, 0x76, 0x65, 0x5F, 0x5D, 0x5C, 0x4D, 0x4B, 0x4C, 0x4A)
+    n = 0
+    for c in line:
+        g = ord(c) if c >= "a" else ord(c) - 1 if c.isalnum() else -place[sign.index(c)] if c in sign else 32
+        any_ = 0
+        for x in rom[FONT + 8 * g:FONT + 8 * g + 8]: any_ |= x
+        n += 4 if c == " " or not any_ else any_.bit_length() - (any_ & -any_).bit_length() + 2
+    return n
+
+
+def quest_data(rom, config, duelists, card, ids, string, put, speech, first, limit, number, new, music):
+    """quests.toml as the end of `City` and `Quest`, `Stage` in hack/economy.h; first: the number of the first dialogue. -> bytes, dialogues"""
+    said, out = [], b""
+    places = tomllib.load(open(os.path.join(HERE, "economy.toml"), "rb"))["map"]["places"]
+    played = opponents.known(config["boss"])
+    def say(actor, words): said.append(speech(actor, words)); return first + len(said) - 1
+    quests = tomllib.load(open(os.path.join(HERE, "quests.toml"), "rb"))["quest"]
+    if len(quests) > 3: sys.exit("quests.toml: three quests at most.")
+    for q in quests:
+        stages = b""
+        if not 1 <= len(q["stage"]) <= 6 or "deck" not in q["stage"][-1]: sys.exit(f"{q['name']}: 1 to 6 stages, the last one a duel.")
+        for s in q["stage"]:
+            deck = s.get("deck", {})
+            for c, n in deck.items():
+                if n > (limit(card(c)) if number[c] <= CARDS else 3): sys.exit(f"{q['name']}: {n} x {c}; the game would throw out all of them.")
+                word = struct.unpack_from("<I", rom, added_cards.NEW + 4 * number[c])[0]
+                if (word >> 20 & 31 > 20 or word >> 18 & 3 == 1) and c not in played: sys.exit(f"{q['name']}: was never seen in the computer's hands: {c}")
+            if deck and not 40 <= sum(deck.values()) <= 60: sys.exit(f"{q['name']}: {sum(deck.values())} cards; 40 to 60 are needed.")
+            if len(s["goal"]) != 2: sys.exit(f"{q['name']}: two lines for {s['goal']}")
+            for line in s["goal"]:
+                if width(rom, line) > 220: sys.exit(f"{q['name']}: too wide for the page: {line}")
+            k = duelists.index(s["opponent"]) if deck else 0
+            stages += struct.pack("<4B4H4I", places.index(s["place"]), k, music(k) if deck else 0, 0, say(s["speaker"], s["say"]), say(s["speaker"], s["won"]) if deck else 0,
+                                  say(s["speaker"], s["lost"]) if deck else 0, 0, string(s["who"]), *map(string, s["goal"]), ids([card(c) for c, n in deck.items() for _ in range(n)]) if deck else 0)
+        if new.get(q["card"], 0) < 1145: sys.exit(f"{q['name']}: the reward must be a God.")
+        out += struct.pack("<2I4H4B", string(q["name"]), put(stages), q["wins"], card(q["card"]), say(q["speaker"], q["opens"]), say(q["speaker"], q["ever"]), len(q["stage"]), 0, 0, 0)
+    return struct.pack("<2I", put(out), len(quests)), said
+
+
 def city_data(rom, city, config, number, new, duelists, card, ids, string, put, field):
     """city.toml as `City` in hack/city.c"""
     rare = in_packs(rom)
@@ -349,7 +423,7 @@ def city_data(rom, city, config, number, new, duelists, card, ids, string, put, 
         elif "level" in q: l = some(lambda n: plain(n) and stat(n) >> 25 & 15 >= q["level"])
         elif "rare" in q: l = some(lambda n: rare[n] <= q["rare"])
         elif "convergence" in q: l = sets_of = [n for n in new.values() if n <= 1128 and n != new["Toon Kingdom"]]
-        else: l = [n for n in new.values() if n > 1128]
+        else: l = [n for n in new.values() if 1128 < n <= 1144]     # not the Gods
         lost = [n for n in l if n <= CARDS and n not in rare]
         if lost: sys.exit(f"{q['name']}: no pack holds {lost}")
         sets += struct.pack("<2I", string(q["name"]), ids(sorted(l)))

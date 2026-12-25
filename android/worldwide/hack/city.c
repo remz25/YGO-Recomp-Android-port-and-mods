@@ -9,11 +9,12 @@ struct City {
     const Rank *rank; const Challenge *challenge; const Shop *shop; const Collection *set;
     u8 order[16]; u16 ladder_points[16];
     const struct Economy *economy;
+    const struct Quest *quest; u32 quests;
 };
 #define city (data->city)
 enum { FREE, NO_SPELLS, NO_TRAPS, LOW, NO_FUSION, OF_TYPE, OF_ATTRIBUTE };
 #define STAT(n) (((const u32 *)0x08C00000)[n])
-#define LAST_CARD 1144
+#define LAST_CARD 1145
 
 #include "economy.h"
 
@@ -73,13 +74,14 @@ static void goal(u32 i, Goal *g) {
 // ---- the pages ----
 
 #define ROWS 9
-enum { P_CITY = P_FIRST + 1, P_GOALS, P_CHALLENGES, P_LADDER, P_PLACES, P_SETS, P_MAT, P_BACK, P_MERCHANT, P_UNDER, P_ASK, P_DONE, P_GOT };
-#define MENUS 7
+enum { P_CITY = P_FIRST + 1, P_GOALS, P_CHALLENGES, P_LADDER, P_PLACES, P_SETS, P_MAT, P_BACK, P_QUESTS, P_MERCHANT, P_UNDER, P_ASK, P_DONE, P_GOT, P_QUEST };
+#define MENUS 8
 #define BACKS 6
 static u32 rows(void) {
     switch (room->page) {
     case P_CITY: return MENUS;
     case P_BACK: return BACKS;
+    case P_QUESTS: return city->quests;
     case P_GOALS: return GOALS;
     case P_CHALLENGES: return city->challenges;
     case P_LADDER: return city->steps;
@@ -92,12 +94,15 @@ static u32 rows(void) {
 }
 static u32 part(u32 x, u32 y, u32 c, u32 a, u32 b) { x = number(x, y, c, a); x = text(x, y, c, "/"); return number(x, y, c, b); }
 static u32 all_beaten(void) { return bits(b_->beaten) >= data->bosses; }
+static u32 quest_open(u32 q);
+static u32 quest_done(u32 q);
+static const Stage *stage_of(u32 q);
 static u32 set_state(u32 i) { return b_->sets >> i & 1 ? 2 : have(city->set[i].cards) == length(city->set[i].cards); }     // 1 complete, 2 rewarded
 
 static void draw_city(void) {
     static const char *const NAME[] = {"BATTLE CITY", "ACHIEVEMENTS", "CHALLENGES", "CHAMPION'S LADDER", "", "COLLECTIONS", "DUEL MAT", "CARD BACKS"};
     static const char *const BACK[BACKS] = {"Standard", "Sapphire", "Emerald", "Amethyst", "Silver", "Crimson"};
-    static const char *const MENU[] = {"Achievements", "Challenges", "Champion's Ladder", "Merchants", "Collections", "Duel Mat", "Card Backs"};
+    static const char *const MENU[] = {"Achievements", "Challenges", "Champion's Ladder", "Merchants", "Collections", "Duel Mat", "Card Backs", "God Card Quests"};
     Block *b = b_;
     u32 page = room->page, here = room->cursor, all = rows(), top = here < ROWS - 1 || all <= ROWS ? 0 : here + 2 > all ? all - ROWS : here + 2 - ROWS;
     title(NAME[page - P_CITY]);
@@ -111,7 +116,7 @@ static void draw_city(void) {
         text(10, 41, GREY, "Balance"); { u32 x = number(60, 41, WHITE, b->dp); text(x + 3, 41, WHITE, "Duelist Points (DP)"); }
         frame(4, 56, 232, 90);
         for (u32 i = 0; i < MENUS; i++) {
-            u32 y = 60 + 12 * i, c = i == here ? YELLOW : WHITE;
+            u32 y = 59 + 11 * i, c = i == here ? YELLOW : WHITE;
             if (i == here) text(10, y, YELLOW, ">");
             text(20, y, c, MENU[i]);
             switch (i) {
@@ -119,6 +124,7 @@ static void draw_city(void) {
             case 1: part(150, y, GREY, bits(b->challenges), city->challenges); break;
             case 2: if (all_beaten()) part(150, y, GREY, b->ladder, city->steps); else text(150, y, GREY, "beat all bosses"); break;
             case 4: part(150, y, GREY, bits(b->sets), city->collections); break;
+            case 7: { u32 n = 0; for (u32 q = 0; q < city->quests; q++) n += quest_done(q); part(150, y, GREY, n, city->quests); break; }
             }
         }
         help("A Choose     B Back");
@@ -180,12 +186,14 @@ static void draw_city(void) {
 
 // ---- what is chosen ----
 
-enum { DO_CITY = DO_DUEL + 1, DO_PAGE, DO_CHALLENGE, DO_LADDER, DO_ASK, DO_PAY, DO_DONE };
+enum { DO_CITY = DO_DUEL + 1, DO_PAGE, DO_CHALLENGE, DO_LADDER, DO_ASK, DO_PAY, DO_DONE, DO_QUEST, DO_SHOP, DO_RECALL };
 static u32 city_choice(void) {                                      // A was pressed. -> what to leave for, 0 = refused, 99 = done here
     Block *b = b_;
     u32 i = room->cursor;
     switch (room->page) {
     case P_CITY: return DO_PAGE;
+    case P_QUESTS: return quest_done(i) && quest_open(i) ? DO_RECALL : 0;
+    case P_QUEST: return stage_of(room->ware)->cards && (DECK_SIZE < 40 || b->reward != NOTHING) ? 0 : DO_QUEST;
     case P_CHALLENGES: return DECK_SIZE < 40 || against(city->challenge[i].rule, city->challenge[i].what) ? 0 : DO_CHALLENGE;
     case P_LADDER: return DECK_SIZE < 40 || !all_beaten() ? 0 : DO_LADDER;
     case P_MERCHANT: case P_UNDER: case P_ASK: case P_DONE: case P_GOT: return economy_choice();

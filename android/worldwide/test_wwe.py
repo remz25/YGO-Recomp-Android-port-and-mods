@@ -12,6 +12,8 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 KEYS = dict(b=0, select=2, start=3, up=4, down=5, left=6, right=7, a=8, l=10, r=11)
 SAVE, OURS, MARK = 0x02011C20, 0x0202E000, 0x58455757
+ROOM = OURS + 144                                                    # Room in wwe.c, behind the save block: page, step, after, cursor ...
+CURSOR = ROOM + 3
 SIDE = lambda p: 0x02018FE4 + 0xD64 * p
 CORE = os.environ.get("MGBA_CORE", "/usr/lib/x86_64-linux-gnu/libretro/mgba_libretro.so")
 CONFIG = tomllib.load(open(os.path.join(HERE, "expanded.toml"), "rb"))
@@ -21,8 +23,8 @@ FIELDS = dict(counter=(4, "I"), wins=(9, "B"), pending=(10, "B"), called=(11, "B
               cup=(54, "B"), cup_round=(55, "B"), who=(56, "8B"), lot=(64, "8B"), result=(72, "12B"), semi=(84, "2B"), final=(86, "2B"), champion=(88, "B"),
               titles=(89, "B"), notice=(90, "B"), finalist=(92, "2B"), reward_boss=(94, "B"), ladder=(95, "B"), points=(96, "H"), money=(98, "H"),
               victories=(100, "H"), challenges=(102, "H"), sets=(104, "H"), crowns=(106, "B"), mat=(107, "B"), rank=(108, "B"), challenge=(109, "B"), back=(111, "B"), dp=(112, "I"), stock_week=(116, "H"), bought=(118, "H"),
-              economy=(120, "B"), wager=(121, "B"), under=(122, "3B"), hidden=(125, "B"))
-P_WEEK, P_CUP, P_SAY, P_DUEL, P_PACK, P_WARNING, P_BOSSES, P_CITY, P_GOALS, P_CHALLENGES, P_LADDER, P_PLACES, P_SETS, P_MAT, P_BACK, P_MERCHANT, P_UNDER, P_ASK, P_DONE, P_GOT = range(20)
+              economy=(120, "B"), wager=(121, "B"), under=(122, "3B"), hidden=(125, "B"), owed_day=(126, "H"), quest=(128, "3B"), told=(131, "B"))
+P_WEEK, P_CUP, P_SAY, P_DUEL, P_PACK, P_WARNING, P_BOSSES, P_CITY, P_GOALS, P_CHALLENGES, P_LADDER, P_PLACES, P_SETS, P_MAT, P_BACK, P_QUESTS, P_MERCHANT, P_UNDER, P_ASK, P_DONE, P_GOT, P_QUEST = range(22)
 NONE, OPEN, GROUPS, SEMI, FINAL, OVER, MISSED = range(7)
 
 
@@ -36,13 +38,14 @@ def seal(x):
     return x
 
 
-def block(**values):
-    q = bytearray(132)
-    struct.pack_into("<IIB", q, 0, MARK, 1, 1)
+def block(version=2, **values):                                     # version 1: as builds 0.1 to 0.6 wrote it, without quests
+    q = bytearray(144 if version == 2 else 132)
+    struct.pack_into("<IIB", q, 0, MARK, 1, version)
+    if version == 2: values = {"told": 7, **values}                 # the quests were announced: no speech in between
     for k, v in values.items(): struct.pack_into("<" + FIELDS[k][1], q, FIELDS[k][0], *(v if isinstance(v, (tuple, list)) else (v,)))
     h = 0x1505
     for c in q[:-4]: h = h * 33 + c & 0xFFFFFFFF
-    struct.pack_into("<I", q, 128, h)
+    struct.pack_into("<I", q, len(q) - 4, h)
     return bytes(q)
 
 
@@ -112,19 +115,19 @@ class Game:
 
     def mode(self):
         m = self.u32(0x03000450)
-        return {0x800D541: "day", 0x800D5BD: "map"}.get(m, "ours" if m >> 16 == 0x8BC else hex(m))
-    def page(self): return self.u8(OURS + 132) if self.mode() == "ours" else None
-    def on(self, page): return self.page() == page and (page in (P_SAY, P_DUEL, P_PACK) or self.u8(OURS + 133) == 2)
+        return {0x800D541: "day", 0x800D5BD: "map"}.get(m, "ours" if m >> 17 == 0x8D6 >> 1 else hex(m))
+    def page(self): return self.u8(ROOM) if self.mode() == "ours" else None
+    def on(self, page): return self.page() == page and (page in (P_SAY, P_DUEL, P_PACK) or self.u8(ROOM + 1) == 2)
     def day(self): return self.u16(SAVE + 0x2150)
     def cards(self):
         n = 0
-        for (t,) in struct.iter_unpack("<I", self.read(SAVE + 8, 4 * 1145)[4:]): n += (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3)
+        for (t,) in struct.iter_unpack("<I", self.read(SAVE + 8, 4 * 1146)[4:]): n += (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3)
         return n
     def block(self, chip=None):
         """What the save chip holds: the newer good copy."""
         q = chip or self.chip()
-        c = [q[0x2200 + 0x100 * i:0x2284 + 0x100 * i] for i in (0, 1)]
-        c = max((x for x in c if struct.unpack_from("<I", x)[0] == MARK), key=lambda x: struct.unpack_from("<I", x, 4)[0], default=bytes(132))
+        c = [q[0x2200 + 0x100 * i:0x2290 + 0x100 * i] for i in (0, 1)]
+        c = max((x for x in c if struct.unpack_from("<I", x)[0] == MARK), key=lambda x: struct.unpack_from("<I", x, 4)[0], default=bytes(144))
         r = {k: struct.unpack_from("<" + f, c, o) for k, (o, f) in FIELDS.items()}
         return {k: v[0] if len(v) == 1 else v for k, v in r.items()}
     def until(self, f, key="a", times=120, wait=26, snap=0):
@@ -137,9 +140,9 @@ class Game:
     def map(self): return self.until(lambda: self.mode() in ("day", "map") and self.u8(0x030048B8) == 3 and not self.run(30))
     def overview(self): self.map(); self.press("select", 50); return self.until(lambda: self.on(P_WEEK), "", 20)
     def item(self, number):                                        # choose a line of the overview: 1 Championship, 2 boss, 3 beaten bosses
-        items = self.read(OURS + 140, 4)[:self.u8(OURS + 139)]
+        items = self.read(ROOM + 8, 4)[:self.u8(ROOM + 7)]
         if number not in items: return False
-        for _ in range(items.index(number) - self.u8(OURS + 135)): self.press("down", 10)
+        for _ in range(items.index(number) - self.u8(CURSOR)): self.press("down", 10)
         self.press("a", 40)
         return True
     def dueling(self): return self.u8(0x03004898) == 2 and self.u8(SIDE(0) + 2) >= 5 and self.u8(SIDE(1) + 2) >= 5 and self.u16(0x020182C0 + 0x808) == 0

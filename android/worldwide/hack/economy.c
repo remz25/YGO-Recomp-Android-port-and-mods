@@ -250,7 +250,8 @@ static void draw_done(void) {
     u32 x;
     frame(20, 40, 200, 72);
     if (room->page == P_GOT) {
-        title("PURCHASE"); balance();
+        u32 god = b_->card[0] - SLIFER < GODS;
+        title(god ? "A GOD IS WITH YOU" : "PURCHASE"); balance();
         text(32, 50, WHITE, "You received:"); text(32, 66, YELLOW, economy->card[b_->card[0]]); text(32, 92, GREY, "It is in your trunk.");
         help("A Go on");
         return;
@@ -299,10 +300,14 @@ static void economy_leave(void) {
     }
 }
 
+#include "quests.c"
+
 // ---- the map ----
 
 static u32 on_the_map(void) {                                       // L: visit whoever is at the place the player looks at
     load();
+    u32 q = quest_here(area_now() & 0xFF);
+    if (q) { sound(1); room->ware = q - 1; go(P_QUEST); return 1; }
     u32 who = here(area_now() & 0xFF);
     if (!who) { sound(3); return 0; }
     sound(1);
@@ -317,7 +322,7 @@ static void sprite(u32 i, u32 x, u32 y, u32 wide, u32 tile) {
 }
 static void map_notes(void) {                                       // once a picture, while the map waits for the player
     settle_owed();                                                  // from a raid the game comes back to the map without beginning the day
-    u32 who = here(area_now() & 0xFF), id = room->toast && room->gained ? 100 : who ? who : room->toast && !weekday() && week() > 1 ? 101 : 0;
+    u32 who = here(area_now() & 0xFF), q = quest_here(area_now() & 0xFF), id = room->toast && room->gained ? 100 : q ? 200 + q : who ? who : room->toast && !weekday() && week() > 1 ? 101 : 0;
     if (room->toast) { if (!--room->toast) room->gained = 0; }
     volatile u16 *colour = (volatile u16 *)0x050003E0;
     if (colour[YELLOW] != COLOUR[YELLOW]) for (u32 i = 1; i < sizeof COLOUR / 2; i++) colour[i] = COLOUR[i];
@@ -333,11 +338,18 @@ static void map_notes(void) {                                       // once a pi
             }
             letter(16 * i + 5, 20, SHADE, economy->merchant[i].letter);
         }
+        for (u32 i = 0; i < city->quests; i++) {
+            for (u32 y = 0; y < 13; y++) for (u32 x = 0; x < 13; x++) {
+                u32 d = (x < 6 ? 6 - x : x - 6) + (y < 6 ? 6 - y : y - 6);          // a lozenge
+                if (d < 7) pixel(16 * (5 + i) + 1 + x, 17 + y, d == 6 ? SHADE : quest_shine(i));
+            }
+            letter(16 * (5 + i) + 7, 20, SHADE, '!');
+        }
         if (id) {
             for (u32 y = 0; y < 16; y++) for (u32 x = 0; x < 128; x++) pixel(x, y, DARK);
             if (id == 100) { u32 x = text(4, 0, WHITE, "DUEL WON"); x = text(x + 5, 0, GREEN, "+"); dp_text(x, 0, GREEN, room->gained); x = text(4, 8, GREY, "Balance"); dp_text(x + 4, 8, WHITE, b_->dp); }
             else if (id == 101) text(4, 4, WHITE, "The merchants moved!");
-            else { u32 x = text(4, 4, YELLOW, "L"); text(x + 4, 4, WHITE, economy->merchant[id - 1].name); }
+            else { u32 x = text(4, 4, YELLOW, "L"); text(x + 4, 4, WHITE, id > 200 ? stage_of(id - 201)->who : economy->merchant[id - 1].name); }
         }
         room->target = 0;
         room->there = *mine;
@@ -345,6 +357,10 @@ static void map_notes(void) {                                       // once a pi
     for (u32 i = 0; i <= UNDERGROUND; i++) {
         const u8 *s = economy->spot[place_of(i)];
         if (there(i)) sprite(100 + i, s[0] - 8, s[1] + 15, 0, FIRST_TILE + 2 * i); else SPRITE(100 + i, 0) = 0x200;
+    }
+    for (u32 i = 0; i < city->quests; i++) {
+        const u8 *s = economy->spot[quest_runs(i) ? stage_of(i)->place : 0];
+        if (quest_runs(i)) sprite(105 + i, s[0] - 8, s[1] + 1, 0, FIRST_TILE + 10 + 2 * i); else SPRITE(105 + i, 0) = 0x200;
     }
     for (u32 i = 0; i < 4; i++) if (id) sprite(110 + i, 58 + 32 * i, 143, 1, FIRST_TILE + 320 + 4 * i); else SPRITE(110 + i, 0) = 0x200;
 }

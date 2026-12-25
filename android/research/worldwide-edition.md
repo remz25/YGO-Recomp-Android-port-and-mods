@@ -29,7 +29,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | 16 collections (Types, Attribute, Level, rarity, groups) worth points once complete | implemented, tested |
 | Duel mats (the fields of beaten bosses) and card backs in 6 colours, one more with each rank | implemented, tested |
 | Rivals: words of their own before a duel you ask for, and after the fifth victory | implemented, tested |
-| Egyptian God Cards | not in this game: neither the cards nor their names are in the ROM. They would have to be made as new cards |
+| Slifer the Sky Dragon and his quest, in four stages; the frame for the quests of Obelisk and Ra | implemented, tested; the other two are not built |
 
 Data: [expanded.toml](../worldwide/expanded.toml) (bosses, Championship), [opponents.toml](../worldwide/opponents.toml) (the others' decks), [convergence.toml](../worldwide/convergence.toml) (added cards), [starter_decks.toml](../worldwide/starter_decks.toml), [city.toml](../worldwide/city.toml) (Battle City). Code: [worldwide/hack](../worldwide/hack). What was found out before: `worldwide/audit`.
 | New ATK and DEF for 504 monsters: 479 as in the 2004 version, 25 rounded down to full hundreds, so all monsters have full hundreds. Sangan and the six recruiters find monsters up to 1700 ATK, in all six languages' texts (`stats.toml`, `../cards/balance.toml`) | implemented, tested |
@@ -59,6 +59,9 @@ All in mGBA with the built ROM; the last build, except for the idle duels (an ea
 | `test_animations.py`, 9 parts | each of the 24 cards: shown to its end, then its effect; ended with B, effect and screen are the same afterwards; negated by Solemn Judgment: nothing shown; played by the computer; six sounds compared sample by sample | PASS, 63 checks |
 | `test_stats.py`, 3 parts | every card's values against the lists, no other card changed; each of the seven searches offers 1700 and not more; texts | PASS, 23 checks |
 | `test_economy.py`, 20 parts | see "Duelist Points" | PASS, see there |
+| `test_gods.py`, 6 parts | Slifer: pictures, three Tributes, refusals, Trap Hole, each effect, revived, the computer, deck editor | passed one by one; the full run on the final build is not finished |
+| `test_quests.py`, 11 parts | Slifer's quest: opening, talks, duels won, lost, drawn, switched off; the card exactly once; older saves; log; both decks played to the end | passed one by one; the full run on the final build is not finished |
+| The quest played by a person from the first victory on, and how hard its duels are | | NOT TESTED |
 | Trade between two consoles | | NOT TESTED |
 | The game's own tournaments from beginning to end, every match won (`test_economy.py`) | Saturday, all three rounds of the Challenge Cup and of the K.C. Cup | PASS |
 | Limitation tests and a raid's first three duels: their DP | begun by the event's number, not found on the map by play; the 250 DP extra for a raid's fifth duel were not reached | PASS; the extra NOT TESTED |
@@ -67,7 +70,7 @@ All in mGBA with the built ROM; the last build, except for the idle duels (an ea
 ## Room for cards
 
 `worldwide/added_cards.py` has 1280 places: stats 0xC00000, IDs 0xC01400, palettes 0xC01E00, then the names and texts; pictures at 0x1400000, behind the animations. IDs from 0x700 to 0x7CF can be used
-(from 0x7D0 on an ID means a second picture), so 208 cards at most; 58 are taken. The save counts 2047 numbers.
+(from 0x7D0 on an ID means a second picture), so 208 cards at most; 59 are taken. The save counts 2047 numbers.
 
 Radiant Aegis Knight ("the opponent cannot select another monster"): the player's cursor for a target is asked at 0x58CF8, the computer weighs each of its attackers at 0x6640C. With the knight there it
 attacks the knight if that monster is stronger, else not with this monster. The game's own Legendary Fisherman binds only the player.
@@ -143,6 +146,44 @@ So wagers are for those who win more than they lose. Nobody gets stuck: every or
 `test_economy.py`, by the list of the specification: each tier won, lost, drawn and with 1 DP too few; left in the duel and before it; a duel's result counted twice, also after switching off at every moment between the
 duel and the next day; places early and late in the week and in the next one; restocking; sold out; 40 and 41 of 41 Convergence Monsters owned; first victory over a boss; every list of cards searched for Convergence Monsters;
 Saturday tournament and both cups won to the end; limitation tests; three duels of a raid, switched off after each. Full trunk: refused from 999 copies on, NOT TESTED.
+
+## The God Card quests
+
+`worldwide/quests.toml` holds them, `hack/quests.c` carries them out. A quest opens with a number of campaign victories (Slifer 10; planned: Obelisk 30, Ra 60), apart from the bosses, and never closes. The
+Antiquarian (portrait 37) announces it once. A red ! stands on the map where the next stage waits; L there. Battle City > God Card Quests is the log.
+
+| "The Sky Dragon's Awakening" | Where | Who |
+|---|---|---|
+| 1 | Far North-East | the Antiquarian: words |
+| 2 | South Coast | Shadi: duel, 40+ cards with an answer to everything |
+| 3 | Far North-East | the Antiquarian: words |
+| 4 | North | Strings: duel, the Trial of the Sky; Spellcasters, walls and drawing. Then the card |
+
+A quest duel takes the day whatever its end. Lost or drawn: the stage stays. Switched off in a duel: the stage stays and no day passes. Victory in the last duel writes "quest done" and "card owed" in one save;
+it is handed over like the other rewards, once. It brings no Duelist Points. Strings has no Slifer in his deck.
+
+**Save.** The block is version 2: 144 bytes, the first 128 as before, then the stages of three quests and what was announced. Version 1 (builds to 0.6) is read and goes on with everything in it. A save written by
+this build is not read by build 0.6: it would start its own data (victories, DP, bosses) at nothing. The game's own save is the same for both.
+
+**Slifer** (`hack/gods.c`, number 1145, ID 0x73A). The game knows one or two Tributes, so he has a Normal Summon of his own: menu, three monsters, question.
+
+| Real card | Here |
+|---|---|
+| Three Tributes, cannot be Normal Set | the same |
+| Normal Summon cannot be negated, nothing can be activated then | the same |
+| ATK and DEF 1000 x cards in the hand | the same |
+| Opponent's monster Normal or Special Summoned in Attack Position: -2000 ATK, destroyed at 0 | the same; the loss ends if the monster leaves its place, so also if it changes sides |
+| Special Summoned: to the Graveyard in the End Phase | the same |
+| DIVINE, Divine-Beast | shown so in the card view, in duels and in the lists. Stored with the Type Reptile, because the engine takes the real one for no monster: a filter by Type in the deck editor finds him there |
+
+The computer Tributes its three weakest monsters for him if he will have 2000 or more, more than each of them and more than the strongest monster of the player.
+He is in no pack, shop, prize or collection. One copy exists; added cards cannot be traded.
+
+**Places in the engine:** Normal Summon 0x642F8 (player, place in the hand, zone, zones to Tribute, 1 = face-up); it leaves the mark "Normal Summon used" (side + 8, bits 4 and 5) to its caller. "Can it be Summoned"
+0x62ADC; menu actions Summon and Set at 0x25B34; the event others answer to: 0x4F328, not called for a God. Icons: card view 0xEACE and 0xFC06, line below the field 0x326EC, lists 0x75612, trunk 0x7862A and 0x78636.
+An empty pointer in the icon table freezes the game: found with Slifer in the list of Monster Reborn, mended.
+
+**Code** moved from 0xBC0000 to 0xD60000: 128 KB, 69 KB used.
 
 ## Small pictures
 

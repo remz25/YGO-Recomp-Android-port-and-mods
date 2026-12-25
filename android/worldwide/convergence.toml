@@ -24,6 +24,8 @@ others = [
     "Ember Fox", "Lantern Jelly", "Moss Golem", "Volt Manta", "Clockwork Owl", "Void Serpent",
 ]
 continuous = ["Thousand-Eyes Offering"]                             # Continuous Spell Card; the other four are Normal Spell Cards
+# The Egyptian Gods, behind all others: hack/gods.c. They come from their quests (quests.toml) only: in no pack, shop, prize or trade.
+gods = ["Slifer the Sky Dragon"]
 # Two monsters of the game itself without an effect get the one they have in the 2004 version. Their values and pictures stay as they are.
 [effect_for]
 "Bone Mouse" = "When this card is sent from the field to the Graveyard: add 1 \"Skull Servant\" from your Deck to your hand. Then shuffle your Deck."
@@ -178,3 +180,14 @@ atk = 2500
 def = 1800
 art = "collection/graveflame_reclaimer.png"
 text = "Convergence Monster: 2 DARK monsters. Tribute them to Convergence Summon this card from your Fusion Deck. When Convergence Summoned: Special Summon 1 monster from your Graveyard."
+
+[[card]]
+name = "Slifer the Sky Dragon"
+attribute = "DIVINE"
+type = "Divine-Beast"
+level = 10
+atk = 0
+def = 0
+effect = "hack/gods.c"
+art = "gods/slifer.png"
+text = "Requires 3 Tributes to Normal Summon. Cannot be Set. Its Normal Summon cannot be negated or answered. ATK and DEF: 1000 x the cards in your hand. If a monster is Normal or Special Summoned to your opponent's field in Attack Position: it loses 2000 ATK, and is destroyed if that leaves it with 0. If Special Summoned, this card goes to the Graveyard in the End Phase."

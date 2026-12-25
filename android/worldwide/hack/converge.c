@@ -98,12 +98,14 @@ static u32 is_ours(u32 word) { return number_of(word) - FIRST_CARD < CARDS || is
 static u32 attribute_of(u32 word) { return STATS[number_of(word)] >> 29; }
 static u32 stands(u32 p, u32 z, u32 number) { return face_up(p, z) && number_of(word_at(p, z)) == number && !switched_off(p, z); }
 static u32 boss_of(u32 word) { u32 i = number_of(word) - FIRST_CARD; return i >= 6 && i < CARDS ? i - 5 : 0; }     // the Type it is the boss of, or 0: the first six cards and the Collection go by Attribute
-static u32 kind_now(u32 p, u32 z) { Monster m; if (!face_up(p, z)) return 0; monster_now(p, z, &m); return m.kind; }
 static u32 my_turn(u32 p) { return (PHASE >> 1 & 1) == p; }
 static u32 phase_now(void) { return PHASE >> 2 & 7; }
 static void message(const char *text) { show_message(0x206, 0x712, 0xB, text); }
 static void ask(const char *text) { message(text); with_answer(1, 0, 0); }
 static void send(u32 p, u32 what, u32 card) { order(p << 15 | what, card & 0xFFFF, card >> 16, 0); }
+u32 destroy_card(u32 p, u32 z);
+#include "gods.c"
+static u32 kind_now(u32 p, u32 z) { Monster m; if (!face_up(p, z)) return 0; if (is_god(word_at(p, z))) return DIVINE; monster_now(p, z, &m); return m.kind; }
 
 // ---------------------------------------------------------------- the summon
 
@@ -129,10 +131,12 @@ static u32 fill_with_ours(u32 p) {
 static u32 chosen_card(void) { return LIST[LIST_AT + (LIST_LINE & 3)]; }
 
 // Which actions the menu of the place under the cursor has. Bit 10: Fusion.
+#define HAND_ROW 11
 #define FUSION_ROW 12
 u32 menu_actions(void) {
     u32 r = game_actions();
     if (CURSOR[1] == FUSION_ROW && !CURSOR[0] && my_turn(0) && (phase_now() == 2 || phase_now() == 4) && in_fusion_deck(0)) r |= 1 << 10 | 1;
+    if (CURSOR[1] == HAND_ROW && !CURSOR[0] && is_god(card_here())) r = (r & ~0x30) | (god_ready(0) ? 0x21 : 0);        // Summon, never Set
     return r;
 }
 static u32 matches(u32 p) {                                         // exactly two, still face-up, both of what the card asks for
@@ -207,6 +211,7 @@ u32 arrived(u32 a, u32 b, u32 where, u32 d) {
         cv->ritual = 0;
     }
     cv->coming = 0;
+    if (god_arrived(p, z, b)) return 0;                             // the Normal Summon of a God: nothing can be activated, nothing negates it
     return game_arrived(a, b, where, d);
 }
 
@@ -234,14 +239,18 @@ static u32 computer(void) {                                         // -> 1 whil
     if (!cv->computer) {
         u32 phase = PHASE & 0x1E, changed = phase != cv->phase;
         cv->phase = phase;
-        if (!changed || !my_turn(1) || (phase_now() != 2 && phase_now() != 4) || !in_fusion_deck(1) || !computer_plans()) return 0;
-        cv->computer = 1;
+        if (!changed || !my_turn(1) || (phase_now() != 2 && phase_now() != 4)) return 0;
+        if (god_plan()) cv->computer = 10;
+        else if (in_fusion_deck(1) && computer_plans()) cv->computer = 1;
+        else return 0;
     }
     switch (cv->computer++) {
     case 1: tribute(1, cv->zone[0]); return 1;
     case 2: tribute(1, cv->zone[1]); return 1;
     case 3: take_out(1); return 1;
     case 4: summon(1); return 1;
+    case 10: case 11: case 12: tribute(1, gd->zone[cv->computer - 11]); return 1;
+    case 13: god_comes(1, cv->card); return 1;
     }
     return cv->computer = 0;
 }
@@ -252,6 +261,7 @@ u32 idle(void) {
     u32 r = game_idle();
     if ((u16)r) return r;
     if (cv->turn != TURN) {
+        if (!TURN) for (u32 i = 0; i < sizeof *gd; i++) ((volatile u8 *)gd)[i] = 0;
         cv->turn = TURN; cv->used = cv->coming = cv->arrived = cv->computer = cv->ritual = 0; cv->collected = 0; cv->phase = 0xFF;
         for (u32 i = 0; i < 10; i++) cv->bites[0][i] = 0;
         for (u32 i = 0; i < 2; i++) if ((u16)(TURN - cv->guard_turn[i]) > 1) cv->guard_card[i] = 0;
@@ -265,6 +275,7 @@ u32 idle(void) {
             return 1;
         }
     }
+    if (god_idle()) return 1;
     return computer();
 }
 
@@ -295,7 +306,7 @@ static u32 in_grave(u32 p, u32 type, u32 attribute) {
     u32 n = 0;
     for (u32 i = 0; i < SIDE(p, N_GRAVE, u8); i++) {
         u32 s = STATS[number_of(PILE(p, GRAVE)[i])], t = s >> 20 & 31;
-        n += attribute ? s >> 29 == attribute && t <= REPTILE : t == type;
+        n += attribute ? s >> 29 == attribute && t <= REPTILE : t == type && s >> 29 != 7;    // 7: a God is no Reptile
     }
     return n;
 }
@@ -341,6 +352,7 @@ void monster_with_bonus(u32 p, u32 z, Monster *m) {
             if (i != z && face_up(p, i) && boss_of(word_at(p, i)) == now && !switched_off(p, i)) bonus += now == FAIRY ? 500 : 300;
     if (field_spell_now() == TOON_KINGDOM_ID && is_toon(number_of(card))) bonus += 500, m->def += 500;
     m->atk += bonus;
+    god_worth(p, z, m);
 }
 
 // Zone byte +7 bit 5 is the game's own mark "once per turn, not used yet" (Karate Man, Hayabusa Knight).
@@ -450,7 +462,7 @@ static u32 wanted(u32 me, u32 how, u32 what, u32 place, u32 card) {
     case SMALL:          return t <= REPTILE && level <= 4 && (u16)may_revive(me, place);
     default:             return 1;
     }
-    if (what == ANY ? t > REPTILE : what >= 0x20 ? s >> 29 != what - 0x20 || t > REPTILE : t != what) return 0;
+    if (what == ANY ? t > REPTILE : what >= 0x20 ? s >> 29 != what - 0x20 || t > REPTILE : t != what || s >> 29 == 7) return 0;
     if (how == TO_HAND) return kind != 2 || t > REPTILE;            // a card of the Fusion Deck cannot go to the hand
     if (how == SEARCH) return t > REPTILE || level <= 4;
     if (how == FROM_GRAVE) return (what != BEAST || level <= 4) && (u16)may_revive(me, place);
@@ -741,6 +753,7 @@ u32 resolve(Entry *e) {
     u32 me = e->who & 1, z = e->who >> 4 & 63;
     if (e->flags & 4) return 0;                                     // negated
     u32 n = number_of(e->card);
+    if (is_god(n)) return god_effect(me);
     if ((n >= ARCANE_SUPPRESSION && n != CRIMSON_AVENGER) || n < FIRST_CARD) return other_effect(e, me, z, n);
     switch (e->who >> 10) {
     case 0x22: return arrival(e, me, e->card);

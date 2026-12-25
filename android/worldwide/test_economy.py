@@ -8,7 +8,7 @@ from test_converge import name_of
 E = tomllib.load(open(os.path.join(T.HERE, "economy.toml"), "rb"))
 D, WHERE, WEEKS = E["dp"], E["map"]["places"], E["map"]["weeks"]
 MERCHANT = [m["name"] for m in E["merchant"]]
-CURSOR, AREA = OURS + 135, 0x0201F8B0 + 0xAB4
+AREA = 0x0201F8B0 + 0xAB4
 new = lambda n: struct.unpack_from("<I", T.ROM, 0xC00000 + 4 * n)[0]
 place = lambda who, day: WHERE.index(WEEKS[day // 7 % len(WEEKS)][who])
 RELICS = [n for n in range(1087, 1129) if n != 1113]
@@ -62,7 +62,7 @@ def data():
         for k in range(8 if pack >> 24 == 8 else 0):
             at, n = struct.unpack_from("<2I", T.ROM, (pack & 0xFFFFFF) + 8 * k)
             if at >> 24 == 8: ordinary += struct.unpack_from(f"<{n}H", T.ROM, at & 0xFFFFFF)
-    check("nor any new card's ID in the game's own packs", all(c < 0x700 or c >= 0x7D0 for c in ordinary[-1:] ) and not {c for c in ordinary if 0x700 <= c < 0x700 + 58} - set(range(1, 1087)))
+    check("nor any new card's ID in the game's own packs", all(c < 0x700 or c >= 0x7D0 for c in ordinary[-1:] ) and not {c for c in ordinary if 0x700 <= c < 0x700 + 59} - set(range(1, 1087)))
     relic = w[3][1][4]; check("the featured one: all 41, a different one each week, in 41 weeks", sorted(relic) == RELICS and w[3][1][0] == 4)
     check("five different places in every week", all(len(set(r)) == 5 for r in WEEKS))
     far = 0

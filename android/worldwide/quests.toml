@@ -1,0 +1,50 @@
+# The Egyptian God quests. make_wwe.py checks them and puts them into the ROM; the code: hack/quests.c. The cards themselves: convergence.toml, `gods`.
+# The save counts quests and stages by their place here: add new quests only at the end, and never change the number of stages.
+#
+# wins: ordinary campaign wins until it opens. A stage with a `deck` is a duel, one without is somebody to speak to. place: economy.toml, [map].
+# goal: two lines, as wide as the page allows (make_wwe.py measures them). speaker: a name of ACTOR in make_wwe.py. opponent: whose name, picture and music the duel has.
+# Decks: 40 to 60 cards, only such as the computer has been seen to play (opponents.py), and none of ours before that was tested.
+
+[[quest]]
+name = "The Sky Dragon's Awakening"
+wins = 10
+card = "Slifer the Sky Dragon"
+speaker = "Antiquarian"
+opens = "You are the duelist everybody talks about. Do not look for my face. I keep old things, and one of them has begun to stir. Look for the red sign in the far north-east of the map and press L there. I can wait."
+ever = "The Sky Dragon has chosen, and it chose well. There is nothing more I could teach you about it. Keep your hand full, duelist!"
+
+[[quest.stage]]
+place = "Far North-East"
+who = "The Antiquarian"
+speaker = "Antiquarian"
+goal = ["A dealer in old things wants to see you.", "Hear what the Antiquarian has to say."]
+say = "So you came. Look at this rubbing: a serpent with two mouths, wound around the sky. The stone it was taken from stands at the south coast, and it speaks of a dragon whose strength is what its master still holds in hand. I cannot read the rest. A man guards the stone, and he lets nobody near who does not duel. Go there. Learn what he protects!"
+
+[[quest.stage]]
+place = "South Coast"
+who = "Shadi"
+opponent = "Shadi"
+speaker = "Shadi"
+goal = ["An old inscription stands on a stone there.", "Defeat the one who guards it."]
+say = "Stop. This inscription is older than your city. Many wanted it, and all of them came with a single plan. I will change my own again and again. Show me that you can do the same!"
+won = "You bent like a reed and did not break. Then read: 'Who empties his hands feeds the storm. Who fills them commands it.' Take these words back to the one who sent you."
+lost = "You held on to your plan while the duel had long become another. The stone stays. So do I. Come back when you have thought about it."
+deck = {"Vorse Raider" = 2, "Slate Warrior" = 1, "Gemini Elf" = 2, "Mystic Tomato" = 3, "Giant Germ" = 2, "Mother Grizzly" = 2, "Wall of Illusion" = 2, "Man-Eater Bug" = 2, "Penguin Soldier" = 2, "Summoned Skull" = 2, "Sangan" = 1, "Magician of Faith" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Heavy Storm" = 1, "Mystical Space Typhoon" = 1, "Swords of Revealing Light" = 1, "Tribute to The Doomed" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1, "Bell of Destruction" = 1, "Call Of The Haunted" = 1, "Trap Hole" = 2, "Waboku" = 1}
+
+[[quest.stage]]
+place = "Far North-East"
+who = "The Antiquarian"
+speaker = "Antiquarian"
+goal = ["The guardian has let you read the stone.", "Bring his words to the Antiquarian."]
+say = "'Who fills them commands it.' So that is it! The guardian was no thief's trap. He tested whether you can change your mind, for the Sky Dragon serves no one who plays all he has at once. Now listen: in the north waits a silent man who has held its card for a long time. He draws and draws and never runs dry. That is the Trial of the Sky. Take three monsters you can bear to lose, and go!"
+
+[[quest.stage]]
+place = "North"
+who = "Strings"
+opponent = "Strings"
+speaker = "Strings"
+goal = ["The Trial of the Sky: defeat the silent man", "who holds the card of the Sky Dragon."]
+say = "... ... The sky darkens. Without a word the silent man raises his disk. His hand is full, and it will not grow empty. The Trial of the Sky begins!"
+won = "... ... The silent man bows his head. The clouds tear open, something red and endless passes over the city, and a single card lies in your hand. Slifer the Sky Dragon has awakened!"
+lost = "... ... The silent man lowers his disk. Above you the clouds close again. The trial remains open to you. Fill your hand and come back!"
+deck = {"Gemini Elf" = 3, "Neo the Magic Swordsman" = 3, "Rogue Doll" = 2, "Dark Elf" = 2, "Mystical Elf" = 2, "Aqua Madoor" = 2, "Skelengel" = 2, "Masked Sorcerer" = 2, "Magician of Faith" = 2, "Dark Magician" = 1, "Witch of the Black Forest" = 1, "Sangan" = 1, "Pot of Greed" = 1, "Graceful Charity" = 2, "Upstart Goblin" = 1, "Jar of Greed" = 3, "Mage Power" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Swords of Revealing Light" = 1, "Change of Heart" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1, "Negate Attack" = 1, "Waboku" = 1, "Bell of Destruction" = 1}
