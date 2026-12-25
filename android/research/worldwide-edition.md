@@ -30,8 +30,11 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | Duel mats (the fields of beaten bosses) and card backs in 6 colours, one more with each rank | implemented, tested |
 | Rivals: words of their own before a duel you ask for, and after the fifth victory | implemented, tested |
 | Slifer the Sky Dragon and his quest; the full run of that build (0.7): 111 parts, 781 checks, no failure | implemented, tested |
-| Obelisk the Tormentor and his quest | implemented, full run: 124 parts, 857 checks, 0 failed. Ra is not built |
-| Duelist Level 1 to 100, 15 titles, 24 feats (7 of them hidden), lifetime milestones, collection rewards, 28 exclusive packs, Duelist Profile | implemented; full run of build 0.9: 157 parts, 1038 checks, no failure left (5 parts failed at first through expectations of the tests, not the game, and were repeated) |
+| Obelisk the Tormentor and his quest | implemented, full run: 124 parts, 857 checks, 0 failed |
+| The Winged Dragon of Ra and his quest | implemented, tested |
+| The Pharaoh's Challenge: four duels in a row, Atem last; two titles, golden card back, five cards | implemented, tested |
+| 11 themed cards (Cyber Dragon and his Fusions, Power Bond, Ancient Gear Golem, six Monarchs) and nine themed duelists who give them | implemented, tested |
+| Duelist Level 1 to 100, 16 titles, 24 feats (7 of them hidden), lifetime milestones, collection rewards, 28 exclusive packs, Duelist Profile | implemented; full run of build 0.9: 157 parts, 1038 checks, no failure left (5 parts failed at first through expectations of the tests, not the game, and were repeated) |
 
 Data: [expanded.toml](../worldwide/expanded.toml) (bosses, Championship), [opponents.toml](../worldwide/opponents.toml) (the others' decks), [convergence.toml](../worldwide/convergence.toml) (added cards), [starter_decks.toml](../worldwide/starter_decks.toml), [city.toml](../worldwide/city.toml) (Battle City). Code: [worldwide/hack](../worldwide/hack). What was found out before: `worldwide/audit`.
 | New ATK and DEF for 504 monsters: 479 as in the 2004 version, 25 rounded down to full hundreds, so all monsters have full hundreds. Sangan and the six recruiters find monsters up to 1700 ATK, in all six languages' texts (`stats.toml`, `../cards/balance.toml`) | implemented, tested |
@@ -66,6 +69,12 @@ All in mGBA with the built ROM; the last build, except for the idle duels (an ea
 | `test_gods.py`, 6 parts | Slifer: pictures, three Tributes, refusals, Trap Hole, each effect, revived, the computer, deck editor | PASS |
 | `test_quests.py`, 11 parts | Slifer's quest: opening, talks, duels won, lost, drawn, switched off; the card exactly once; older saves; log; both decks played to the end | PASS |
 | `test_progress.py`, 33 parts | each count in duels really played, Fusion and Flip Summon, negated Spell, Mirror Force; every threshold of every ladder one short and reached; every level reward; every feat done, just missed, done twice, duel lost; every title; five collections counted against Python's own count; packs switched off and on; matches; surrender; older and damaged saves; every page | PASS |
+| `test_gods.py` ra, ra_changes, computer_ra | Ra: Summon, Life Points paid, refused, only 100 left, 12000; 1000 for a monster, twice in a turn, B, too few, Obelisk; Monster Reborn; taken by Change of Heart; the computer with enough and too few Life Points | PASS |
+| `test_gods.py` deck, deck_1147 to deck_1158 | Slifer, Ra and each themed card: from the trunk into deck or Fusion Deck, saved, loaded, in the next duel | PASS |
+| `test_quests.py` third_opening and seven parts r_... | Ra's quest: opening at 60, talks, three duels, the card exactly once, all three decks played to the end | PASS |
+| `test_themed.py`, 32 parts | each themed card for player and computer; page, announcement, the nine duels with deck, victory, reward, rematches to three copies, defeat, draw, switched off at every state of the save; each deck played to the end by the computer | PASS |
+| `test_pharaoh.py`, 12 parts | who is invited; all four trials in order with their decks; no way to the map; defeat in each trial; draw; switched off in a duel, between two, and at every state of the save after the last victory; reward once; second time without reward; titles, collection, card back; each deck played to the end | PASS |
+| Snatch Steal and the like on a monster of Power Bond | | NOT TESTED |
 | How fast levels and DP come for a person | | NOT TESTED |
 | The quest played by a person from the first victory on, and how hard its duels are | | NOT TESTED |
 | Trade between two consoles | | NOT TESTED |
@@ -155,7 +164,7 @@ Saturday tournament and both cups won to the end; limitation tests; three duels 
 
 ## The God Card quests
 
-`worldwide/quests.toml` holds them, `hack/quests.c` carries them out. A quest opens with a number of campaign victories (Slifer 10, Obelisk 30; planned: Ra 60), apart from the bosses, and never closes. The
+`worldwide/quests.toml` holds them, `hack/quests.c` carries them out. A quest opens with a number of campaign victories (Slifer 10, Obelisk 30; Ra 60), apart from the bosses, and never closes. The
 Antiquarian (portrait 37) announces it once. A red ! stands on the map where the next stage waits; L there. Battle City > God Card Quests is the log.
 
 | "The Sky Dragon's Awakening" | Where | Who |
@@ -201,9 +210,55 @@ Nobleman of Crossout is wasted when a face-up monster is chosen with it; the bui
 **Obelisk's quest**, "The Trial of Strength": Duke Devlin (East, talk), Bandit Keith (South-East, attackers only), Rex Raptor (West Coast, Tributes for giants), Kaiba Seto (Centre South,
 Warriors and Machines, the guardian). None of them has Obelisk in the deck.
 
+**Ra** (number 1158) uses the same Summon.
+
+| Real card | Here |
+|---|---|
+| Three Tributes; cannot be Special Summoned; the Summon cannot be negated, nothing can be activated then | the same |
+| When Normal Summoned: pay Life Points until 100 are left, gain that much ATK and DEF | the same; asked with YES and NO. The gain goes with him if he changes sides and is lost if he is turned face-down |
+| Pay 1000: destroy a monster on the field | the same, as often as wanted, B stops before anything is paid. Refused with exactly 1000 left, which would lose the duel |
+
+The computer Summons him in Main Phase 1 if his blow ends the duel, or if it has 4000 Life Points or more; and only if he will be stronger than the strongest monster of the player. It pays 1000 with more than 2500 left
+for a monster nothing of its own can beat. Nobody's effects of the animated series are in him.
+
+**Ra's quest**, "The Sun God's Secret", five stages: the Antiquarian (North-West), Ishizu Ishtar (West: first fragment, LIGHT), Bakura Ryou (South-West: second fragment, risks his Life Points),
+the Antiquarian again, Marik Ishtar (Centre North: FIRE, Tributes, Life Points). None of them has Ra in the deck.
+
+## The Pharaoh's Challenge
+
+`worldwide/pharaoh.toml`, `hack/pharaoh.c`. Once all three quests are done the Antiquarian brings the invitation, and a white sign stands in the Far North-East. New places cannot be added to the map, so it is an existing one.
+The page says before anything begins: four duels, no map in between, one defeat ends the attempt.
+
+| Trial | Who | Deck |
+|---|---|---|
+| Sky | Ishizu Ishtar | Spellcasters, drawing, answers; Slifer |
+| Obelisk | Kaiba Seto | strong attackers, Tributes; Obelisk |
+| Sun | Marik Ishtar | FIRE, Life Points, Thestalos; Ra |
+| Final Test | Atem (portrait 38; in the duel the game's Yugi Muto, with his music) | Magnet Warriors, Dark Magician, all three Gods |
+
+The attempt takes one day. Lost: it is over, nothing else is gone. Draw: the same trial again. Switched off within or between duels: the trial that was due is played again, the passed ones stay passed; until the end the game always
+comes back to this page. There is no way out but the duel itself, where one can give up. First victory: *Pharaoh's Legacy* and *Pharaoh's Chosen* (each plan names one title for it), the card back *Pharaoh's Gold*, a pack of five fixed
+cards, "completed" in the quest log, points and DP of a challenge. It can be played again from the log, for points and DP only.
+In duels played to the end the computer Summoned Obelisk and Ra from these decks by itself; Slifer was seen in `test_gods.py` computer.
+
+## The themed duelists
+
+`worldwide/themed.toml`, `hack/duels.c`; the cards: `hack/themed.c`. Battle City > Themed Duelists. They open with 5, 20, 25, 32, 40, 48, 56, 64 and 70 campaign victories; one announcement for all that are new.
+
+| Duel | Who | First victory |
+|---|---|---|
+| Cyber Dragon | Espa Roba | 3 Cyber Dragons |
+| Ancient Gear | Bandit Keith | Ancient Gear Golem |
+| Thunder, Rock, Frost, Firestorm, Storm, Shadow Monarch | Tea Gardner, Odion, Mako Tsunami, Joey Wheeler, Mai Valentine, Arkana | Zaborg, Granmarg, Mobius, Thestalos, Raiza, Caius |
+| Cyber End | Espa Roba | Cyber Twin Dragon, Cyber End Dragon, Power Bond |
+
+A rematch brings one more of each card owned fewer than three times, wherever the copies are. A duel takes the day and brings the points and DP of a challenge. Victory and cards owed are one save.
+The effects are those of the real cards. Fusion Substitutes do not work for the two Fusions, as in reality. The computer keeps a Monarch in the hand if his effect could only hit itself, and plays Power Bond only if the blow is
+worth the damage of the End Phase.
+
 An empty pointer in the icon table freezes the game: found with Slifer in the list of Monster Reborn, mended.
 
-**Code** moved from 0xBC0000 to 0xD60000: 128 KB, 80 KB used.
+**Code** moved from 0xBC0000 to 0xD60000: 128 KB, 90 KB used. The data (0xBD0000) has 128 KB now, up to 0xBFFFFF.
 
 ## Duelist Level, titles, feats, milestones, collection rewards
 
@@ -216,7 +271,7 @@ All values are in `worldwide/progress.toml`; `hack/progress.c` carries them out.
 | Other XP | tournament 100, boss beaten the first time 100, quest 75, Battle City challenge 25, Bronze and Silver feat 25, Gold and hidden feat 50 |
 | Level n to n + 1 | 20 + 2n XP; level 100 at 11,880. Beyond that XP are only counted, to 999,999 |
 | Ladders | Spells activated, Traps activated, Summons, Fusion Summons, Tribute Summons, attacks, duels: 7 ladders with 75 steps |
-| Collection | different cards 50 to 1,000; each Attribute and Type a quarter, half, three quarters, all of what can be won; Legendary Monsters |
+| Collection | different cards 50 to 1,000; each Attribute and Type a quarter, half, three quarters, all of what can be won; Legendary Monsters; Egyptian Gods |
 | Packs | five cards of a list, cards you do not own first. They hold cards of the game and of this build; exclusive is the pack, not the card |
 
 **What counts.** An activation counts even if it is negated. A Set is no Summon. An attack counts once it is declared. A Tribute, Flip or Special Summon is a Summon too. A Fusion Summon is one by Polymerization or Fusion Gate;
@@ -225,7 +280,7 @@ a Convergence Summon is a Special Summon. In a best of three each duel counts by
 **Deviations from the specification.** *Perfect Control* is left out: it says the same as *Untouchable*. The feat *Trap Specialist* is called *Trap Tactician*, because a ladder and a title have that name.
 *Spellbound* allows Setting and Flip and Special Summons. *Heavy Hitter* and *Monster Breaker* need a victory like all others. Fixed numbers for Attributes and Types (10, 25, 50 ...) would be out of
 reach for some, so there are quarters. For FIRE, Dragons, Zombies, Dinosaurs, Insects and Machines the last step pays no DP, because Battle City's Collections pay that set. *Shadow Slayer* asks for all 9 bosses, there are
-no 10. *Pharaoh's Chosen* cannot be won yet.
+no 10.
 
 **Save.** A block of its own, 512 bytes in two copies at 0x2400 and 0x2600. It says what was ever earned; the old block says how much of it was handed over (`taken`, `packs_taken`). Whatever moment the power goes, the difference is
 paid at the next start, once. Duels of the game's own days are promised and paid once the game itself has saved that day. An older save goes on: its bosses, championships, challenges and quests bring their XP, its cards their

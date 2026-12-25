@@ -1,6 +1,6 @@
 # Egyptian God questline and Pharaoh's Challenge: audit (phase 0)
 
-**State: phases 1 and 2 are built for Slifer and Obelisk, with their quests; see "The God Card quests" in worldwide-edition.md. Ra and the Pharaoh's Challenge are not built.** The table is the audit as it was made before. Looked at: *Worldwide Edition* (USA, AYWE, revision 0, SHA-1 53d4ae06d1b605f8925c53d6c585478d73ff55c0) and our Expanded build 0.6 made from it.
+**State: all phases are built; see "The God Card quests" and "The Pharaoh's Challenge" in worldwide-edition.md.** The table is the audit as it was made before. Looked at: *Worldwide Edition* (USA, AYWE, revision 0, SHA-1 53d4ae06d1b605f8925c53d6c585478d73ff55c0) and our Expanded build 0.6 made from it.
 **Verified** = read in the ROM or seen running. **Proposed** = follows from what is verified, but has to be built and tested.
 
 | Question | Finding | |

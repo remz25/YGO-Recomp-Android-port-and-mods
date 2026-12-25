@@ -1,7 +1,7 @@
 # Themed Card Expansion: technical audit
 
 ROM: *Worldwide Edition – Stairway to the Destined Duel*, USA, AYWE, SHA-1 53d4ae06d1b605f8925c53d6c585478d73ff55c0. Everything here was read in that ROM; nothing was taken over from WCT2004.
-"Proposed" is what will be built, not what is built. State of the work: [worldwide-edition.md](worldwide-edition.md).
+This is the audit as it was made before the work. All eleven cards and the nine duels are built since; state and tests: [worldwide-edition.md](worldwide-edition.md).
 
 ## Result
 
