@@ -156,7 +156,7 @@ static void size(u32 x, u32 y, u32 style, const u16 *card, u32 count) {
     say(x, y, style, t);
 }
 
-static const char *const hub[] = { "Convergence Championship", "Deck Recipes", "Duel Field", "Card Back" };
+static const char *const hub[] = { "Convergence Championship", "Deck Recipes", "Duel Field", "Card Back", "Shadow Encounters" };
 static const char *const actions[] = { "Load into a deck", "Look at the cards", "Rename", "Save one of my decks here", "Copy", "Delete" };
 static const char *const keys[] = { "ABCDEFGHIJKLM", "NOPQRSTUVWXYZ", "abcdefghijklm", "nopqrstuvwxyz", "0123456789-&'" };
 static const char *const ideas[] = { "Dragon Deck", "Spellcasters", "Warriors", "Fiends", "Zombies", "Machines", "Ritual Deck", "Fusion Deck",
@@ -452,6 +452,7 @@ static void keys_now(void) {
             if (deck_bad(DECK_USED) & 0xFF) { note("Your deck is not ready:", "40 to 60 cards, 20 in the Fusion Deck.", HUB); sound(3); return; }
             room->leave = 2;
         } else if (c == 1) go(LIST);
+        else if (c == 4) room->leave = 4;
         else {
             u32 page = c == 2 ? FIELDS : BACKS, now = *chosen(page);
             room->cursor[page] = now; room->top[page] = now > 9 ? now - 9 : 0;
@@ -571,9 +572,12 @@ const void *field_picture(u32 number) {
     Look look; look_load(&look);
     if (look.back) for (u32 i = 0; i < 7; i++)                 // on the field, and in the hands
         PALETTE[16 + BACK_FIRST + i] = PALETTE[256 + BACK_FIRST + i] = backs[look.back - 1].colour[i];
+    const u16 *mat;
+    const void *place = shadow_place(&mat);                     // a Shadow Encounter has a place of its own
+    if (place) { for (u32 i = 0; i < 16; i++) PALETTE[80 + i] = mat[i]; return place; }
     u32 f = look.field;
     if (!f) return ((const void *const *)0x08C4EA4C)[number];
-    const u16 *mat = fields[f - 1].mat;
+    mat = fields[f - 1].mat;
     if (mat) for (u32 i = 0; i < 16; i++) PALETTE[80 + i] = mat[i];
     return fields[f - 1].picture;
 }
@@ -647,6 +651,7 @@ u32 mode(void) {
         scene_end();
         if (room->leave == 1) to_options();
         else if (room->leave == 2) switch_mode(champion_mode);
+        else if (room->leave == 4) shadow_list();
         else { room->page = room->next; MODE_STEP = 1; }
         break;
     }

@@ -1,6 +1,6 @@
 # Shadow Encounters: technical audit and plan
 
-**Status: audit only. Nothing is built.** Checked against the current version, 0.16.0 (not 0.12.0). [Seen] = tried in the emulator,
+**Status: built in 0.18.0 except Pegasus, see [shadow-encounters.md](shadow-encounters.md).** This is the audit made before, against 0.16.0 (not 0.12.0). [Seen] = tried in the emulator,
 [Read] = found in the code, [Open] = needs a prototype.
 
 ## Result

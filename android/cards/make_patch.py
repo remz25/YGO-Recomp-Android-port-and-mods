@@ -95,6 +95,16 @@ CUSTOM_SYSTEM = [(0x7A254, bytes.fromhex("5849a00040180368"), 2), (0x2743C, byte
                  (0x7A3DC, bytes.fromhex("3249202208f0f2ff"), 5),
                  (0x8074C, bytes.fromhex("38bc9846a146aa46"), 6)]
 STARTER_DECK = struct.pack("<I", 0x4B1D4B29)       # followed by 3 x 80 card numbers in custom.bin      # (routine, its bytes, entry)
+# Shadow Encounters, shadow/shadow.bin with shadow/shadow.toml laid down behind it (shadow.c: Data). Its table is: mode, list, place, then
+# these places (ROM offset, what is there, entry; is the place shared?). After the mark: what comes next there, and the menu of custom.c.
+SHADOW_AT, SHADOW_DATA, SHADOW_MARK = 0xDA0000, 0xDA8000, struct.pack("<I", 0x4B1D4B2C)
+SHADOW_SYSTEM = [(0xC42C18, bytes.fromhex("39f10208"), 3, None), (0xC42C2C, bytes(4), 4, None),
+                 (0x8A0A0, bytes.fromhex("f0b50004040c0904"), 5, 1), (0x74798, bytes.fromhex("f0b54f464646c0b4"), 6, 2),
+                 (0x855B4, bytes.fromhex("30b50f4d28794406"), 7, 3), (0x7C444, bytes.fromhex("600040180288002a"), 8, None),
+                 (0x7C524, bytes.fromhex("0004000c002e09dd"), 9, None)]
+SHADOW_BOSSES, SHADOW_LISTS = 8, (("signature", 1, 8), ("convergence", 0, 16), ("theme", 12, 60))
+SHADOW_TEXT = {"name": 16, "call": 24, "title": 26, "place": 22, "pack": 22}       # most characters beside the portrait
+PACKS, PACK_LISTS = 0xC4FF04, 19                # {u32 address, u16 number}; there 8 x {u32 address of Konami IDs, u32 count}
 CHAMPIONSHIP_DECKS = struct.pack("<I", 0x4B1D4B27)
 DECK_TABLE = 0xC483EC                           # by opponent: u32 address of the Konami IDs, u16 count, u32 notes
 CHAMPIONSHIP_SYSTEM = [(0x74798, bytes.fromhex("f0b54f464646c0b4"), 16), (0x7CFF4, bytes.fromhex("0a480b4c0b494318"), 15), (0x876C4, bytes.fromhex("5b480021fbf79ef9"), 4), (0xC501E4, bytes.fromhex("c17d0808"), 5),
@@ -373,6 +383,97 @@ def custom(rom, championship_mode, konami_ids):
     return code, hooks
 
 
+def shadow(rom, konami_ids, convergence, others):
+    """The Shadow Encounters' code, their data, and the hooks. `convergence`: names of all Convergence Monsters; `others`: the hooks so far."""
+    sys.path[:0] = [str(HERE / "custom")]
+    from fields import picture as field_picture, tinted
+    code = (HERE / "shadow/shadow.bin").read_bytes()
+    assert code.count(SHADOW_MARK) == 1 and len(code) <= SHADOW_DATA - SHADOW_AT
+    entry, at = lambda i: u32(code, 4 * i), code.index(SHADOW_MARK) + 4
+    following, hooks = bytearray(16), {}
+    for hook, before, number, shared in SHADOW_SYSTEM:
+        if rom[hook:hook + len(before)] != before:
+            sys.exit(f"Shadow Encounters: the game is not as expected at {hook:#x}")
+        if shared:                                              # the Championship was there first: on to it
+            struct.pack_into("<I", following, 4 * shared - 4, u32(others[hook], 4))
+        hooks[hook] = jump(entry(number) & ~1) if len(before) == 8 else struct.pack("<I", entry(number))
+    struct.pack_into("<I", following, 12, u32((HERE / "custom/custom.bin").read_bytes(), 0) | 1)
+    code = code[:at] + following + code[at + len(following):]
+
+    settings = tomllib.loads((HERE / "shadow/shadow.toml").read_text("utf-8"))
+    numbers = {struct.unpack_from("<H", rom, KONAMI_IDS + 2 * i)[0]: i + 1 for i in range(CARDS)}
+
+    def number(name, card):
+        if card not in konami_ids:
+            sys.exit(f"shadow.toml: {name}: there is no card '{card}'")
+        return numbers[konami_ids[card]]
+
+    bosses, order = {b["id"]: b for b in settings["boss"]}, settings["order"]
+    if len(bosses) != len(settings["boss"]) or not all(0 <= i < SHADOW_BOSSES for i in bosses) or sorted(order) != sorted(bosses):
+        sys.exit(f"shadow.toml: every boss needs an `id` of their own from 0 to {SHADOW_BOSSES - 1} and stands once in `order`")
+    if not (1 <= settings["wins"] <= 50 and 1 <= settings["losses_until_free"] <= 200 and 1 <= settings["convergence_chance"] <= 100):
+        sys.exit("shadow.toml: `wins`, `losses_until_free` or `convergence_chance` is out of range")
+    head, boss_size = 4 + 4 + SHADOW_BOSSES + 144, 4 + 4 * 6 + 4 * 5 + 8 * 4 + 8
+    data = bytearray(head + SHADOW_BOSSES * boss_size)
+    bits = bytearray(144)
+    for name in convergence:
+        n = number("Convergence", name)
+        bits[n >> 3] |= 1 << (n & 7)
+    struct.pack_into(f"<4s4B{SHADOW_BOSSES}s144s", data, 0, b"SHDO", settings["wins"], settings["losses_until_free"],
+                     settings["convergence_chance"], len(order), bytes(order), bytes(bits))
+
+    def lay(more):
+        here = len(data)
+        data.extend(more + b"\0" * (-len(more) % 4))
+        return ROM_BUS + SHADOW_DATA + here
+
+    given = set()
+    for i, boss in bosses.items():
+        name = boss["name"]
+        for key, most in SHADOW_TEXT.items():
+            if len(boss[key]) > most:
+                sys.exit(f"shadow.toml: {name}: `{key}` is longer than {most} characters")
+        if len(boss["story"]) > 5 or any(len(line) > 26 for line in boss["story"]):
+            sys.exit(f"shadow.toml: {name}: `story` may have 5 lines of 26 characters")
+        field = number(name, boss["field_spell"])
+        if u32(rom, STATS + 4 * (field - 1)) >> 20 & 31 != 22:
+            sys.exit(f"shadow.toml: {name}: {boss['field_spell']} is not a Spell")
+        text = lambda t: lay(t.encode("cp1252") + b"\0")
+        lists = []
+        cards = deck_list(f"shadow.toml: {name}", boss["deck"], konami_ids)
+        if {c for group in boss["deck"].values() for c in group} & convergence:
+            sys.exit(f"shadow.toml: {name}: the computer cannot Convergence Summon")
+        lists += [lay(struct.pack(f"<{len(cards)}H", *cards)), len(cards)]
+        for key, least, most in SHADOW_LISTS:
+            named = boss[key]
+            if not least <= len(set(named)) == len(named) <= most or (key == "theme") == bool(set(named) & convergence) and named:
+                sys.exit(f"shadow.toml: {name}: `{key}` needs {least} to {most} different cards, and Convergence Monsters stand in the other two")
+            lists += [lay(struct.pack(f"<{len(named)}H", *(number(name, c) for c in named))), len(named)]
+        given |= set(boss["signature"]) | set(boss["convergence"])
+        pixels = field_picture(HERE / f"shadow/fields/{boss['picture']}.png")
+        story = [text(line) for line in (boss["story"] + [""] * 5)[:5]]
+        struct.pack_into("<2BH6I5I8I2I", data, head + i * boss_size, boss["opponent"], 1, field,
+                         *(text(boss[k]) for k in ("name", "call", "title", "place", "field_spell", "pack")), *story, *lists,
+                         lay(struct.pack(f"<{len(pixels)}H", *pixels)), lay(struct.pack("<16H", *tinted(boss["mat"]))))
+    if convergence - given:
+        sys.exit(f"shadow.toml: no pack holds {', '.join(sorted(convergence - given))}")
+
+    ids = {konami_ids[c] for c in convergence}                  # out of the game's own packs: the list closes up, its count goes down
+    for pack in range(PACK_LISTS):
+        groups = u32(rom, PACKS + 8 * pack) - ROM_BUS
+        for group in range(groups, groups + 64, 8):
+            first, count = u32(rom, group) - ROM_BUS, u32(rom, group + 4)
+            if not count:
+                continue
+            old = struct.unpack_from(f"<{count}H", rom, first)
+            new = [c for c in old if c not in ids]
+            assert new
+            if len(new) != count:
+                hooks[first] = struct.pack(f"<{len(new)}H", *new)
+                hooks[group + 4] = struct.pack("<I", len(new))
+    return code.ljust(SHADOW_DATA - SHADOW_AT, b"\0") + data, hooks
+
+
 def championship(rom, at, konami_ids):
     """The code for ROM offset `at` with its tables, and its hooks."""
     settings = tomllib.loads((HERE / "championship.toml").read_text("utf-8"))
@@ -597,6 +698,8 @@ def main():
     hooks |= more
     look, more = custom(rom, mode, ids)
     hooks |= more
+    encounters, more = shadow(rom, ids, {card["name"] for _, card in monsters}, hooks)
+    hooks |= more
     assert not hooks.keys() & {at for at, _ in records}
     records += list(hooks.items())
     assert FREE + len(free) <= FREE_END and not any(rom[FREE:FREE + len(free)])
@@ -605,6 +708,8 @@ def main():
     if boss_code:
         assert CUSTOM_AT + len(look) <= BOSSES_AT and not any(rom[BOSSES_AT:BOSSES_AT + len(boss_code)])
         records.append((BOSSES_AT, boss_code))
+    assert not any(rom[SHADOW_AT:SHADOW_AT + len(encounters)]) and BOSSES_AT + len(boss_code) <= SHADOW_AT
+    records.append((SHADOW_AT, encounters))
     if resolves:
         new = effect_table(rom, resolves)
         for i in range(0, len(new), RECORD):                  # only the entries that change

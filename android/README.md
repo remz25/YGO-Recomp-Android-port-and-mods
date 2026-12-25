@@ -64,6 +64,11 @@ Campaign records and unlocking stay separate from it.
 
 ## Deck recipes, duel fields and card backs
 
+**Shadow Encounters**: after every fourth ordinary campaign victory a boss interrupts the campaign, with a deck, a place and a
+Field Spell of their own. The first victory over each brings a Convergence Monster for certain; apart from the starter decks nothing else
+gives them any more. Five bosses so far. Beaten bosses can be fought again in Options > Championship & Customise. Everything about them
+stands in [cards/shadow/shadow.toml](cards/shadow/shadow.toml); how it works: [research/shadow-encounters.md](research/shadow-encounters.md).
+
 Options > Championship & Customise has three more entries:
 
 - **Deck Recipes:** 24 places for decks with a name of your own. Save a deck, load it into one of the game's

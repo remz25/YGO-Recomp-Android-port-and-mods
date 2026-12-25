@@ -77,3 +77,17 @@ champion_mode:                          @ filled in by make_patch.py: address of
         game    same_card,   0x08016FE0
         game    unpack,      0x0807FC00
         game    dimmed,      0x08090714
+
+@ ../shadow/game.s begins with a table of its routines.
+.macro  shadow  name, entry
+        .balign 4
+        .global \name
+        .thumb_func
+\name:  ldr     r3, =0x08DA0000 + 4 * \entry
+        ldr     r3, [r3]
+        bx      r3
+        .balign 4
+        .ltorg
+.endm
+        shadow  shadow_list, 1
+        shadow  shadow_place, 2

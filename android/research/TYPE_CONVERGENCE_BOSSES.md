@@ -36,7 +36,7 @@ boss. Their Polymerization recipes are gone.
 
 | Card | In the game |
 |---|---|
-| Heaven's Tempest Phoenix, "+500 ATK when it attacks" | +500 during your whole Battle Phase, the way the game's own Spirit of Flames works. In battle the result is the same. **For your approval** |
+| Heaven's Tempest Phoenix, "+500 ATK when it attacks" | +500 during your whole Battle Phase, the way the game's own Spirit of Flames works. In battle the result is the same. Approved |
 | "Up to 2" | choose one, then a second or stop (B on the field, No in a list). For cards on the field the first can be skipped with B too |
 | Supreme General | can attack twice like Hayabusa Knight, also without a target the second time |
 | War God, Worldroot | choose "Activate" on the card in your Main Phase; once per turn |
