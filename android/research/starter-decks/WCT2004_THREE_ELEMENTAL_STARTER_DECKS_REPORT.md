@@ -57,9 +57,9 @@ Tributes for Level 5 or higher, equips, plays Field Spells or answers with Traps
 
 | Deck | Won | Lost | Undecided |
 |---|---|---|---|
-| EARTH | 4 | 9 | 1 |
-| FIRE | 2 | 11 | 2 |
-| WATER | 0 | 12 | 1 |
+| EARTH | 6 | 15 | 1 |
+| FIRE | 2 | 15 | 5 |
+| WATER | 1 | 19 | 2 |
 
 "Undecided": time limit, or for FIRE the test player could not use the list of Spirit of Flames (it works for people, see above).
 
