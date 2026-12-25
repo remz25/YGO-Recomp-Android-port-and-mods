@@ -54,7 +54,7 @@ def talks():
 
 def duel(s, i=0):
     stage = QUESTS[i]["stage"][s]; q = lambda k: at(i, k)
-    names = {name_of(n): n for n in range(1158, 0, -1)}
+    names = {name_of(n): n for n in range(1159, 0, -1)}
     want = collections.Counter({names[c]: n for c, n in stage["deck"].items()})
     g = game(quest=q(s)); n = g.cards(); meet(g, i, s); g.shot(); g.press("a", 60); g.shot(); ok = g.to_duel()
     def has():

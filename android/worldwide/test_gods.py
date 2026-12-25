@@ -109,7 +109,7 @@ def computer():
 def deck(card=SLIFER, fusion=False):
     """Out of the trunk into the deck, through the save, into a duel. Nothing else is in the trunk, so he is the first in its list."""
     PLACE_ = 1 << (14 if fusion else 10); g = T.Game(1); g.map(); at = lambda c: T.SAVE + 8 + 4 * c
-    for c in range(1, 1159): g.write(at(c), struct.pack("<H", g.u16(at(c)) & ~1023))
+    for c in range(1, 1160): g.write(at(c), struct.pack("<H", g.u16(at(c)) & ~1023))
     out = next(c for c in range(1, 1087) if g.u16(at(c)) >> 10 & 3); g.write(at(out), struct.pack("<H", g.u16(at(out)) - (1 << 10)))        # and one place in the deck
     g.write(at(card), [1]); g.press("r", 60); g.press("a", 90); g.shot(); g.press("a", 60); g.shot()
     for k in ("right", "a", "a"): g.press(k, 60); g.shot()
@@ -256,6 +256,6 @@ def computer_ra():
 
 
 PARTS = {k: v for k, v in list(globals().items()) if k in ("view", "summon", "effect", "special", "computer", "deck", "obelisk", "untargeted", "computer_obelisk", "ra", "ra_changes", "computer_ra")}
-PARTS.update({f"deck_{c}": lambda c=c: deck(c, c in (1148, 1149)) for c in range(1147, 1159)}, targets_1=lambda: targets("theirs"), targets_2=lambda: targets("more"))
+PARTS.update({f"deck_{c}": lambda c=c: deck(c, c in (1148, 1149)) for c in range(1147, 1160)}, targets_1=lambda: targets("theirs"), targets_2=lambda: targets("more"))
 if __name__ == "__main__":
     T.main(__doc__, PARTS)

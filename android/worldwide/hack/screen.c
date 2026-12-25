@@ -94,6 +94,7 @@ static u32 marked(u32 y, u32 what) {                                // colour of
 }
 #define P_BOSSES P_FIRST
 #include "city.c"
+#include "recipes.c"
 
 static void draw_week(void) {
     Block *b = b_;
@@ -111,29 +112,31 @@ static void draw_week(void) {
         else if (d == today) text_right(230, y, YELLOW, "TODAY");
     }
     frame(4, 92, 232, 54);
-    c = marked(96, DO_CUP);
-    text(18, 96, c, "Grand Championship");
+    c = marked(95, DO_CUP);
+    text(18, 95, c, "Grand Championship");
     if (cup_running()) {
         u32 left = 6 - today;
-        if (!left) text_right(230, 96, RED, "last day!");
-        else { u32 x = number(170, 96, GREEN, left); text(x + 3, 96, GREEN, left == 1 ? "day left" : "days left"); }
+        if (!left) text_right(230, 95, RED, "last day!");
+        else { u32 x = number(170, 95, GREEN, left); text(x + 3, 95, GREEN, left == 1 ? "day left" : "days left"); }
     } else {
         u32 n = __aeabi_uidiv(w, data->weeks) + 1;
         if (cup_week(n) <= w) n++;
         if (n > 1 && cup_week(n - 1) > w) n--;
-        u32 x = text(140, 96, GREY, b->cup_number == cup_today() && b->cup == CUP_OVER ? "over, next: week" : "next: week");
-        number(x + 3, 96, GREY, cup_week(n));
+        u32 x = text(140, 95, GREY, b->cup_number == cup_today() && b->cup == CUP_OVER ? "over, next: week" : "next: week");
+        number(x + 3, 95, GREY, cup_week(n));
     }
-    c = marked(108, DO_BOSS);
-    text(18, 108, c, "Shadow Encounter");
-    if (b->pending) text_right(230, 108, RED, data->boss[b->pending - 1].name);
-    else { u32 x = number(140, 108, GREY, data->wins - b->wins); text(x + 3, 108, GREY, data->wins - b->wins == 1 ? "win to go" : "wins to go"); }
-    c = marked(120, DO_AGAIN);
-    text(18, 120, c, "Beaten bosses");
+    c = marked(105, DO_BOSS);
+    text(18, 105, c, "Shadow Encounter");
+    if (b->pending) text_right(230, 105, RED, data->boss[b->pending - 1].name);
+    else { u32 x = number(140, 105, GREY, data->wins - b->wins); text(x + 3, 105, GREY, data->wins - b->wins == 1 ? "win to go" : "wins to go"); }
+    c = marked(115, DO_AGAIN);
+    text(18, 115, c, "Beaten bosses");
     u32 n = 0; for (u32 i = 0; i < data->bosses; i++) n += b->beaten >> i & 1;
-    { u32 x = number(140, 120, GREY, n); x = text(x, 120, GREY, "/"); number(x, 120, GREY, data->bosses); }
-    c = marked(132, DO_CITY);
-    text(18, 132, c, "Battle City"); text(140, 132, GREY, city->rank[rank()].name);
+    { u32 x = number(140, 115, GREY, n); x = text(x, 115, GREY, "/"); number(x, 115, GREY, data->bosses); }
+    c = marked(125, DO_RECIPES);
+    text(18, 125, c, "Deck Recipes"); { u32 x = number(140, 125, GREY, recipes_saved()); text(x + 3, 125, GREY, "saved"); }
+    c = marked(135, DO_CITY);
+    text(18, 135, c, "Battle City"); text(140, 135, GREY, city->rank[rank()].name);
     help(room->items ? "A Choose     B Map" : "B Map");
 }
 
@@ -224,6 +227,7 @@ static void draw(void) {
     case P_QUEST: draw_quest(); break;
     case P_THEMED: draw_themed(); break;
     case P_TRIAL: draw_trial(); break;
+    case P_RECIPES: case P_RECIPE: case P_CONTENT: case P_LOAD: case P_NAME: case P_SURE: draw_recipes(); break;
     default: if (room->page >= P_RECORDS) draw_progress(); else if (room->page > P_BACK || room->page == P_PLACES) draw_economy(); else draw_city();
     }
 }
@@ -238,6 +242,7 @@ static void begin_with(u32 what, u32 words) {                       // a duel, a
 }
 static void leave(void) {
     Block *b = b_;
+    if (room->page >= P_RECIPES) { go(P_WEEK); return; }
     if (room->page == P_QUEST) { quest_leave(); return; }
     if (room->page == P_TRIAL) { trial_leave(); return; }
     if (room->page == P_THEMED) {
@@ -251,6 +256,7 @@ static void leave(void) {
     case DO_CUP: go(P_CUP); break;
     case DO_AGAIN: go(P_BOSSES); break;
     case DO_CITY: go(P_CITY); break;
+    case DO_RECIPES: go(P_RECIPES); break;
     case DO_PAGE: go(room->cursor == MENUS - 1 ? P_PROFILE : room->cursor == MENUS - 2 ? P_THEMED : P_CITY + 1 + room->cursor); break;
     case DO_TRIAL: go(P_TRIAL); break;                              // he may be challenged again
     case DO_RECALL: say(city->quest[room->cursor].ever, TO_MAP); break;
@@ -276,6 +282,7 @@ static void keys(void) {
     Block *b = b_;
     u32 k = KEYS_NEW, old = room->cursor;
     if (!k) return;
+    if (room->page >= P_RECIPES) { recipe_keys(k); return; }
     if (k & B || (room->page == P_WEEK && k & SELECT)) { sound(2); room->leave = DO_BACK; return; }
     u32 last = room->page == P_WEEK ? room->items : room->page == P_BOSSES ? data->bosses : rows();
     if (last) {
@@ -311,6 +318,7 @@ static void screen(void) {
             if (cup_running() || (b_->cup == CUP_OVER && b_->cup_number == cup_today())) add(DO_CUP);
             if (b_->pending) add(DO_BOSS);
             if (b_->beaten) add(DO_AGAIN);
+            add(DO_RECIPES);
             add(DO_CITY);
         }
         if (room->page >= P_CITY) room->different = different();

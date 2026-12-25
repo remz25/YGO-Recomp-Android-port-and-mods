@@ -631,7 +631,39 @@ def overlord():
     save(im, "abyssal_overlord.png")
 
 
+def reversal():
+    """A clock that runs backwards; a bolt breaks up and flies back where it came from."""
+    im = radial(36, 40, 58, (70, 60, 170), (8, 4, 34)); rnd = random.Random(31)
+    for k in range(3):                                              # the spiral of time
+        arm = [(36 + math.cos(k * 2.094 - t / 14) * (24 + t * .7), 40 + math.sin(k * 2.094 - t / 14) * (24 + t * .7)) for t in range(0, 50)]
+        im = glow(im, lambda d, c: d.line(P(arm), fill=c, width=26), (60, 70, 190), 14)
+        ImageDraw.Draw(im).line(P(arm), fill=(120, 150, 255), width=5)
+    ring = lambda r, n=48: [(36 + math.cos(i * 2 * math.pi / n) * r, 40 + math.sin(i * 2 * math.pi / n) * r) for i in range(n)]
+    im = glow(im, lambda d, c: d.polygon(P(ring(26)), fill=c), (110, 90, 200), 40)
+    shape(im, ring(25), (255, 225, 130), (150, 90, 25), (50, 24, 8), (255, 250, 210), curve=False)
+    shape(im, ring(20.5), (240, 238, 255), (150, 150, 215), (60, 34, 20), curve=False, shine=40)
+    d = ImageDraw.Draw(im)
+    for i in range(12):
+        a = i * math.pi / 6; r0 = 14.5 if i % 3 == 0 else 16.8
+        d.line(P([(36 + math.cos(a) * r0, 40 + math.sin(a) * r0), (36 + math.cos(a) * 19, 40 + math.sin(a) * 19)]), fill=(50, 34, 90), width=13 if i % 3 == 0 else 7)
+    for i, w in ((0, 60), (1, 95), (2, 130)):                       # where the hand has just been
+        a = -math.pi / 2 + .28 * (3 - i); d.line(P([(36, 40), (36 + math.cos(a) * 15, 40 + math.sin(a) * 15)]), fill=(w + 85, w + 75, 235), width=9)
+    shape(im, [(34.6, 42), (35.2, 23), (36, 21), (36.8, 23), (37.4, 42)], (120, 30, 50), (50, 8, 26), (30, 4, 16), curve=False, line=3)
+    shape(im, [(37, 41.4), (25.5, 35.2), (24, 33.4), (26.4, 33.6), (38, 38.8)], (120, 30, 50), (50, 8, 26), (30, 4, 16), curve=False, line=3)
+    d = ImageDraw.Draw(im); dot(d, 36, 40, 2.6, (50, 24, 8)); dot(d, 36, 40, 1.8, (255, 220, 120))
+    turn = [(36 + math.cos(a / 20) * 30.5, 40 + math.sin(a / 20) * 30.5) for a in range(-10, -78, -2)]     # the arrow against the clock
+    im = glow(im, lambda d, c: d.line(P(turn), fill=c, width=34), (40, 200, 190), 16, 1.5)
+    d = ImageDraw.Draw(im); d.line(P(turn), fill=(20, 60, 80), width=38, joint="curve"); d.line(P(turn), fill=(130, 255, 235), width=24, joint="curve")
+    x, y = turn[-1]; head = [(x - 5, y - 3), (x + 5.4, y - 3.4), (x - 1.6, y + 8)]
+    shape(im, head, (200, 255, 245), (90, 230, 210), (20, 60, 80), curve=False)
+    for i, (x, y) in enumerate(((66, 74), (57, 69), (62, 62), (50, 74), (69, 65))):                          # what is left of the bolt
+        s = 4.6 - i * .5; im = glow(im, lambda d, c: dot(d, x, y, s, c), (230, 60, 60), 14, 1.3)
+        shape(im, [(x - s, y + 1), (x - .5, y - s), (x + s, y - 1.6), (x + .8, y + s)], (255, 210, 120), (230, 60, 50), (90, 10, 20), curve=False, line=3)
+    im = sparks(im, 31, 40, ((190, 240, 255), (150, 130, 255))) or im
+    save(im, "temporal_reversal.png")
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     for draw in (fox, jelly, golem, manta, owl, serpent, suppressor, avenger, collector, guardian, emperor,
-                 tidal, verdant, tempest, radiance, overlord): draw()
+                 tidal, verdant, tempest, radiance, overlord, reversal): draw()

@@ -16,7 +16,7 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; 
 #define DUEL_INFO G(0x487C, u32)                // bits 2-4 kind of event, 5-8 the match, 12-16 duelist
 #define MESSAGE G(0x4886, u16)
 #define ENCOUNTER G(0x4889, u8)                 // bit 0: a special encounter (Ghouls ...)
-enum { A = 1, B = 2, SELECT = 4, START = 8, RIGHT = 16, LEFT = 32, UP = 64, DOWN = 128, L = 0x200 };
+enum { A = 1, B = 2, SELECT = 4, START = 8, RIGHT = 16, LEFT = 32, UP = 64, DOWN = 128, R_KEY = 0x100, L = 0x200 };
 
 // ---- what the game saves, 0x21E0 bytes ----
 #define PROFILE 0x02011C20

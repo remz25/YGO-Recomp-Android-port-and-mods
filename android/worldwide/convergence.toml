@@ -28,6 +28,7 @@ continuous = ["Thousand-Eyes Offering"]                             # Continuous
 gods = ["Slifer the Sky Dragon", "Obelisk the Tormentor"]
 # The themed cards: hack/themed.c. They come from the themed duelists (themed.toml) only.
 last_god = ["The Winged Dragon of Ra"]                              # behind the themed cards, because numbers never change
+traps = ["Temporal Reversal"]                                       # behind him for the same reason: hack/reversal.c
 themed = ["Cyber Dragon", "Cyber Twin Dragon", "Cyber End Dragon", "Power Bond", "Ancient Gear Golem", "Zaborg the Thunder Monarch", "Granmarg the Rock Monarch",
     "Mobius the Frost Monarch", "Thestalos the Firestorm Monarch", "Raiza the Storm Monarch", "Caius the Shadow Monarch"]
 # Two monsters of the game itself without an effect get the one they have in the 2004 version. Their values and pictures stay as they are.
@@ -333,3 +334,9 @@ def = 0
 effect = "hack/gods.c"
 art = "gods/ra.png"
 text = "Requires 3 Tributes to Normal Summon. Cannot be Set or Special Summoned. Its Normal Summon cannot be negated or answered. When Normal Summoned: you can pay Life Points until you have only 100 left; this card gains that much ATK and DEF. You can pay 1000 Life Points, then select 1 monster on the field; destroy it."
+
+[[card]]
+name = "Temporal Reversal"
+effect = "hack/reversal.c"
+art = "temporal_reversal.png"
+text = "When your opponent activates a Magic or Trap Card that would destroy a card on your side of the field: negate the activation of that card and destroy it."

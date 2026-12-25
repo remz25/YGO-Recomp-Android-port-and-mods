@@ -203,7 +203,7 @@ def progression():
 def held(g, chip=None):
     """The save's different cards: all, by Attribute, by Type; Python's own count."""
     q = chip or g.chip(); pool = progression()["pool"] - 0x08000000; n = 0; a = [0] * 8; t = [0] * 32; own = set()
-    for i in range(1, 1159):
+    for i in range(1, 1160):
         if not struct.unpack_from("<H", q, 8 + 4 * i)[0]: continue
         w = struct.unpack_from("<I", T.ROM, 0xC00000 + 4 * i)[0]; n += 1; own.add(i)
         if (w >> 20 & 31) <= 20 and T.ROM[pool + i // 8] >> i % 8 & 1: a[w >> 29] += 1; t[w >> 20 & 31] += 1
@@ -347,7 +347,7 @@ def deck():
     """What the deck fits is found out when the duel begins."""
     def change(l):
         def f(x):
-            for i in range(1, 1159): struct.pack_into("<I", x, 8 + 4 * i, struct.unpack_from("<I", x, 8 + 4 * i)[0] & 1023)
+            for i in range(1, 1160): struct.pack_into("<I", x, 8 + 4 * i, struct.unpack_from("<I", x, 8 + 4 * i)[0] & 1023)
             for c, m in l.items(): struct.pack_into("<I", x, 8 + 4 * c, m << 10)
             struct.pack_into("<H", x, 0x20C8, sum(l.values()))
         return f
@@ -395,17 +395,17 @@ def profile(g, row=None):
 def collection():
     """Cards counted in the save by the game and by Python; each step once; pages."""
     import random
-    for want in (60, 300, 700, 1074, 1158):
-        r = random.Random(want); q = progression(); pick = r.sample(range(1, 1159), want)
+    for want in (60, 300, 700, 1074, 1159):
+        r = random.Random(want); q = progression(); pick = r.sample(range(1, 1160), want)
         def change(x):
-            for i in range(1, 1159): struct.pack_into("<I", x, 8 + 4 * i, 0)
+            for i in range(1, 1160): struct.pack_into("<I", x, 8 + 4 * i, 0)
             for i in pick: struct.pack_into("<I", x, 8 + 4 * i, r.choice((1, 3, 1 << 10, 5 | 1 << 14)))
             for i in pick[:14]: struct.pack_into("<I", x, 8 + 4 * i, 3 << 10)
         g = T.Game(10, blk=blk(), change=change, more=record(paid=[255] * 8, told=[255] * 8 + [0] * 56)[:0] or T.record(**{**T.NOTHING_LEFT, "paid": [255] * 8 + [0] * 56, "told": [255] * 8 + [0] * 56})); g.until(lambda: g.page() == P_NEWS, "", 60, 10); g.run(20); g.shot(); p, w = progress(g), reached(g); n = len(w)
         ok = p["paid"][8:n] == [len(x) for x in w[8:]] and p["earned"] == p["milestones"] == collection_worth(g) == g.block()["dp"]; packs = sum(bool(y[2]) for x in w[8:] for y in x)
         check(f"{want} different cards: {sum(len(x) for x in w[8:])} steps, {p['earned']} DP, {packs} packs, as counted by hand", ok and p["packs"] == packs, (p["paid"][8:n], [len(x) for x in w[8:]], p["earned"], collection_worth(g), p["packs"], packs))
         if want == 700: point = g.chip()
-        if want == 1158: everything = g.chip(); full = g
+        if want == 1159: everything = g.chip(); full = g
     check("with every card, every step of every set can be reached", all(len(x) == len(s[1]) for x, s in zip(w[8:], tracks()[8:])))
     g = T.Game(chip=point); pages = 0; bad = []
     for _ in range(12):

@@ -44,7 +44,7 @@ def opening():
 
 def whole():
     """All four in a row: right order, right decks, no map in between, one day, the reward once."""
-    g = game(); n = g.cards(); old = {c: owned(g, V.named(c)[0]) for c in P["cards"]}; had = gods_there(g); there(g); g.shot(); names = {V.name_of(i): i for i in range(1158, 0, -1)}
+    g = game(); n = g.cards(); old = {c: owned(g, V.named(c)[0]) for c in P["cards"]}; had = gods_there(g); there(g); g.shot(); names = {V.name_of(i): i for i in range(1159, 0, -1)}
     for t, q in enumerate(TRIALS):
         g.press("a", 60); g.run(200); g.shot(); ok = g.to_duel(); want = collections.Counter({names[c]: k for c, k in q["deck"].items()})
         def has():

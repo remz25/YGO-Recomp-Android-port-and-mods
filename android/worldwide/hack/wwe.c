@@ -34,7 +34,7 @@ typedef struct {
 #define STYLE (*(volatile u32 *)0x02015BEC)                                 // how the computer plays: 1 smarter, 0x180 burning, 0x200 Exodia, ... (audit/WE_OPPONENT_DECKS.md)
 #define data ((const Data *)0x08BD0000)
 static u32 card_id(u32 number) { return ((const u16 *)0x08C01400)[number]; }
-enum { SLIFER = 1145, OBELISK, RA = 1158 };                                    // gods.c
+enum { SLIFER = 1145, OBELISK, RA = 1158, TEMPORAL_REVERSAL };                                    // gods.c
 enum { CYBER_DRAGON = 1147, CYBER_TWIN, CYBER_END, POWER_BOND, GEAR_GOLEM, ZABORG, GRANMARG, MOBIUS, THESTALOS, RAIZA, CAIUS, THEMED_END };      // themed.c
 enum { TOON_KINGDOM = 1113, TOON_KINGDOM_ID = 0x71A, TOON_LOOK = 15 };     // the game's backgrounds: 0 to 14
 u32 look_of(u32 id) { return id == TOON_KINGDOM_ID ? TOON_LOOK : ((u32 (*)(u32))0x08011831)(id); }  // the number of a Field Spell's background
@@ -90,10 +90,11 @@ _Static_assert(sizeof(Block) == 144 && __builtin_offsetof(Block, quest) == OLD_S
 
 typedef struct {
     Block b;
-    u8 page, step, after, cursor, dirty, light, leave, items, item[4], placed, boss, opponent, answer, day_warned;
+    u8 page, step, after, cursor, dirty, light, leave, items, unused[4], placed, boss, opponent, answer, day_warned;
     u16 different;                                                  // cards the player owns, counted once for a screen
     u8 merchant, ware, how, target;                                 // of the pages of economy.c; target: where pixel() draws
     u16 gained, toast, shown, level; u32 there;                     // the note on the map; level: just reached
+    u8 item[6];                                                     // of the first page: what can be chosen
 } Room;
 #define room ((Room *)0x0202E000)                                   // the game uses up to 0x0202791F (pack screen) and from 0x02030000 on
 #define b_ (&room->b)

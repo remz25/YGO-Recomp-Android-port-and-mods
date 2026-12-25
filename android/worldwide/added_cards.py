@@ -57,7 +57,7 @@ def add(rom, wanted):
     """wanted: convergence.toml, names of cards in ../cards/cards.toml or its own in the order of their new numbers, and the first ID. -> name to number"""
     source = {c["name"]: c for c in tomllib.load(open(os.path.join(HERE, "../cards/cards.toml"), "rb"))["card"] + wanted["card"]}
     spells = set(wanted["spells"])
-    cards = [source[n] for n in wanted["cards"] + wanted["spells"] + wanted["two_material"] + wanted["others"] + wanted["gods"] + wanted["themed"] + wanted["last_god"]]
+    cards = [source[n] for n in wanted["cards"] + wanted["spells"] + wanted["two_material"] + wanted["others"] + wanted["gods"] + wanted["themed"] + wanted["last_god"] + wanted["traps"]]
     last, first_id = OLD + len(cards), wanted["first_id"]
     if last >= PLACES: sys.exit(f"There are {PLACES} places for cards.")
     rom.extend(bytes(0x2000000 - len(rom)))
@@ -97,6 +97,7 @@ def add(rom, wanted):
         struct.pack_into("<H", rom, NUMBER_OF + 2 * card_id, n)
         struct.pack_into("<H", rom, numbers + 2 * n, card_id)
         if c["name"] in spells: word = 0x1640000                    # Field Spell Card
+        elif c["name"] in wanted["traps"]: word = 0x21500000        # Trap Card: Normal
         elif "attribute" not in c: word = 0x1600000 | (4 if c["name"] in wanted["continuous"] else 0) << 17      # Spell Card: Normal, Continuous
         else:                                                       # monster: Fusion frame for the Convergence Monsters, else with or without an effect; a Divine-Beast: see hack/gods.c
             frame = (1 if "effect" in c else 0) if c["name"] in wanted["others"] + wanted["gods"] + wanted["last_god"] + [n for n in wanted["themed"] if n not in FUSIONS] else 2

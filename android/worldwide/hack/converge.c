@@ -743,8 +743,10 @@ u32 activable(Entry *e, u32 a, u32 b) {
     if (z >= 5 && z < 11 && !held_back(e) && face_up(p, z) && (word_at(p, z) & 0xFFF) == (e->card & 0xFFF)) return can_activate(e, a, b);
     return suppressed(e) ? 0 : can_activate(e, a, b);               // here the entry is complete, and its kind matters: what a Trap answers
 }
-// The condition of the added Spell Cards in the game's effect table.
-u32 spell_condition(Entry *e) {
+static u32 any_card(u32 p) { u32 n = 0; for (u32 z = 0; z < 11; z++) n |= word_at(p, z) & 0xFFF; return n != 0; }
+#include "reversal.c"
+// The condition of the added Spell and Trap Cards in the game's effect table.
+u32 spell_condition(Entry *e, Entry *below, u32 other) {
     u32 me = e->who & 1;
     switch (number_of(e->card)) {
     case RITUAL_CALLING:       return possible(me, SEARCH, RITUAL_MONSTER) != 0;
@@ -752,6 +754,7 @@ u32 spell_condition(Entry *e) {
     case RITUAL_RECOVERY:      return possible(me, TO_HAND, RITUAL_SPELL) != 0;
     case GRAVEYARD_REBIRTH:    return SIDE(me, N_GRAVE, u8) >= 5;
     case POWER_BOND:           return can_bond(me);
+    case TEMPORAL_REVERSAL:    return reversal_ready(e, below, other);
     }
     return 1;
 }
@@ -798,12 +801,13 @@ static u32 other_effect(Entry *e, u32 me, u32 z, u32 n) {
 }
 
 // The one entry of all of them in the game's effect table: called every frame while an effect is carried out, returns its next step, 0 = done.
-u32 resolve(Entry *e) {
+u32 resolve(Entry *e, Entry *below) {
     u32 me = e->who & 1, z = e->who >> 4 & 63;
     if (e->flags & 4) return 0;                                     // negated
     u32 n = number_of(e->card);
     if (is_god(n)) return god_effect(e, me, z);
     if (n == POWER_BOND) return bond(e, me);
+    if (n == TEMPORAL_REVERSAL) return reversal(e, below);
     if (is_monarch(n)) return monarch(e, me, n);
     if ((n >= ARCANE_SUPPRESSION && n != CRIMSON_AVENGER) || n < FIRST_CARD) return other_effect(e, me, z, n);
     switch (e->who >> 10) {

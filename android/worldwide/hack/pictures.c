@@ -3,7 +3,7 @@
 // And the animations of the key cards, by ../../gba/animations.h, with what adds their sounds to the game's.
 typedef unsigned char u8; typedef signed char s8; typedef unsigned short u16; typedef unsigned int u32;
 
-enum { CARDS = 1158, W = 16, H = 25, COLOURS = 11, FIRST_OURS = 1087, TOON_KINGDOM = 1113, LAST_CONVERGENCE = 1128 };
+enum { CARDS = 1159, W = 16, H = 25, COLOURS = 11, FIRST_OURS = 1087, TOON_KINGDOM = 1113, LAST_CONVERGENCE = 1128 };
 typedef struct {
     u16 colour[COLOURS];
     u8 count[COLOURS + 3];                                      // how much of the picture each has, 0-255

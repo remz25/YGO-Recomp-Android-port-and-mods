@@ -17,7 +17,7 @@ struct City {
 #define city (data->city)
 enum { FREE, NO_SPELLS, NO_TRAPS, LOW, NO_FUSION, OF_TYPE, OF_ATTRIBUTE };
 #define STAT(n) (((const u32 *)0x08C00000)[n])
-#define LAST_CARD 1158
+#define LAST_CARD 1159
 
 #include "economy.h"
 #include "progress.h"
@@ -78,7 +78,7 @@ static void goal(u32 i, Goal *g) {
 // ---- the pages ----
 
 #define ROWS 9
-enum { P_CITY = P_FIRST + 1, P_GOALS, P_CHALLENGES, P_LADDER, P_PLACES, P_SETS, P_MAT, P_BACK, P_QUESTS, P_MERCHANT, P_UNDER, P_ASK, P_DONE, P_GOT, P_QUEST, P_RECORDS, P_NEWS_, P_PROFILE, P_TITLES, P_FEATS, P_TRACKS, P_THEMED, P_TRIAL };
+enum { P_CITY = P_FIRST + 1, P_GOALS, P_CHALLENGES, P_LADDER, P_PLACES, P_SETS, P_MAT, P_BACK, P_QUESTS, P_MERCHANT, P_UNDER, P_ASK, P_DONE, P_GOT, P_QUEST, P_RECORDS, P_NEWS_, P_PROFILE, P_TITLES, P_FEATS, P_TRACKS, P_THEMED, P_TRIAL, P_RECIPES, P_RECIPE, P_CONTENT, P_LOAD, P_NAME, P_SURE };
 _Static_assert(P_NEWS_ == P_NEWS, "wwe.c");
 #define MENUS 10
 #define BACKS 7
@@ -87,7 +87,7 @@ static const char *worn(void);
 static u32 level(void);
 static u32 rows(void) {
     if (room->page == P_THEMED) return city->duels;
-    if (room->page == P_TRIAL) return 0;
+    if (room->page == P_TRIAL || room->page >= P_RECIPES) return 0;
     if (room->page >= P_RECORDS) return progress_rows();
     switch (room->page) {
     case P_CITY: return MENUS;
@@ -206,7 +206,7 @@ static void draw_city(void) {
 
 // ---- what is chosen ----
 
-enum { DO_CITY = DO_DUEL + 1, DO_PAGE, DO_CHALLENGE, DO_LADDER, DO_ASK, DO_PAY, DO_DONE, DO_QUEST, DO_SHOP, DO_RECALL, DO_THEMED, DO_TRIAL };
+enum { DO_CITY = DO_DUEL + 1, DO_PAGE, DO_CHALLENGE, DO_LADDER, DO_ASK, DO_PAY, DO_DONE, DO_QUEST, DO_SHOP, DO_RECALL, DO_THEMED, DO_TRIAL, DO_RECIPES };
 static u32 progress_choice(void);
 static u32 city_choice(void) {                                      // A was pressed. -> what to leave for, 0 = refused, 99 = done here
     Block *b = b_;

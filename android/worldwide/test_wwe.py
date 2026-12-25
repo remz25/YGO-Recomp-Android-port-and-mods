@@ -14,6 +14,7 @@ KEYS = dict(b=0, select=2, start=3, up=4, down=5, left=6, right=7, a=8, l=10, r=
 SAVE, OURS, MARK = 0x02011C20, 0x0202E000, 0x58455757
 ROOM = OURS + 144                                                    # Room in wwe.c, behind the save block: page, step, after, cursor ...
 CURSOR = ROOM + 3
+ITEMS = ROOM + 36
 SIDE = lambda p: 0x02018FE4 + 0xD64 * p
 CORE = os.environ.get("MGBA_CORE", "/usr/lib/x86_64-linux-gnu/libretro/mgba_libretro.so")
 CONFIG = tomllib.load(open(os.path.join(HERE, "expanded.toml"), "rb"))
@@ -24,7 +25,7 @@ FIELDS = dict(counter=(4, "I"), wins=(9, "B"), pending=(10, "B"), called=(11, "B
               titles=(89, "B"), notice=(90, "B"), finalist=(92, "2B"), reward_boss=(94, "B"), ladder=(95, "B"), points=(96, "H"), money=(98, "H"),
               victories=(100, "H"), challenges=(102, "H"), sets=(104, "H"), crowns=(106, "B"), mat=(107, "B"), rank=(108, "B"), challenge=(109, "B"), back=(111, "B"), dp=(112, "I"), stock_week=(116, "H"), bought=(118, "H"),
               economy=(120, "B"), wager=(121, "B"), under=(122, "3B"), hidden=(125, "B"), owed_day=(126, "H"), quest=(128, "3B"), told=(131, "B"), taken=(132, "I"), packs_taken=(136, "H"), themed=(138, "H"))
-P_WEEK, P_CUP, P_SAY, P_DUEL, P_PACK, P_WARNING, P_BOSSES, P_CITY, P_GOALS, P_CHALLENGES, P_LADDER, P_PLACES, P_SETS, P_MAT, P_BACK, P_QUESTS, P_MERCHANT, P_UNDER, P_ASK, P_DONE, P_GOT, P_QUEST, P_RECORDS, P_NEWS, P_PROFILE, P_TITLES, P_FEATS, P_TRACKS, P_THEMED, P_TRIAL = range(30)
+P_WEEK, P_CUP, P_SAY, P_DUEL, P_PACK, P_WARNING, P_BOSSES, P_CITY, P_GOALS, P_CHALLENGES, P_LADDER, P_PLACES, P_SETS, P_MAT, P_BACK, P_QUESTS, P_MERCHANT, P_UNDER, P_ASK, P_DONE, P_GOT, P_QUEST, P_RECORDS, P_NEWS, P_PROFILE, P_TITLES, P_FEATS, P_TRACKS, P_THEMED, P_TRIAL, P_RECIPES, P_RECIPE, P_CONTENT, P_LOAD, P_NAME, P_SURE = range(36)
 NONE, OPEN, GROUPS, SEMI, FINAL, OVER, MISSED = range(7)
 
 
@@ -140,7 +141,7 @@ class Game:
     def day(self): return self.u16(SAVE + 0x2150)
     def cards(self):
         n = 0
-        for (t,) in struct.iter_unpack("<I", self.read(SAVE + 8, 4 * 1159)[4:]): n += (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3)
+        for (t,) in struct.iter_unpack("<I", self.read(SAVE + 8, 4 * 1160)[4:]): n += (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3)
         return n
     def progress(self, chip=None):
         """The same of the second block. -> None if there is none"""
@@ -167,7 +168,7 @@ class Game:
     def map(self): return self.until(lambda: self.mode() in ("day", "map") and self.u8(0x030048B8) == 3 and not self.run(30))
     def overview(self): self.map(); self.press("select", 50); return self.until(lambda: self.on(P_WEEK), "", 20)
     def item(self, number):                                        # choose a line of the overview: 1 Championship, 2 boss, 3 beaten bosses
-        items = self.read(ROOM + 8, 4)[:self.u8(ROOM + 7)]
+        items = self.read(ITEMS, 6)[:self.u8(ROOM + 7)]
         if number not in items: return False
         for _ in range(items.index(number) - self.u8(CURSOR)): self.press("down", 10)
         self.press("a", 40)
