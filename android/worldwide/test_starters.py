@@ -26,7 +26,7 @@ def starter(box):
         if g.mode() in ("day", "map"): break
         g.press("a", 60)
     want = collections.Counter({numbers[c]: n for k in ("monsters", "spells", "traps", "fusion") for c, n in d[k].items()})
-    def cards_of(g): return {c: (w & 1023, w >> 10 & 3, w >> 12 & 3, w >> 14 & 3) for c in range(1, 1147) for w in [g.u32(T.SAVE + 8 + 4 * c) & 0xFFFF] if w}
+    def cards_of(g): return {c: (w & 1023, w >> 10 & 3, w >> 12 & 3, w >> 14 & 3) for c in range(1, 1159) for w in [g.u32(T.SAVE + 8 + 4 * c) & 0xFFFF] if w}
     own = cards_of(g); main = collections.Counter({c: b + f for c, (t, b, s, f) in own.items() if b + f})
     check(f"{d['box']}: exactly the {sum(want.values())} cards of {d['name']}, in the deck, none left over", main == want and not any(t or s for t, b, s, f in own.values()), (main - want, want - main, [x for x in own.items() if x[1][0]]))
     g.map(); again = T.Game(chip=g.chip()); g = again; g.map(); check("  saved and loaded: the same", cards_of(g) == own)

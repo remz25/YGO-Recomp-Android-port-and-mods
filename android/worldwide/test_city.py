@@ -94,7 +94,7 @@ def challenge(i, how="won", again=False, deck=None):
     page(g, P_CHALLENGES); row(g, i); g.press("a", 60)
     return g, q
 def main_deck(g, cards):                                            # the player's deck: exactly these
-    for c in range(1, 1147):
+    for c in range(1, 1159):
         t = g.u32(PLACE(c)); g.write(PLACE(c), struct.pack("<I", t & 0xFFFF0000 | t & 0x33FF))
     for c, n in cards.items(): g.write(PLACE(c), struct.pack("<I", g.u32(PLACE(c)) | n << (14 if struct.unpack_from("<I", T.ROM, 0xC00000 + 4 * c)[0] >> 18 & 3 == 2 and c not in SPELLS else 10)))
 SPELLS = set()

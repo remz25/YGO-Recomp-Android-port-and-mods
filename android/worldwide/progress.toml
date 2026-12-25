@@ -84,6 +84,13 @@ cards = ["Blue-Eyes White Dragon", "Red-Eyes B. Dragon", "Dark Magician", "Summo
 dp = 500
 pack = "Champion's Collection"
 
+[[set]]                                                             # they come from their quests, not from packs
+name = "Egyptian Gods"
+quests = true
+cards = ["Slifer the Sky Dragon", "Obelisk the Tormentor", "The Winged Dragon of Ra"]
+dp = 500
+pack = "Champion's Collection"
+
 [[pack]]                    # exclusive packs that are no Attribute's and no Type's; rare: 0 the rarest cards of the game's packs ... 7
 name = "Champion's Collection"
 rare = 3
@@ -282,3 +289,8 @@ attributes = 6
 name = "Type Collector"
 text = "Complete five monster Types."
 types = 5
+[[title]]
+name = "Pharaoh's Legacy"                                          # both plans name one for this challenge: this is the title of the quest plan
+text = "Defeat Atem in the Final Test."
+pharaoh = 1
+

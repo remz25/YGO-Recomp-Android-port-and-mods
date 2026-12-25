@@ -59,7 +59,7 @@ const char *speech(u32 number) {
 #define BLOCK_AT(copy) (0x0E002200 + 0x100 * (copy))
 #define PACK 5
 enum { NOTHING, OWED, GIVING };                                     // reward
-enum { NOBODY, BOSS, CUP, CHALLENGE, SHOP, UNDER, SINGLE, QUEST, THEMED };                                         // reward_from, playing
+enum { NOBODY, BOSS, CUP, CHALLENGE, SHOP, UNDER, SINGLE, QUEST, THEMED, PHARAOH };                                         // reward_from, playing
 enum { CUP_NONE, CUP_OPEN, CUP_GROUPS, CUP_SEMI, CUP_FINAL, CUP_OVER, CUP_MISSED };
 enum { UNPLAYED, FIRST, SECOND, EVEN };                             // result of a match
 typedef struct {
@@ -83,7 +83,7 @@ typedef struct {
                                                                     // money: today DP of a duel of the game's own days, which count once the game has saved that owed_day has come
     u16 owed_day;                                                   // mat: boss + 1; back: colour of the cards' backs, for pictures.c; rank: the one last announced; challenge: being played
     u8 quest[3], told;                                              // quests.c: stages done of each; one bit for each that was announced; bits 3 to 6: how many of the themed duels were
-    u32 taken; u16 packs_taken; u16 themed;                                         // taken, packs_taken: DP and packs of the second block (progress.h) that were handed over; themed: one bit for each duel of themed.toml that was won, 9 of 16
+    u32 taken; u16 packs_taken; u16 themed;                                         // taken, packs_taken: DP and packs of the second block (progress.h) that were handed over; themed: one bit for each duel of themed.toml that was won, 9 of 16; then the Pharaoh's Challenge: pharaoh.c
     u32 sum;
 } Block;
 _Static_assert(sizeof(Block) == 144 && __builtin_offsetof(Block, quest) == OLD_SIZE, "size");
@@ -189,7 +189,7 @@ static void go(u32 page) {
 
 // What has become due since the last time. -> 1 if there is something to say.
 enum { P_WEEK, P_CUP, P_SAY, P_DUEL, P_PACK, P_WARNING, P_FIRST };  // pages
-enum { TO_MAP, TO_WEEK, TO_CUP, TO_DUEL, TO_PACK, TO_RESULT, TO_DONE, TO_TALKED };      // after: where a dialogue leads
+enum { TO_MAP, TO_WEEK, TO_CUP, TO_DUEL, TO_PACK, TO_RESULT, TO_DONE, TO_TALKED, TO_TRIAL, TO_ENDING };      // after: where a dialogue leads
 static void say(u32 number, u32 after) { room->answer = number; room->after = after; go(P_SAY); }
 
 static u32 rank(void);
@@ -198,6 +198,8 @@ static u32 win_worth(void);
 static u32 city_title(void);
 static u32 quest_news(void);
 static u32 themed_news(void);
+static u32 pharaoh_news(void);
+static u32 trial_resumes(void);
 static u32 untold(void);
 static void counting_starts(void);
 static void counting_ends(u32 ours, u32 tournament, u32 duelist);
@@ -212,6 +214,7 @@ static u32 something_new(void) {
         say(S_INTERRUPTED, cup_running() ? TO_CUP : TO_MAP);
         return 1;
     }
+    if (trial_resumes()) return 1;
     if (b->playing) {                                               // a boss simply waits on; a stake that was paid is lost
         u32 lost = b->playing == UNDER && b->wager & 0x80;
         b->playing = NOBODY; b->wager = 0; store();
@@ -245,7 +248,7 @@ static u32 something_new(void) {
         say(S_BOSS + LINES * (b->pending - 1) + INTRO, TO_WEEK);
         return 1;
     }
-    if (quest_news() || themed_news()) return 1;
+    if (quest_news() || themed_news() || pharaoh_news()) return 1;
     if (untold()) { room->after = TO_MAP; go(P_NEWS); return 1; }
     if (pack_waits()) { say(S_REWARD, TO_PACK); return 1; }
     return 0;
@@ -309,7 +312,7 @@ void make_deck(u32 deck) {                                          // 40 cards 
     const u16 *c;
     counting_starts();
     if (ours() && b_->playing == BOSS) { STYLE = 0xF; c = data->boss[room->boss].cards; }
-    else if (ours() && (b_->playing == QUEST || b_->playing == THEMED)) { STYLE = 0xF; c = quest_deck(); }
+    else if (ours() && (b_->playing == QUEST || b_->playing == THEMED || b_->playing == PHARAOH)) { STYLE = 0xF; c = quest_deck(); }
     else if (deck - 1 < LISTS) { c = data->list[deck]; STYLE = *c++; }
     else { game_deck(deck); return; }
     while (*c) add_to_deck(1, card_id(*c++));
@@ -456,7 +459,7 @@ static void end_day(void) {
 
 #include "screen.c"
 #include "converge.c"
-static const u16 *quest_deck(void) { return b_->playing == THEMED ? city->duel[room->ware].cards : stage_of(room->ware)->cards; }
+static const u16 *quest_deck(void) { return b_->playing == PHARAOH ? trial_duel()->cards : b_->playing == THEMED ? city->duel[room->ware].cards : stage_of(room->ware)->cards; }
 static u32 win_worth(void) { return city->win; }
 static u32 city_title(void) { return city->title; }
 
@@ -470,6 +473,7 @@ static void begin_duel(u32 what) {
     else if (what == UNDER) duelist = under_who(room->ware), deck = under_deck(room->ware), b->wager = room->ware + 1;
     else if (what == QUEST) duelist = stage_of(room->ware)->duelist, deck = stage_of(room->ware)->deck;
     else if (what == THEMED) duelist = city->duel[room->ware].duelist, deck = city->duel[room->ware].deck;
+    else if (what == PHARAOH) duelist = trial_duel()->duelist, deck = trial_duel()->deck;
     else duelist = b->who[cup_opponent()], deck = deck_of(duelist, 0) & 0xFF;
     room->opponent = duelist; room->placed = 0;
     b->playing = what;
@@ -486,7 +490,7 @@ static void begin_with_points(u32 p, u32 n) {                       // by the ga
     if (n > now) gain(p, n - now); else if (n && n < now) damage(p, now - n);
 }
 static void field_spell(void) {
-    if (room->placed || b_->playing == CUP || b_->playing == QUEST || b_->playing == THEMED || SEQUENCE != 2 || SIDE(0, HAND, u8) < 5 || SIDE(1, HAND, u8) < 5 || ORDERS) return;
+    if (room->placed || b_->playing == CUP || b_->playing == QUEST || b_->playing == THEMED || b_->playing == PHARAOH || SEQUENCE != 2 || SIDE(0, HAND, u8) < 5 || SIDE(1, HAND, u8) < 5 || ORDERS) return;
     room->placed = 1;
     if (b_->playing == UNDER) { take_stake(); return; }
     if (b_->playing == CHALLENGE) {
@@ -536,6 +540,7 @@ static void duel_over(void) {
     if (what == UNDER) { settle(how); return; }
     if (what == QUEST) { quest_over(how); return; }
     if (what == THEMED) { themed_over(how); return; }
+    if (what == PHARAOH) { pharaoh_over(how); return; }
     if (what == CHALLENGE) {
         u32 i = b->challenge;
         const Challenge *c = &city->challenge[i];
@@ -575,6 +580,8 @@ static void after(void) {
     case TO_PACK: if (b->reward_from == SINGLE) { room->merchant = 255; give(); go(P_GOT); } else go(P_PACK); break;
     case TO_DONE: go(P_DONE); break;
     case TO_TALKED: quest_talked(); break;
+    case TO_TRIAL: go(P_TRIAL); break;
+    case TO_ENDING: say(city->pharaoh->ending, TO_PACK); break;
     case TO_RESULT:
         if (room->answer) say(room->answer, b->reward == OWED ? TO_PACK : cup_running() ? TO_CUP : TO_MAP);
         else go(cup_running() ? P_CUP : P_WEEK);

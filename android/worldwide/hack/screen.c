@@ -223,6 +223,7 @@ static void draw(void) {
     case P_QUESTS: draw_quests(); break;
     case P_QUEST: draw_quest(); break;
     case P_THEMED: draw_themed(); break;
+    case P_TRIAL: draw_trial(); break;
     default: if (room->page >= P_RECORDS) draw_progress(); else if (room->page > P_BACK || room->page == P_PLACES) draw_economy(); else draw_city();
     }
 }
@@ -238,6 +239,7 @@ static void begin_with(u32 what, u32 words) {                       // a duel, a
 static void leave(void) {
     Block *b = b_;
     if (room->page == P_QUEST) { quest_leave(); return; }
+    if (room->page == P_TRIAL) { trial_leave(); return; }
     if (room->page == P_THEMED) {
         if (room->leave != DO_THEMED) { go(P_CITY); room->cursor = MENUS - 2; return; }
         room->ware = room->cursor; begin_with(THEMED, SPEECH + 6 * city->duel[room->ware].say); return;
@@ -250,6 +252,7 @@ static void leave(void) {
     case DO_AGAIN: go(P_BOSSES); break;
     case DO_CITY: go(P_CITY); break;
     case DO_PAGE: go(room->cursor == MENUS - 1 ? P_PROFILE : room->cursor == MENUS - 2 ? P_THEMED : P_CITY + 1 + room->cursor); break;
+    case DO_TRIAL: go(P_TRIAL); break;                              // he may be challenged again
     case DO_RECALL: say(city->quest[room->cursor].ever, TO_MAP); break;
     case DO_CHALLENGE: b->challenge = room->cursor; begin_with(CHALLENGE, greeting_of(city->challenge[b->challenge].duelist, 1)); break;
     case DO_LADDER: b->rematch = 2; room->boss = city->order[b->ladder]; begin_with(BOSS, SPEECH + 6 * (S_BOSS + LINES * room->boss + AGAIN)); break;
@@ -281,6 +284,7 @@ static void keys(void) {
         if (room->cursor != old) { sound(0); room->dirty = 1; return; }
     }
     if (room->page == P_QUEST && k & L && here(stage_of(room->ware)->place)) { sound(1); room->leave = DO_SHOP; return; }
+    if (room->page == P_TRIAL && k & L && !attempt_runs() && here(city->pharaoh->place)) { sound(1); room->leave = DO_SHOP; return; }
     if (!(k & A)) return;
     u32 want = DO_DUEL;
     if (room->page >= P_CITY) {

@@ -203,7 +203,7 @@ def progression():
 def held(g, chip=None):
     """The save's different cards: all, by Attribute, by Type; Python's own count."""
     q = chip or g.chip(); pool = progression()["pool"] - 0x08000000; n = 0; a = [0] * 8; t = [0] * 32; own = set()
-    for i in range(1, 1147):
+    for i in range(1, 1159):
         if not struct.unpack_from("<H", q, 8 + 4 * i)[0]: continue
         w = struct.unpack_from("<I", T.ROM, 0xC00000 + 4 * i)[0]; n += 1; own.add(i)
         if (w >> 20 & 31) <= 20 and T.ROM[pool + i // 8] >> i % 8 & 1: a[w >> 29] += 1; t[w >> 20 & 31] += 1
@@ -347,7 +347,7 @@ def deck():
     """What the deck fits is found out when the duel begins."""
     def change(l):
         def f(x):
-            for i in range(1, 1147): struct.pack_into("<I", x, 8 + 4 * i, struct.unpack_from("<I", x, 8 + 4 * i)[0] & 1023)
+            for i in range(1, 1159): struct.pack_into("<I", x, 8 + 4 * i, struct.unpack_from("<I", x, 8 + 4 * i)[0] & 1023)
             for c, m in l.items(): struct.pack_into("<I", x, 8 + 4 * c, m << 10)
             struct.pack_into("<H", x, 0x20C8, sum(l.values()))
         return f
@@ -383,7 +383,7 @@ def title_tests():
     check("the Pharaoh's Chosen stays locked: his challenge does not exist yet", all(not t >> 11 & 1 for t in [with_([255] * 64, titles=9, beaten=511)[1]]))
     g = game(3, record(titles=0b10011, titles_told=0b10011, xp=0)); profile(g); g.shot(); g.press("a", 60); ok = g.on(P_TITLES); g.press("down", 12); g.shot(); g.press("a", 40); p = progress(g); check("a title is worn, and saved", ok and p["title"] == 2, p["title"]); g.shot()
     g.press("down", 12); g.press("a", 40); check("  a locked one is refused, the old one stays", progress(g)["title"] == 2); g.press("down", 12); g.press("down", 12); g.press("a", 40); check("  another one takes its place", progress(g)["title"] == 5); g.press("a", 40); check("  A again takes it off", progress(g)["title"] == 0); g.press("a", 40)
-    g.press("b", 60); g.shot(); c = g.chip(); h = T.Game(chip=c); profile(h); h.shot(); check("  worn after switching off", progress(h)["title"] == 5); h.press("b", 60); h.shot(); check("  B leads back to Battle City, to its line", h.on(P_CITY) and h.u8(CURSOR) == 8); h.sheet("titles", 4)
+    g.press("b", 60); g.shot(); c = g.chip(); h = T.Game(chip=c); profile(h); h.shot(); check("  worn after switching off", progress(h)["title"] == 5); h.press("b", 60); h.shot(); check("  B leads back to Battle City, to its line", h.on(P_CITY) and h.u8(CURSOR) == 9); h.sheet("titles", 4)
 def profile(g, row=None):
     Q.page(g, P_CITY); g.press("up", 20); g.press("a", 60); ok = g.until(lambda: g.on(P_PROFILE), "", 20)
     if row is not None:
@@ -396,9 +396,9 @@ def collection():
     """Cards counted in the save by the game and by Python; each step once; pages."""
     import random
     for want in (60, 300, 700, 1074, 1158):
-        r = random.Random(want); q = progression(); pick = r.sample(range(1, 1147), want)
+        r = random.Random(want); q = progression(); pick = r.sample(range(1, 1159), want)
         def change(x):
-            for i in range(1, 1147): struct.pack_into("<I", x, 8 + 4 * i, 0)
+            for i in range(1, 1159): struct.pack_into("<I", x, 8 + 4 * i, 0)
             for i in pick: struct.pack_into("<I", x, 8 + 4 * i, r.choice((1, 3, 1 << 10, 5 | 1 << 14)))
             for i in pick[:14]: struct.pack_into("<I", x, 8 + 4 * i, 3 << 10)
         g = T.Game(10, blk=blk(), change=change, more=record(paid=[255] * 8, told=[255] * 8 + [0] * 56)[:0] or T.record(**{**T.NOTHING_LEFT, "paid": [255] * 8 + [0] * 56, "told": [255] * 8 + [0] * 56})); g.until(lambda: g.page() == P_NEWS, "", 60, 10); g.run(20); g.shot(); p, w = progress(g), reached(g); n = len(w)

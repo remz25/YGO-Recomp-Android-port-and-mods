@@ -12,6 +12,7 @@ struct City {
     const struct Quest *quest; u32 quests;
     const struct Progression *progress;
     const struct ThemedDuel *duel; u8 duels, spare; u16 duel_opens;
+    const struct Pharaoh *pharaoh;
 };
 #define city (data->city)
 enum { FREE, NO_SPELLS, NO_TRAPS, LOW, NO_FUSION, OF_TYPE, OF_ATTRIBUTE };
@@ -77,20 +78,21 @@ static void goal(u32 i, Goal *g) {
 // ---- the pages ----
 
 #define ROWS 9
-enum { P_CITY = P_FIRST + 1, P_GOALS, P_CHALLENGES, P_LADDER, P_PLACES, P_SETS, P_MAT, P_BACK, P_QUESTS, P_MERCHANT, P_UNDER, P_ASK, P_DONE, P_GOT, P_QUEST, P_RECORDS, P_NEWS_, P_PROFILE, P_TITLES, P_FEATS, P_TRACKS, P_THEMED };
+enum { P_CITY = P_FIRST + 1, P_GOALS, P_CHALLENGES, P_LADDER, P_PLACES, P_SETS, P_MAT, P_BACK, P_QUESTS, P_MERCHANT, P_UNDER, P_ASK, P_DONE, P_GOT, P_QUEST, P_RECORDS, P_NEWS_, P_PROFILE, P_TITLES, P_FEATS, P_TRACKS, P_THEMED, P_TRIAL };
 _Static_assert(P_NEWS_ == P_NEWS, "wwe.c");
 #define MENUS 10
-#define BACKS 6
+#define BACKS 7
 static u32 progress_rows(void);
 static const char *worn(void);
 static u32 level(void);
 static u32 rows(void) {
     if (room->page == P_THEMED) return city->duels;
+    if (room->page == P_TRIAL) return 0;
     if (room->page >= P_RECORDS) return progress_rows();
     switch (room->page) {
     case P_CITY: return MENUS;
     case P_BACK: return BACKS;
-    case P_QUESTS: return city->quests;
+    case P_QUESTS: return city->quests + 1;                         // and the Pharaoh's Challenge
     case P_GOALS: return GOALS;
     case P_CHALLENGES: return city->challenges;
     case P_LADDER: return city->steps;
@@ -106,13 +108,18 @@ static u32 all_beaten(void) { return bits(b_->beaten) >= data->bosses; }
 static u32 quest_open(u32 q);
 static u32 quest_done(u32 q);
 static u32 themed_open(u32 i);
+static u32 legacy(void);
+static u32 attempt_runs(void);
+static u32 gods_won(void);
+static u32 invited(void);
+static u32 back_open(u32 i) { return i < BACKS - 1 ? rank() >= i : legacy(); }
 #define THEMED_WON 0x1FF                                            // of Block.themed; the bits above are free
 static const Stage *stage_of(u32 q);
 static u32 set_state(u32 i) { return b_->sets >> i & 1 ? 2 : have(city->set[i].cards) == length(city->set[i].cards); }     // 1 complete, 2 rewarded
 
 static void draw_city(void) {
     static const char *const NAME[] = {"BATTLE CITY", "ACHIEVEMENTS", "CHALLENGES", "CHAMPION'S LADDER", "", "COLLECTIONS", "DUEL MAT", "CARD BACKS"};
-    static const char *const BACK[BACKS] = {"Standard", "Sapphire", "Emerald", "Amethyst", "Silver", "Crimson"};
+    static const char *const BACK[BACKS] = {"Standard", "Sapphire", "Emerald", "Amethyst", "Silver", "Crimson", "Pharaoh's Gold"};
     static const char *const MENU[] = {"Achievements", "Challenges", "Champion's Ladder", "Merchants", "Collections", "Duel Mat", "Card Backs", "God Card Quests", "Themed Duelists", "Duelist Profile"};
     Block *b = b_;
     u32 page = room->page, here = room->cursor, all = rows(), top = here < ROWS - 1 || all <= ROWS ? 0 : here + 2 > all ? all - ROWS : here + 2 - ROWS;
@@ -137,7 +144,7 @@ static void draw_city(void) {
             case 4: part(150, y, GREY, bits(b->sets), city->collections); break;
             case 8: part(150, y, GREY, bits(b->themed & THEMED_WON), city->duels); break;
             case 9: { u32 x = text(150, y, GREY, "Level"); number(x + 3, y, GREY, level()); break; }
-            case 7: { u32 n = 0; for (u32 q = 0; q < city->quests; q++) n += quest_done(q); part(150, y, GREY, n, city->quests); break; }
+            case 7: { u32 n = 0; for (u32 q = 0; q < city->quests; q++) n += quest_done(q); part(150, y, GREY, n + legacy(), city->quests + 1); break; }
             }
         }
         help("A Choose     B Back");
@@ -173,9 +180,9 @@ static void draw_city(void) {
         }
     }
     if (page == P_BACK) for (u32 i = 0; i < BACKS; i++) {           // one for each rank
-        u32 y = 19 + 11 * i, open = rank() >= i;
+        u32 y = 19 + 11 * i, open = back_open(i);
         text(18, y, i == here ? YELLOW : open ? WHITE : GREY, BACK[i]);
-        if (i == b->back) text_right(230, y, GREEN, "in use"); else if (!open) text_right(230, y, GREY, city->rank[i].name);
+        if (i == b->back) text_right(230, y, GREEN, "in use"); else if (!open) text_right(230, y, GREY, i == BACKS - 1 ? "Pharaoh's Challenge" : city->rank[i].name);
     }
     if (top) text(228, 16, GREY, "^");
     if (top + ROWS < all) text(228, 113, GREY, "v");
@@ -199,23 +206,24 @@ static void draw_city(void) {
 
 // ---- what is chosen ----
 
-enum { DO_CITY = DO_DUEL + 1, DO_PAGE, DO_CHALLENGE, DO_LADDER, DO_ASK, DO_PAY, DO_DONE, DO_QUEST, DO_SHOP, DO_RECALL, DO_THEMED };
+enum { DO_CITY = DO_DUEL + 1, DO_PAGE, DO_CHALLENGE, DO_LADDER, DO_ASK, DO_PAY, DO_DONE, DO_QUEST, DO_SHOP, DO_RECALL, DO_THEMED, DO_TRIAL };
 static u32 progress_choice(void);
 static u32 city_choice(void) {                                      // A was pressed. -> what to leave for, 0 = refused, 99 = done here
     Block *b = b_;
     u32 i = room->cursor;
     if (room->page == P_THEMED) return themed_open(i) && DECK_SIZE >= 40 && b->reward == NOTHING ? DO_THEMED : 0;
+    if (room->page == P_TRIAL) return DECK_SIZE >= 40 && (attempt_runs() || b->reward == NOTHING) ? DO_TRIAL : 0;
     if (room->page >= P_RECORDS) return progress_choice();
     switch (room->page) {
     case P_CITY: return DO_PAGE;
-    case P_QUESTS: return quest_done(i) && quest_open(i) ? DO_RECALL : 0;
+    case P_QUESTS: if (i == city->quests) return legacy() ? DO_TRIAL : 0; return quest_done(i) && quest_open(i) ? DO_RECALL : 0;
     case P_QUEST: return stage_of(room->ware)->cards && (DECK_SIZE < 40 || b->reward != NOTHING) ? 0 : DO_QUEST;
     case P_CHALLENGES: return DECK_SIZE < 40 || against(city->challenge[i].rule, city->challenge[i].what) ? 0 : DO_CHALLENGE;
     case P_LADDER: return DECK_SIZE < 40 || !all_beaten() ? 0 : DO_LADDER;
     case P_MERCHANT: case P_UNDER: case P_ASK: case P_DONE: case P_GOT: return economy_choice();
     case P_SETS: if (set_state(i) != 1) return 0; b->sets |= 1 << i; earn(city->collection); pay_dp(DP_COLLECTION); room->gained = 0; store(); return 99;
     case P_MAT: if (i && !(b->beaten >> (i - 1) & 1)) return 0; b->mat = i; store(); return 99;
-    case P_BACK: if (rank() < i) return 0; b->back = i; store(); return 99;
+    case P_BACK: if (!back_open(i)) return 0; b->back = i; store(); return 99;
     }
     return 0;
 }

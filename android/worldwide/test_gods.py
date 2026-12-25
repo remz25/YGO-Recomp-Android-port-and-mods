@@ -106,17 +106,17 @@ def computer():
     turn([], [a, b, c], [SLIFER]); check("a hand that would be empty: it keeps him", SLIFER not in on_field(g, 1)[:5], on_field(g, 1)[:5])
 
 
-def deck():
+def deck(card=SLIFER, fusion=False):
     """Out of the trunk into the deck, through the save, into a duel. Nothing else is in the trunk, so he is the first in its list."""
-    g = T.Game(1); g.map(); at = lambda c: T.SAVE + 8 + 4 * c
-    for c in range(1, 1147): g.write(at(c), struct.pack("<H", g.u16(at(c)) & ~1023))
+    PLACE_ = 1 << (14 if fusion else 10); g = T.Game(1); g.map(); at = lambda c: T.SAVE + 8 + 4 * c
+    for c in range(1, 1159): g.write(at(c), struct.pack("<H", g.u16(at(c)) & ~1023))
     out = next(c for c in range(1, 1087) if g.u16(at(c)) >> 10 & 3); g.write(at(out), struct.pack("<H", g.u16(at(out)) - (1 << 10)))        # and one place in the deck
-    g.write(at(SLIFER), [1]); g.press("r", 60); g.press("a", 90); g.shot(); g.press("a", 60); g.shot()
+    g.write(at(card), [1]); g.press("r", 60); g.press("a", 90); g.shot(); g.press("a", 60); g.shot()
     for k in ("right", "a", "a"): g.press(k, 60); g.shot()
-    check("Slifer goes from the trunk into the deck, not into the Fusion Deck", g.u16(at(SLIFER)) == 1 << 10, hex(g.u16(at(SLIFER))))
+    check(f"{name_of(card)} goes from the trunk into the {'Fusion Deck' if fusion else 'deck, not into the Fusion Deck'}", g.u16(at(card)) == PLACE_, hex(g.u16(at(card))))
     for _ in range(3): g.press("b", 60); g.shot()
-    g.map(); g = T.Game(chip=g.chip()); g.map(); check("saved and loaded", g.u16(at(SLIFER)) == 1 << 10, hex(g.u16(at(SLIFER))))
-    g.to_duel(); check("he is in the deck of the next duel", (in_pile(g, 0, DECK) + in_pile(g, 0, HAND)).count(SLIFER) == 1, in_pile(g, 0, HAND)); g.sheet("god_deck", 4)
+    g.map(); g = T.Game(chip=g.chip()); g.map(); check("saved and loaded", g.u16(at(card)) == PLACE_, hex(g.u16(at(card))))
+    g.to_duel(); check("he is in the deck of the next duel", (in_pile(g, 0, FUSION) if fusion else in_pile(g, 0, DECK) + in_pile(g, 0, HAND)).count(card) == 1, in_pile(g, 0, HAND)); g.sheet(f"deck_{card}", 4)
 
 
 def act(d, z):
@@ -256,6 +256,6 @@ def computer_ra():
 
 
 PARTS = {k: v for k, v in list(globals().items()) if k in ("view", "summon", "effect", "special", "computer", "deck", "obelisk", "untargeted", "computer_obelisk", "ra", "ra_changes", "computer_ra")}
-PARTS.update(targets_1=lambda: targets("theirs"), targets_2=lambda: targets("more"))
+PARTS.update({f"deck_{c}": lambda c=c: deck(c, c in (1148, 1149)) for c in range(1147, 1159)}, targets_1=lambda: targets("theirs"), targets_2=lambda: targets("more"))
 if __name__ == "__main__":
     T.main(__doc__, PARTS)

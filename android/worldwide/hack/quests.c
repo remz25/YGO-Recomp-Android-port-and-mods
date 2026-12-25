@@ -41,19 +41,30 @@ static void quest_card(u32 q, u32 y) {                              // stage, wh
     text(10, y + 13, WHITE, s->goal[0]); text(10, y + 23, WHITE, s->goal[1]);
     x = text(10, y + 36, GREY, "Where:"); x = text(x + 4, y + 36, YELLOW, economy->place[s->place]); x = text(x, y + 36, GREY, ", "); text(x, y + 36, WHITE, s->who);
 }
+static void draw_invitation(void) {                                 // the last line of the page
+    if (!invited()) { text(10, 70, GREY, "Sealed."); text(10, 83, WHITE, "Opens once all three Gods follow you."); help("B Back"); return; }
+    if (legacy()) { text(10, 70, GREEN, "The Pharaoh's Legacy is yours."); text(10, 83, WHITE, "Atem would gladly duel you again."); help("A Challenge him again     B Back"); return; }
+    text(10, 70, WHITE, "Four trials in a row, and behind them Atem."); text(10, 83, WHITE, "Prepare your deck: there is no way back.");
+    u32 x = text(10, 106, GREY, "Where:"); text(x + 4, 106, YELLOW, economy->place[city->pharaoh->place]);
+    text(10, 134, GREY, "Look at that place on the map, press L."); help("B Back");
+}
 static void draw_quests(void) {
     title("GOD CARD QUESTS"); balance();
     frame(4, 15, 232, 47); frame(4, 65, 232, 81);
     for (u32 q = 0; q < city->quests; q++) {
         const Quest *t = &city->quest[q];
-        u32 y = 20 + 13 * q, open = quest_open(q);
+        u32 y = 18 + 11 * q, open = quest_open(q);
         if (q == room->cursor) text(8, y, YELLOW, ">");
         text(18, y, q == room->cursor ? YELLOW : open ? WHITE : GREY, open ? t->name : "? ? ?");
         if (quest_done(q)) text_right(230, y, GREEN, "completed");
         else if (open) part(210, y, quest_shine(q), b_->quest[q], t->stages);
         else { u32 x = part(170, y, GREY, b_->victories, t->wins); text(x + 4, y, GREY, "wins"); }
     }
-    u32 q = room->cursor;
+    u32 q = room->cursor, y = 18 + 11 * city->quests, mine = q == city->quests;
+    if (mine) text(8, y, YELLOW, ">");
+    text(18, y, mine ? YELLOW : invited() ? WHITE : GREY, invited() ? "The Pharaoh's Challenge" : "? ? ?");
+    if (legacy()) text_right(230, y, GREEN, "completed"); else if (invited()) text_right(230, y, WHITE, "waits"); else { u32 x = part(170, y, GREY, gods_won(), city->quests); text(x + 4, y, GREY, "Gods"); }
+    if (mine) { draw_invitation(); return; }
     const Quest *t = &city->quest[q];
     if (!quest_open(q)) { text(10, 70, GREY, "Sealed."); u32 x = text(10, 83, WHITE, "Opens after"); x = number(x + 4, 83, WHITE, t->wins); text(x + 4, 83, WHITE, "victories in the campaign."); help("B Back"); return; }
     if (quest_done(q)) { text(10, 70, GREEN, "Quest completed."); u32 x = text(10, 83, WHITE, "Reward:"); text(x + 4, 83, YELLOW, economy->card[t->card]); help("A Remember     B Back"); return; }

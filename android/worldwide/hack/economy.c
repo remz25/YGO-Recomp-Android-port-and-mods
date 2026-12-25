@@ -310,6 +310,7 @@ static void economy_leave(void) {
 
 #include "quests.c"
 #include "duels.c"
+#include "pharaoh.c"
 
 // ---- the map ----
 
@@ -317,6 +318,7 @@ static u32 on_the_map(void) {                                       // L: visit 
     load();
     u32 q = quest_here(area_now() & 0xFF);
     if (q) { sound(1); room->ware = q - 1; go(P_QUEST); return 1; }
+    if (pharaoh_waits() && (area_now() & 0xFF) == city->pharaoh->place) { sound(1); go(P_TRIAL); return 1; }
     u32 who = here(area_now() & 0xFF);
     if (!who) { sound(3); return 0; }
     sound(1);
@@ -331,7 +333,7 @@ static void sprite(u32 i, u32 x, u32 y, u32 wide, u32 tile) {
 }
 static void map_notes(void) {                                       // once a picture, while the map waits for the player
     settle_owed();                                                  // from a raid the game comes back to the map without beginning the day
-    u32 who = here(area_now() & 0xFF), q = quest_here(area_now() & 0xFF), id = room->toast && room->gained ? 100 : q ? 200 + q : who ? who : room->toast && !weekday() && week() > 1 ? 101 : 0;
+    u32 who = here(area_now() & 0xFF), q = quest_here(area_now() & 0xFF), id = room->toast && room->gained ? 100 : q ? 200 + q : pharaoh_waits() && (area_now() & 0xFF) == city->pharaoh->place ? 199 : who ? who : room->toast && !weekday() && week() > 1 ? 101 : 0;
     if (room->toast) { if (!--room->toast) room->gained = room->level = 0; }
     volatile u16 *colour = (volatile u16 *)0x050003E0;
     if (colour[YELLOW] != COLOUR[YELLOW]) for (u32 i = 1; i < sizeof COLOUR / 2; i++) colour[i] = COLOUR[i];
@@ -350,7 +352,7 @@ static void map_notes(void) {                                       // once a pi
         for (u32 i = 0; i < city->quests; i++) {
             for (u32 y = 0; y < 13; y++) for (u32 x = 0; x < 13; x++) {
                 u32 d = (x < 6 ? 6 - x : x - 6) + (y < 6 ? 6 - y : y - 6);          // a lozenge
-                if (d < 7) pixel(16 * (5 + i) + 1 + x, 17 + y, d == 6 ? SHADE : quest_shine(i));
+                if (d < 7) pixel(16 * (5 + i) + 1 + x, 17 + y, d == 6 ? SHADE : !i && pharaoh_waits() ? WHITE : quest_shine(i));
             }
             letter(16 * (5 + i) + 7, 20, SHADE, '!');
         }
@@ -358,7 +360,7 @@ static void map_notes(void) {                                       // once a pi
             for (u32 y = 0; y < 16; y++) for (u32 x = 0; x < 128; x++) pixel(x, y, DARK);
             if (id == 100) { u32 x = text(4, 0, WHITE, "YOU RECEIVE"); x = text(x + 5, 0, GREEN, "+"); dp_text(x, 0, GREEN, room->gained); x = text(4, 8, GREY, "Balance"); x = dp_text(x + 4, 8, WHITE, b_->dp); if (room->level) { x = text(x + 6, 8, YELLOW, "Level"); number(x + 3, 8, YELLOW, room->level); } }
             else if (id == 101) text(4, 4, WHITE, "The merchants moved!");
-            else { u32 x = text(4, 4, YELLOW, "L"); text(x + 4, 4, WHITE, id > 200 ? stage_of(id - 201)->who : economy->merchant[id - 1].name); }
+            else { u32 x = text(4, 4, YELLOW, "L"); text(x + 4, 4, WHITE, id == 199 ? "The Pharaoh's Challenge" : id > 200 ? stage_of(id - 201)->who : economy->merchant[id - 1].name); }
         }
         room->target = 0;
         room->there = *mine;
@@ -368,8 +370,9 @@ static void map_notes(void) {                                       // once a pi
         if (there(i)) sprite(100 + i, s[0] - 8, s[1] + 15, 0, FIRST_TILE + 2 * i); else SPRITE(100 + i, 0) = 0x200;
     }
     for (u32 i = 0; i < city->quests; i++) {
-        const u8 *s = economy->spot[quest_runs(i) ? stage_of(i)->place : 0];
-        if (quest_runs(i)) sprite(105 + i, s[0] - 8, s[1] + 1, 0, FIRST_TILE + 10 + 2 * i); else SPRITE(105 + i, 0) = 0x200;
+        u32 his = !i && pharaoh_waits();                            // all quests are done: the first sign is his, in white
+        const u8 *s = economy->spot[his ? city->pharaoh->place : quest_runs(i) ? stage_of(i)->place : 0];
+        if (his || quest_runs(i)) sprite(105 + i, s[0] - 8, s[1] + 1, 0, FIRST_TILE + 10 + 2 * i); else SPRITE(105 + i, 0) = 0x200;
     }
     for (u32 i = 0; i < 4; i++) if (id) sprite(110 + i, 58 + 32 * i, 143, 1, FIRST_TILE + 320 + 4 * i); else SPRITE(110 + i, 0) = 0x200;
 }

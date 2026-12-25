@@ -1,0 +1,50 @@
+# The Pharaoh's Challenge: four duels in a row without the map in between. make_wwe.py checks it and puts it into the ROM; the code: hack/pharaoh.c.
+# It opens once all quests of quests.toml are done. place: economy.toml, [map]. text: a line of the page (make_wwe.py measures it).
+# Decks: as in themed.toml; the Gods may be in them too (test_gods.py: the computer summons and uses all three).
+
+place = "Far North-East"
+speaker = "Antiquarian"
+opens = "Slifer. Obelisk. Ra. Three trials, and I let you believe that they were all. They were only the preparation. Take this invitation, it is older than I am. Come to me in the far north-east of the map, where all of this began. Four duels wait there, one after the other, and nobody leaves before the end. Prepare your deck well!"
+draw = "Neither of you fell. The scales stand still, and the trial is not decided. Once more!"
+interrupted = "The light went out in the middle of the duel. Nobody has lost, and what you had passed remains passed. This duel begins anew."
+ending = "Then it is done. All my life I have searched for a duelist worthy of the three, and in the end it was you who found me. I give you the last thing I own: the seal of the Pharaoh. My task is over. Farewell, duelist, and wear it with honour!"
+# The first victory over all four, besides title, card back and the mark on the page: exactly these five cards
+pack = "Pharaoh's Legacy"
+cards = ["Dark Magician", "Monster Reborn", "Swords of Revealing Light", "Seal of the Ancients", "Millennium Shield"]
+
+[[trial]]
+name = "Trial of the Sky"
+opponent = "Ishizu Ishtar"
+text = "Spellcasters and a full hand."
+say = "The first of the four gates is the sky. Whoever wants to pass must have an answer to every question, for I know your next move before you do. Show me something that I have not seen!"
+won = "That I did not foresee. The sky opens for you. Do not rest, the earth is already trembling: the second gate waits."
+lost = "I saw this end from the beginning. The gates close. Your Gods stay with you, and so does the invitation. Return when you are ready."
+deck = {"Gemini Elf" = 3, "Neo the Magic Swordsman" = 3, "Dunames Dark Witch" = 2, "Dark Elf" = 2, "Skelengel" = 2, "Magician of Faith" = 1, "Masked Sorcerer" = 2, "Mystical Elf" = 2, "Dark Magician" = 1, "Cosmo Queen" = 1, "Witch of the Black Forest" = 1, "Sangan" = 1, "Slifer the Sky Dragon" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Jar of Greed" = 2, "Mage Power" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Heavy Storm" = 1, "Mystical Space Typhoon" = 1, "Swords of Revealing Light" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1, "Trap Hole" = 1, "Waboku" = 2, "Call Of The Haunted" = 1}
+
+[[trial]]
+name = "Trial of the Obelisk"
+opponent = "Kaiba Seto"
+text = "Mighty monsters, Tributes and pressure."
+say = "So you want to see the Pharaoh? First you will have to get past me. I have not come to test you. I have come to crush you! Whoever cannot stand up to raw power has no business behind this gate!"
+won = "Impossible... Go on then! But if you lose to somebody else now, you will answer to me for it. The third gate burns already!"
+lost = "This is the difference between us! Pick up your cards and go home. If you ever get stronger, you know where to find me!"
+deck = {"Vorse Raider" = 3, "Mechanicalchaser" = 2, "Gemini Elf" = 3, "La Jinn the Mystical Genie of the Lamp" = 2, "Goblin Attack Force" = 1, "Slate Warrior" = 1, "Giant Soldier of Stone" = 2, "Zaborg the Thunder Monarch" = 1, "Summoned Skull" = 2, "Jinzo" = 1, "Blue-Eyes White Dragon" = 3, "Obelisk the Tormentor" = 1, "Sangan" = 1, "Megamorph" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Heavy Storm" = 1, "Swords of Revealing Light" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1, "Bell of Destruction" = 1, "Call Of The Haunted" = 1, "Waboku" = 1, "Negate Attack" = 1}
+
+[[trial]]
+name = "Trial of the Sun"
+opponent = "Marik Ishtar"
+text = "FIRE, Life Points and a price for everything."
+say = "We meet once more before the sun. Last time I guarded it, today I only serve it. It asks for your Life Points, one by one, until you give up on your own. How long can you stand the heat?"
+won = "You did not look away, not even at the end. There is only one gate left. The one who waits behind it has been waiting for five thousand years."
+lost = "The sun always wins in the end. Cool your burns and come back. The gates stay where they are."
+deck = {"Darkfire Soldier #1" = 3, "Darkfire Soldier #2" = 3, "Fire Kraken" = 2, "Fire Princess" = 1, "Lady Assailant of Flames" = 2, "Giga-tech Wolf" = 2, "Gemini Elf" = 3, "Jirai Gumo" = 1, "Thestalos the Firestorm Monarch" = 3, "Mr. Volcano" = 1, "Twin-Headed Fire Dragon" = 1, "The Winged Dragon of Ra" = 1, "Tremendous Fire" = 2, "Ookazi" = 1, "Delinquent Duo" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Heavy Storm" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Numinous Healer" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1, "Bell of Destruction" = 1, "Call Of The Haunted" = 1}
+
+[[trial]]
+name = "The Pharaoh's Final Test"
+opponent = "Yugi Muto"
+speaker = "Atem"
+text = "Atem. The three Gods stand with him."
+say = "You have come far. I am Atem, and those three once followed me. Today they stand on both sides of the field. I will not hold back, for that would be an insult to them and to you. Believe in the cards you have chosen. It is time to duel!"
+won = "This duel was worth every one of those years. You trusted your cards, and they answered you. The Gods are in good hands. As Pharaoh I say it before all who hear me: you are worthy!"
+lost = "You fought well, but one step is still missing. Do not hang your head! Every defeat shows the way to those who look. I will wait for you, my friend."
+deck = {"Dark Magician" = 2, "Summoned Skull" = 2, "Gazelle the King of Mythical Beasts" = 1, "Gemini Elf" = 3, "Vorse Raider" = 1, "Dark Elf" = 1, "Beta The Magnet Warrior" = 2, "Alpha The Magnet Warrior" = 1, "Gamma The Magnet Warrior" = 1, "Giant Soldier of Stone" = 2, "Mystical Elf" = 1, "Sangan" = 1, "Witch of the Black Forest" = 1, "Magician of Faith" = 1, "Slifer the Sky Dragon" = 1, "Obelisk the Tormentor" = 1, "The Winged Dragon of Ra" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Swords of Revealing Light" = 1, "Heavy Storm" = 1, "Mystical Space Typhoon" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1, "Trap Hole" = 1, "Waboku" = 1, "Call Of The Haunted" = 1, "Negate Attack" = 1}

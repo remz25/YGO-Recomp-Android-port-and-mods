@@ -15,7 +15,7 @@ sys.path.insert(1, os.path.join(HERE, "../gba"))
 import make_gba
 import animations, boxes, stats
 import opponents
-CODE, CODE_LIMIT, DATA, END = 0xD60000, 0xD80000, 0xBD0000, 0xBE0000      # CODE: hack/wwe.ld
+CODE, CODE_LIMIT, DATA, END = 0xD60000, 0xD80000, 0xBD0000, 0xC00000      # CODE: hack/wwe.ld
 ICON = 0xD5FF00                                                    # the DIVINE icon of the duel, in front of CODE
 THUMBS = 0xD10000                                                   # pictures.c too
 FRAME = 0xD00000                                                    # hack/stubs.s knows it too
@@ -23,7 +23,7 @@ IDS, NUMBERS, STATS, NAMES, CARDS = 0x833C80, 0x8355FC, 0x832B84, 0x385524, 1086
 # The person who speaks, as the game's own dialogues number the pictures.
 ACTOR = {"Kaiba Seto": 1, "Bandit Keith": 7, "Maximillion Pegasus": 8, "Rare Hunter": 13, "Weevil Underwood": 17, "Rex Raptor": 19, "Mako Tsunami": 21,
          "Bakura Ryou": 24, "Marik Ishtar": 28, "Ishizu Ishtar": 34, "announcer": 35,
-         "Strings": 23, "Duke Devlin": 10, "Shadi": 27, "Antiquarian": 37,
+         "Strings": 23, "Duke Devlin": 10, "Shadi": 27, "Antiquarian": 37, "Atem": 38,
          "Joey Wheeler": 2, "Arkana": 12, "Tea Gardner": 14, "Espa Roba": 20, "Mai Valentine": 22, "Odion": 33}                                             # 37: the hooded figure in chains
 STAKE_LOST = "You left an Underground Duel before it was over. Down there that counts as a defeat: your stake is gone!"
 SPEECHES = [  # in the order of the enum in wwe.c
@@ -403,28 +403,35 @@ def quest_data(rom, config, duelists, card, ids, string, put, speech, first, lim
     return struct.pack("<2I", put(out), len(quests)) + progress_data(rom, string, put, card, ids, number, new), said
 
 
+PHARAOH_LOOK = 0x6B                                                 # the picture of our other packs
 def duel_data(rom, config, duelists, card, ids, string, put, speech, first, limit, number, new, music):
     """themed.toml as the end of `City` and `ThemedDuel` in hack/economy.h. -> bytes, dialogues"""
-    t = tomllib.load(open(os.path.join(HERE, "themed.toml"), "rb")); said, out = [], b""
+    t = tomllib.load(open(os.path.join(HERE, "themed.toml"), "rb")); said = []
     themed = tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["themed"]
     played = opponents.known(config["boss"]) | set(themed)
     word = lambda c: struct.unpack_from("<I", rom, added_cards.NEW + 4 * number[c])[0]
     def say(actor, words): said.append(speech(actor, words)); return first + len(said) - 1
     opens = say(t["speaker"], t["opens"])
     if len(t["duel"]) > 9 or [q["wins"] for q in t["duel"]] != sorted(q["wins"] for q in t["duel"]): sys.exit("themed.toml: nine duels at most, in the order in which they open.")
-    for q in t["duel"]:
+    def duel(q, reward):
         deck = q["deck"]; main = sum(n for c, n in deck.items() if word(c) >> 18 & 3 != 2 or word(c) >> 20 & 31 > 20)
         if not 40 <= main <= 60: sys.exit(f"{q['name']}: {main} cards; 40 to 60 are needed.")
         for c, n in deck.items():
             if n > (limit(card(c)) if number[c] <= CARDS else 3): sys.exit(f"{q['name']}: {n} x {c}; the game would throw out all of them.")
             if (word(c) >> 20 & 31 > 20 or word(c) >> 18 & 3 == 1) and c not in played: sys.exit(f"{q['name']}: was never seen in the computer's hands: {c}")
-        if not 1 <= len(q["reward"]) <= 5 or not set(q["reward"]) <= set(themed) & set(deck): sys.exit(f"{q['name']}: the reward must be themed cards of its own deck.")
-        for line, wide in ((q["name"], 100), (q["text"], 220), (q["prize"], 185)):
+        if reward and (not 1 <= len(q["reward"]) <= 5 or not set(q["reward"]) <= set(themed) & set(deck)): sys.exit(f"{q['name']}: the reward must be themed cards of its own deck.")
+        for line, wide in ((q["name"], 140 if not reward else 100), (q["text"], 220), (q.get("prize", ""), 185)):
             if width(rom, line) > wide: sys.exit(f"{q['name']}: too wide for the page: {line}")
         k = duelists.index(q["opponent"])
-        out += struct.pack("<5I3H6B", string(q["name"]), string(q["text"]), string(q["prize"]), ids([card(c) for c, n in deck.items() for _ in range(n)]), ids([card(c) for c in q["reward"]]),
-                           *(say(q["opponent"], q[w]) for w in ("say", "won", "lost")), k, music(k), q["wins"], 0, 0, 0)
-    return struct.pack("<I2BH", put(out), len(t["duel"]), 0, opens), said
+        return struct.pack("<5I3H6B", string(q["name"]), string(q["text"]), string(q.get("prize", "")), ids([card(c) for c, n in deck.items() for _ in range(n)]), ids([card(c) for c in q["reward"]]) if reward else 0,
+                           *(say(q.get("speaker", q["opponent"]), q[w]) for w in ("say", "won", "lost")), k, music(k), q.get("wins", 0), 0, 0, 0)
+    duels = b"".join(duel(q, True) for q in t["duel"])
+    p = tomllib.load(open(os.path.join(HERE, "pharaoh.toml"), "rb")); played |= set(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["gods"]) | {"The Winged Dragon of Ra"}
+    if len(p["trial"]) != 4 or len(p["cards"]) != 5: sys.exit("pharaoh.toml: four trials and five cards")
+    words = [say(p["speaker"], p[w]) for w in ("opens", "draw", "interrupted", "ending")]
+    places = tomllib.load(open(os.path.join(HERE, "economy.toml"), "rb"))["map"]["places"]
+    pharaoh = struct.pack("<2I4H4B", put(b"".join(duel(q, False) for q in p["trial"])), ids([card(c) for c in p["cards"]]), *words, places.index(p["place"]), PHARAOH_LOOK, 0, 0)
+    return struct.pack("<I2BH", put(duels), len(t["duel"]), 0, opens) + struct.pack("<I", put(pharaoh)), said
 
 
 def progress_data(rom, string, put, card, ids, number, new):
@@ -474,7 +481,7 @@ def progress_data(rom, string, put, card, ids, number, new):
     for i, k in enumerate(TYPES): track(k, quarters(k, t["types"]["large" if len(of[k]) >= 40 else "dp"], packs.get(t["types"]["packs"].get(k, f"{k} Legacy"), 0)), 4, i + 1)
     for q in t["set"]:
         l = [card(c) for c in q["cards"]]
-        if set(l) - set(pool): sys.exit(f"{q['name']}: cannot be won: {[c for c in q['cards'] if card(c) not in pool]}")
+        if not q.get("quests") and set(l) - set(pool): sys.exit(f"{q['name']}: cannot be won: {[c for c in q['cards'] if card(c) not in pool]}")
         track(q["name"], [[len(l), q["dp"], packs[q["pack"]]]], 5, 0, ids(l))
     if count > 64: sys.exit("64 tracks at most.")
     feats = b"".join(struct.pack("<2IH2B", fits(f["name"], 131), fits(f["text"], 220), f["dp"], 3 if f.get("hidden") else ["Bronze", "Silver", "Gold"].index(f["tier"]), packs[f["pack"]] if "pack" in f else 0) for f in t["feat"])

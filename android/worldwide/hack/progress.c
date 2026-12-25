@@ -185,8 +185,9 @@ static u32 is_reached(const Title *t) {
     case BY_UNIQUE: for (u32 i = 0; i < progress->tracks; i++) if (progress->track[i].kind == T_UNIQUE) return pg->paid[i] && progress->track[i].step[pg->paid[i] - 1].at >= t->need; return 0;
     case BY_ATTRIBUTES: return counted_kind(T_ATTRIBUTE) >= t->need;
     case BY_TYPES: return counted_kind(T_TYPE) >= t->need;
+    case BY_PHARAOH: return legacy();
     }
-    return 0;                                                       // BY_PHARAOH: that challenge does not exist yet
+    return 0;
 }
 static u32 gone_up(u8 *seen, u32 now, u32 xp) {                     // XP for what the first block knows
     if (now <= *seen) return 0;
@@ -202,6 +203,7 @@ static u32 reward_all(u32 all) {
     any |= gone_up(&pg->champion, b_->titles, XP_TOURNAMENT);
     any |= gone_up(&pg->challenges, bits(b_->challenges) + bits(b_->themed & THEMED_WON), XP_CHALLENGE);
     for (u32 q = 0; q < city->quests; q++) n += b_->quest[q] >= city->quest[q].stages;
+    n += legacy();
     any |= gone_up(&pg->quests, n, XP_QUEST);
     if (all) look_through();
     u32 again = 1;

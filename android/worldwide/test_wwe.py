@@ -24,7 +24,7 @@ FIELDS = dict(counter=(4, "I"), wins=(9, "B"), pending=(10, "B"), called=(11, "B
               titles=(89, "B"), notice=(90, "B"), finalist=(92, "2B"), reward_boss=(94, "B"), ladder=(95, "B"), points=(96, "H"), money=(98, "H"),
               victories=(100, "H"), challenges=(102, "H"), sets=(104, "H"), crowns=(106, "B"), mat=(107, "B"), rank=(108, "B"), challenge=(109, "B"), back=(111, "B"), dp=(112, "I"), stock_week=(116, "H"), bought=(118, "H"),
               economy=(120, "B"), wager=(121, "B"), under=(122, "3B"), hidden=(125, "B"), owed_day=(126, "H"), quest=(128, "3B"), told=(131, "B"), taken=(132, "I"), packs_taken=(136, "H"), themed=(138, "H"))
-P_WEEK, P_CUP, P_SAY, P_DUEL, P_PACK, P_WARNING, P_BOSSES, P_CITY, P_GOALS, P_CHALLENGES, P_LADDER, P_PLACES, P_SETS, P_MAT, P_BACK, P_QUESTS, P_MERCHANT, P_UNDER, P_ASK, P_DONE, P_GOT, P_QUEST, P_RECORDS, P_NEWS, P_PROFILE, P_TITLES, P_FEATS, P_TRACKS, P_THEMED = range(29)
+P_WEEK, P_CUP, P_SAY, P_DUEL, P_PACK, P_WARNING, P_BOSSES, P_CITY, P_GOALS, P_CHALLENGES, P_LADDER, P_PLACES, P_SETS, P_MAT, P_BACK, P_QUESTS, P_MERCHANT, P_UNDER, P_ASK, P_DONE, P_GOT, P_QUEST, P_RECORDS, P_NEWS, P_PROFILE, P_TITLES, P_FEATS, P_TRACKS, P_THEMED, P_TRIAL = range(30)
 NONE, OPEN, GROUPS, SEMI, FINAL, OVER, MISSED = range(7)
 
 
@@ -41,7 +41,7 @@ def seal(x):
 def block(version=2, **values):                                     # version 1: as builds 0.1 to 0.6 wrote it, without quests
     q = bytearray(144 if version == 2 else 132)
     struct.pack_into("<IIB", q, 0, MARK, 1, version)
-    if version == 2: values = {"told": 7, **values}; values["told"] |= values.pop("themed_told", 9) << 3        # quests and themed duels were announced: no speech in between
+    if version == 2: values = {"told": 7, **values}; values["told"] |= values.pop("themed_told", 9) << 3 | values.pop("invited", 1) << 7        # quests, themed duels and the invitation were announced: no speech in between
     for k, v in values.items(): struct.pack_into("<" + FIELDS[k][1], q, FIELDS[k][0], *(v if isinstance(v, (tuple, list)) else (v,)))
     h = 0x1505
     for c in q[:-4]: h = h * 33 + c & 0xFFFFFFFF
@@ -140,7 +140,7 @@ class Game:
     def day(self): return self.u16(SAVE + 0x2150)
     def cards(self):
         n = 0
-        for (t,) in struct.iter_unpack("<I", self.read(SAVE + 8, 4 * 1147)[4:]): n += (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3)
+        for (t,) in struct.iter_unpack("<I", self.read(SAVE + 8, 4 * 1159)[4:]): n += (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3)
         return n
     def progress(self, chip=None):
         """The same of the second block. -> None if there is none"""
@@ -154,7 +154,7 @@ class Game:
         c = max((x for x in c if struct.unpack_from("<I", x)[0] == MARK), key=lambda x: struct.unpack_from("<I", x, 4)[0], default=bytes(144))
         r = {k: struct.unpack_from("<" + f, c, o) for k, (o, f) in FIELDS.items()}
         r = {k: v[0] if len(v) == 1 else v for k, v in r.items()}
-        r["themed_told"] = r["told"] >> 3; r["told"] &= 7
+        r["invited"], r["themed_told"] = r["told"] >> 7, r["told"] >> 3 & 15; r["told"] &= 7
         if NET: r["dp"] -= r["taken"]                               # without what the second block brought, 20 DP for each duel: test_progress.py looks at that
         return r
     def until(self, f, key="a", times=120, wait=26, snap=0):
