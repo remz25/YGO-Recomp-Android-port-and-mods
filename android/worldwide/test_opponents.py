@@ -9,6 +9,7 @@ The player only draws and ends the turn, and has 30000 Life Points, so the compu
 import collections, os, struct, sys
 import test_wwe as T, test_converge as V
 import opponents
+from make_wwe import way
 
 DECK_NUMBER = 0x6B29E                                               # lsrs r0, r0, #0x1b: the number of the list out of the campaign's data
 TURNS = 60
@@ -20,7 +21,7 @@ def play(k, expected, measure):
     if not g.until(g.dueling, "a", 300, 10): return T.check(f"list {k}: the duel starts", False)
     style = g.u32(0x02015BEC)
     cards = collections.Counter(c for w in (V.HAND, V.DECK, V.FUSION) for c in V.in_pile(g, 1, w))
-    if not measure: T.check(f"list {k}: the {sum(cards.values())} cards of its deck and nothing else, play {style:#x}", cards == collections.Counter(expected[0]) and style == expected[1],
+    if not measure: T.check(f"list {k}: the {sum(cards.values())} cards of its deck and nothing else, play {style:#x}", cards == collections.Counter(expected[0]) and style == (expected[1] | (way("campaign", k) & 0x7FFF) << 16),
                             (style, {V.name_of(c): n for c, n in ((cards - collections.Counter(expected[0])) + (collections.Counter(expected[0]) - cards)).items()}))
     through(g, f"list {k}", measure)
 
@@ -54,6 +55,7 @@ def through(g, name, measure=False):
 
 if __name__ == "__main__":
     a = sys.argv[1:]; measure = "--measure" in a; a = [x for x in a if x != "--measure"]
+    if "--pictures" in a: i = a.index("--pictures"); del a[i:i + 2]   # it takes none
     if len(a) < 2: sys.exit(__doc__)
     PLAIN, T.BASE = open(a[0], "rb").read(), open(a[1], "rb").read()[:0x21E0]; T.ROM = PLAIN
     number = {V.name(n): n for n in range(1086, 0, -1)}

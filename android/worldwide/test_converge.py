@@ -418,7 +418,7 @@ def aegis():                                                        # Radiant Ae
     d = Duel(later=True); learn(d); g = d.g; knight = COLLECTION + 10
     light, weak, strong, middle = cards(2, attribute=LIGHT, least=5, most=2200), cards(1, most=1000, level=4)[0], cards(1, atk=3000)[0], cards(1, atk=1900, level=4)[0]
     def summoned(theirs):
-        d.case(light + [weak], theirs, fusion=[knight]); pile(g, 1, HAND, []); pile(g, 1, DECK, [22] * 20); ok = d.summon(); g.press("a", 60); d.resolve()
+        d.case(light + [weak], theirs, fusion=[knight]); g.write(0x02015BEE, struct.pack("<H", 1)); pile(g, 1, HAND, []); pile(g, 1, DECK, [22] * 20); ok = d.summon(); g.press("a", 60); d.resolve()
         return ok and knight in on_field(g, 0) and points(g, 0) == 8000
     ok = summoned([strong]); seen = computer_turn(d)
     check("the computer's stronger monster attacks the knight, not the weak one beside it", ok and weak in on_field(g, 0)[:5] and knight not in on_field(g, 0)[:5] and points(g, 0) == 8000 - (atk(strong) - atk(knight)), (ok, on_field(g, 0)[:5], points(g, 0)))

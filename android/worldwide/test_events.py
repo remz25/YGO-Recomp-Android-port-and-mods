@@ -143,4 +143,24 @@ def saves():
     check("power off at nine moments of writing: DP and the trial always belong together", not bad, bad); g.sheet("events_saves")
 
 
-if __name__ == "__main__": T.main(__doc__, dict(calendar=calendar, once=once, cup=cup, shadow=shadow, rules=rules, news=news, trials=trials, tasks=tasks, saves=saves))
+def together():
+    """The whole way: the catalogue names the event, the event is won, the card is in the collection, its source is claimed, it goes into the deck; all of it over switching off."""
+    import test_catalogue as C
+    who = next(n for n in range(1, 1087) if name_of(n) == "Kaiser Dragon")
+    g = T.Game(10, blk=dict(victories=4, dp=0)); own = owns(g); C.open_(g); g = T.Game(chip=g.chip()); g.map(); seen = C.whole(g.chip())
+    check("the prize is not owned", not own.get(who) and seen and who not in seen[0] and not seen[2], (own.get(who), seen and seen[2]))
+    def source(g, what):                                            # -> the page of its sources, as a picture
+        C.open_(g); C.section(g, C.MISSING if what == "missing" else C.MINE); l = C.listed(g); ok = who in l
+        if ok: C.to_line(g, l.index(who)); g.press("a", 24); g.shot(); g.press("a", 24); g.shot(); pic = g.pictures[-1].copy()
+        return ok, ok and pic
+    a, before = source(g, "missing"); check("  it stands among the missing cards, with the event as a source", a)
+    pics = g.pictures[:]; g = T.Game(chip=g.chip()); g.map()
+    city(g, 10); look(g, 2); g.press("a", 40); g.to_duel(); g.end("won"); b, m = result(g); now = owns(g)
+    check("  the event is won: one copy", now.get(who) == own.get(who, 0) + 1 and b["dp"] == 200, (now.get(who), b["dp"]))
+    a, after = source(g, "mine"); check("  it stands in the collection now, and its source looks different: claimed", a and before.tobytes() != after.tobytes())
+    new = C.whole(g.chip())[2]; fresh = {c for c in now if not own.get(c)}; check("  the newest cards: exactly those owned for the first time", {c for c, _ in new} == fresh and who in fresh, (new, fresh))
+    h = T.Game(chip=g.chip()); h.map(); a, again = source(h, "mine"); check("  after switching off: the same", a and again.tobytes() == after.tobytes() and owns(h) == now and C.whole(h.chip())[2] == new and h.block()["dp"] == 200)
+    h.pictures[:0] = pics + g.pictures; h.sheet("events_together", 6)
+
+
+if __name__ == "__main__": T.main(__doc__, dict(calendar=calendar, once=once, cup=cup, shadow=shadow, rules=rules, news=news, trials=trials, tasks=tasks, saves=saves, together=together))
