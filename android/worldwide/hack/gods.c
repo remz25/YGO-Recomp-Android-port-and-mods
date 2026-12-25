@@ -1,12 +1,13 @@
 // The Egyptian Gods. Part of converge.c. The game knows one or two Tributes only, so a God has a Normal Summon of its own, which ends in the game's routine for one.
 // Type and Attribute: the cards carry Attribute 7 and an ordinary Type (Reptile), because the game takes Type 24, its own unused "Divine-Beast", for no monster in 94
 // places. On the field and in the card view they are DIVINE and Divine-Beast (make_wwe.py, stubs.s).
-enum { DIVINE = 24 | 7 << 5 };
+enum { DIVINE = 24 | 7 << 5, MASK_OF_WEAKNESS = 381, ENCHANTED_JAVELIN = 831, MAGIC_CYLINDER = 879 };
 F(tributable, 0x11F9C, u32, u32, u32);
 F(free_zone, 0x11F74, int, u32);
 F(card_here, 0x710C8, u32, void);                                   // under the cursor
 F(normal_summon, 0x642F8, void, u32, u32, u32, u32, u32);           // player, place in the hand, zone, zones to Tribute, 1 = face-up in Attack Position
 F(game_summon, 0x53CE8, void, u32, u32);                            // the actions Summon and Set
+F(effect_of, 0x53B5C, int, u32);                                    // the place of a card in the effect table
 F(game_summonable, 0x62ADC, u32, u32, u32);
 
 typedef struct {
@@ -14,6 +15,7 @@ typedef struct {
     struct { u16 card; u8 p, z; } due[4], hit;                      // summoned before the opponent's Slifer; hit: the one its effect is about
     u8 dues, chosen, summoning, zone[3];                            // summoning: 1 + player, until the God is there
     u16 doomed;                                                     // Special Summoned Gods, one bit a zone: to the Graveyard in the End Phase
+    u16 tired;                                                      // Obelisk used his effect in this turn, one bit a zone: no attack
 } Gods;
 #define gd ((volatile Gods *)0x0202DF00)
 
@@ -79,7 +81,7 @@ static u32 god_arrived(u32 p, u32 z, u32 how) {
     gd->summoning = 0;
     if (z > 4) return 0;
     gd->lost[p][z] = 0;
-    gd->doomed &= ~(1 << (5 * p + z));
+    gd->doomed &= ~(1 << (5 * p + z)); gd->tired &= ~(1 << (5 * p + z));
     if (how == 7 && is_god(word)) gd->doomed |= 1 << (5 * p + z);
     if ((how == 5 || how == 7) && face_up(p, z) && !(ZONE(p, z)[6] & 1) && gd->dues < 4)
         for (u32 i = 0; i < 5; i++)
@@ -106,7 +108,90 @@ static u32 god_idle(void) {
     return 0;
 }
 void monster_with_bonus(u32 p, u32 z, Monster *m);
-static u32 god_effect(u32 me) {                                     // Slifer: 2000 ATK less, and destroyed if nothing is left
+static u32 weakest(u32 p, u32 but) {                                // the monster of p that is worth least, of those not in `but` that can be Tributed; 5: none
+    int best = 99999; u32 at = 5;
+    Monster m;
+    for (u32 z = 0; z < 5; z++) if (!(but >> z & 1) && (u16)tributable(p, z)) {
+        int atk = (STATS[number_of(word_at(p, z))] >> 9 & 511) * 10;
+        if (face_up(p, z)) monster_with_bonus(p, z, &m), atk = m.atk;
+        if (atk < best) best = atk, at = z;
+    }
+    return at;
+}
+// Obelisk: Tribute two others, then every monster of the opponent is destroyed. Player: 0x80, 0x7F the cursor; both: from 0x50 on one monster after the other.
+static u32 obelisk_effect(Entry *e, u32 me, u32 me_at) {
+    u32 step = STEP, other = 1 - me, z = 0x50 - step, cost = 0;
+    if (step == 0x80) {
+        if (!stands(me, me_at, OBELISK)) return 0;
+        e->target[2] = 0;
+        if (!me) { message("Select 2 monsters to Tribute. (B: stop)"); return 0x7F; }
+        u32 a = weakest(me, 1 << me_at), b = a < 5 ? weakest(me, 1 << me_at | 1 << a) : 5;
+        if (b > 4) return 0;
+        cost = 1 << a | 1 << b;
+    } else if (step == 0x7F) {
+        for (u32 i = 0; i < 5; i++) if (e->target[2] >> i & 1) mark_zone(i << 8, i << 8, 312);
+        if (KEYS_NEW & B) { sound(2); return 0; }
+        if (!move_cursor(0xF0)) return step;
+        z = CURSOR[2];
+        if (CURSOR[0] || CURSOR[1] || z == me_at || !(u16)tributable(me, z)) { sound(3); return step; }
+        sound(1);
+        e->target[2] ^= 1 << z;
+        u32 n = 0;
+        for (u32 i = 0; i < 5; i++) n += e->target[2] >> i & 1;
+        if (n < 2) return step;
+        cost = e->target[2];
+    }
+    if (cost) {
+        for (u32 i = 0; i < 5; i++) if (cost >> i & 1) tribute(me, i);
+        gd->tired |= 1 << (5 * me + me_at);
+        e->target[3] = 0;
+        for (u32 i = 0; i < 5; i++) if (word_at(other, i) & 0xFFF) e->target[3] |= 1 << i;
+        return 0x50;
+    }
+    for (; z < 5; z++) if (e->target[3] >> z & 1) { destroy_card(other, z); after_destroy(me, other, z); return 0x4F - z; }
+    return 0;
+}
+static u32 god_may_act(u32 p, u32 z) {                              // Obelisk's effect in the menu of the player
+    u32 n = 0, foe = 0;
+    if (p || !stands(p, z, OBELISK) || !my_turn(p) || (phase_now() != 2 && phase_now() != 4) || active(0, 0x58A) > 0 || active(1, 0x58A) > 0) return 0;     // Mask of Restrict
+    for (u32 i = 0; i < 5; i++) n += i != z && (u16)tributable(p, i), foe += (word_at(!p, i) & 0xFFF) != 0;
+    return n >= 2 && foe;
+}
+
+// ---- Obelisk cannot be chosen as a target: he is not there while a card looks for one ----
+// Every card that targets has a routine for it in the sixth column of the game's effect table. It runs, and so does the check whether the card can be activated, with
+// his zone empty. The exceptions choose no target: 0x483E0, 0x4C710, 0x4CD68 what is Tributed, 0x48084 a card in the Graveyard.
+typedef u32 Chooser(Entry *, void *);
+static u32 sees_him(u32 chooser) { chooser &= ~1; return !chooser || chooser == 0x080483E0 || chooser == 0x0804C710 || chooser == 0x0804CD68 || chooser == 0x08048084; }
+static u32 hide(u32 me, u32 chooser, u32 *kept) {                   // -> which zones
+    u32 which = 0;
+    for (u32 p = 0; p < 2; p++) for (u32 z = 0; z < 5; z++) {
+        if (!stands(p, z, OBELISK)) continue;
+        if (p == me && ((chooser & ~1) == 0x08049C9C || (chooser & ~1) == 0x0804A810)) continue;     // take control: they need a free zone, and his is none
+        kept[5 * p + z] = word_at(p, z); which |= 1 << (5 * p + z);
+        *(volatile u32 *)ZONE(p, z) = kept[5 * p + z] & ~0xFFF;
+    }
+    return which;
+}
+static void show(u32 which, const u32 *kept) { for (u32 i = 0; i < 10; i++) if (which >> i & 1) *(volatile u32 *)ZONE(i >= 5, i % 5) = kept[i]; }
+u32 choose_target(Entry *e, void *x, Chooser *chooser) {
+    u32 kept[10], which = sees_him((u32)chooser) ? 0 : hide(e->who & 1, (u32)chooser, kept), r = chooser(e, x);
+    show(which, kept);
+    return r;
+}
+static u32 battle_zone(u32 p);
+static u32 can_activate(Entry *e, u32 a, u32 b) {
+    u32 n = number_of(e->card), kept[10], chooser = 0;
+    int i = effect_of(n);
+    if (n == MAGIC_CYLINDER || n == ENCHANTED_JAVELIN || n == MASK_OF_WEAKNESS)            // they target the monster that attacks, and look only at the battle
+        if (phase_now() == 3) { u32 p = PHASE >> 1 & 1, z = battle_zone(p); if (z < 5 && stands(p, z, OBELISK)) return 0; }
+    if (i >= 0) chooser = (*(const u32 **)0x08053B90)[6 * i + 5];
+    u32 which = sees_him(chooser) ? 0 : hide(e->who & 1, chooser, kept), r = game_activable(e, a, b);
+    show(which, kept);
+    return r;
+}
+
+static u32 slifer_effect(u32 me) {                                     // Slifer: 2000 ATK less, and destroyed if nothing is left
     u32 p = gd->hit.p, z = gd->hit.z;
     Monster m;
     if (p == me || z > 4 || !face_up(p, z) || (word_at(p, z) & 0xFFF) != gd->hit.card) return 0;
@@ -124,31 +209,42 @@ static void god_worth(u32 p, u32 z, Monster *m) {                   // p, z: a f
     if (gd->lost[p][z] == ((word & 0xFFF) | 0x8000)) m->atk = m->atk > 2000 ? m->atk - 2000 : 0;
 }
 
+static u32 god_effect(Entry *e, u32 me, u32 z) { return number_of(e->card) == OBELISK ? obelisk_effect(e, me, z) : slifer_effect(me); }
+
 // ---- the computer: its three weakest monsters, if the God is stronger than each of them and worth the trouble ----
+static int strongest(u32 p) {
+    int foe = 0; Monster m;
+    for (u32 z = 0; z < 5; z++) if (face_up(p, z)) { monster_with_bonus(p, z, &m); if (m.atk > foe) foe = m.atk; }
+    return foe;
+}
 static u32 god_plan(void) {
-    u32 left = 0, place = 0;
-    int high = 0, foe = 0, worth;
+    u32 left = 0, which = 0;
+    int high = 0, worth = 0;
     Monster m;
     if (!god_ready(1)) return 0;
-    for (u32 n = SLIFER; n < SLIFER + GODS && !place; n++) place = hand_place(1, n);
-    if (!place) return 0;
-    for (u32 z = 0; z < 5; z++) {
-        if ((u16)tributable(1, z)) left |= 1 << z;
-        if (face_up(0, z)) { monster_with_bonus(0, z, &m); if (m.atk > foe) foe = m.atk; }
-    }
+    if (hand_place(1, SLIFER)) which = SLIFER, worth = 1000 * (SIDE(1, N_HAND, u8) - 1);
+    if (hand_place(1, OBELISK) && worth <= 4000) which = OBELISK, worth = 4000;
+    if (!which) return 0;
     for (u32 k = 0; k < 3; k++) {
-        int best = 99999; u32 at = 0;
-        for (u32 z = 0; z < 5; z++) if (left >> z & 1) {
-            int atk = (STATS[number_of(word_at(1, z))] >> 9 & 511) * 10;
-            if (face_up(1, z)) monster_with_bonus(1, z, &m), atk = m.atk;
-            if (atk < best) best = atk, at = z;
-        }
-        left &= ~(1 << at); gd->zone[k] = at;
-        if (best > high) high = best;
+        u32 at = weakest(1, left);
+        int atk = (STATS[number_of(word_at(1, at))] >> 9 & 511) * 10;
+        if (face_up(1, at)) monster_with_bonus(1, at, &m), atk = m.atk;
+        left |= 1 << at; gd->zone[k] = at;
+        if (atk > high) high = atk;
     }
-    worth = 1000 * (SIDE(1, N_HAND, u8) - 1);
-    cv->card = number_of(PILE(1, IN_HAND)[place - 1]);
-    return worth > high && worth >= 2000 && worth > foe;
+    cv->card = which;
+    return worth > high && worth >= 2000 && worth > strongest(0);
+}
+// His effect costs his attack: only against something he cannot beat, or three monsters and more.
+static u32 obelisk_plan(void) {
+    u32 foes = 0;
+    for (u32 z = 0; z < 5; z++) foes += (word_at(0, z) & 0xFFF) != 0;
+    if (active(0, 0x58A) > 0 || active(1, 0x58A) > 0 || !(foes >= 3 || strongest(0) >= 4000)) return 0;
+    for (u32 z = 0; z < 5; z++) if (stands(1, z, OBELISK) && !(gd->tired >> (5 + z) & 1)) {
+        u32 a = weakest(1, 1 << z), b = a < 5 ? weakest(1, 1 << z | 1 << a) : 5;
+        if (b < 5) { gd->hit.z = z; return 1; }
+    }
+    return 0;
 }
 
 // ---- the icons in the lists of trunk and deck ----

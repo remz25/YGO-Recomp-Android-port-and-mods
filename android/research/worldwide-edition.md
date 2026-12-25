@@ -29,7 +29,8 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | 16 collections (Types, Attribute, Level, rarity, groups) worth points once complete | implemented, tested |
 | Duel mats (the fields of beaten bosses) and card backs in 6 colours, one more with each rank | implemented, tested |
 | Rivals: words of their own before a duel you ask for, and after the fifth victory | implemented, tested |
-| Slifer the Sky Dragon and his quest, in four stages; the frame for the quests of Obelisk and Ra | implemented, tested; the other two are not built |
+| Slifer the Sky Dragon and his quest; the full run of that build (0.7): 111 parts, 781 checks, no failure | implemented, tested |
+| Obelisk the Tormentor and his quest | implemented, its own parts tested; the full run is not finished. Ra is not built |
 
 Data: [expanded.toml](../worldwide/expanded.toml) (bosses, Championship), [opponents.toml](../worldwide/opponents.toml) (the others' decks), [convergence.toml](../worldwide/convergence.toml) (added cards), [starter_decks.toml](../worldwide/starter_decks.toml), [city.toml](../worldwide/city.toml) (Battle City). Code: [worldwide/hack](../worldwide/hack). What was found out before: `worldwide/audit`.
 | New ATK and DEF for 504 monsters: 479 as in the 2004 version, 25 rounded down to full hundreds, so all monsters have full hundreds. Sangan and the six recruiters find monsters up to 1700 ATK, in all six languages' texts (`stats.toml`, `../cards/balance.toml`) | implemented, tested |
@@ -59,8 +60,10 @@ All in mGBA with the built ROM; the last build, except for the idle duels (an ea
 | `test_animations.py`, 9 parts | each of the 24 cards: shown to its end, then its effect; ended with B, effect and screen are the same afterwards; negated by Solemn Judgment: nothing shown; played by the computer; six sounds compared sample by sample | PASS, 63 checks |
 | `test_stats.py`, 3 parts | every card's values against the lists, no other card changed; each of the seven searches offers 1700 and not more; texts | PASS, 23 checks |
 | `test_economy.py`, 20 parts | see "Duelist Points" | PASS, see there |
-| `test_gods.py`, 6 parts | Slifer: pictures, three Tributes, refusals, Trap Hole, each effect, revived, the computer, deck editor | passed one by one; the full run on the final build is not finished |
-| `test_quests.py`, 11 parts | Slifer's quest: opening, talks, duels won, lost, drawn, switched off; the card exactly once; older saves; log; both decks played to the end | passed one by one; the full run on the final build is not finished |
+| `test_gods.py` obelisk, untargeted, computer_obelisk, targets_1, targets_2 | Obelisk: Summon, effect, no attack that turn, seven cards that target against an ordinary monster, him alone and him beside another; Magic Cylinder; the computer with him and against him | PASS |
+| `test_quests.py` second_opening and seven parts o_... | Obelisk's quest: opening at 30, both quests at once, duels, card exactly once, all three decks played to the end | PASS |
+| `test_gods.py`, 6 parts | Slifer: pictures, three Tributes, refusals, Trap Hole, each effect, revived, the computer, deck editor | PASS |
+| `test_quests.py`, 11 parts | Slifer's quest: opening, talks, duels won, lost, drawn, switched off; the card exactly once; older saves; log; both decks played to the end | PASS |
 | The quest played by a person from the first victory on, and how hard its duels are | | NOT TESTED |
 | Trade between two consoles | | NOT TESTED |
 | The game's own tournaments from beginning to end, every match won (`test_economy.py`) | Saturday, all three rounds of the Challenge Cup and of the K.C. Cup | PASS |
@@ -70,7 +73,7 @@ All in mGBA with the built ROM; the last build, except for the idle duels (an ea
 ## Room for cards
 
 `worldwide/added_cards.py` has 1280 places: stats 0xC00000, IDs 0xC01400, palettes 0xC01E00, then the names and texts; pictures at 0x1400000, behind the animations. IDs from 0x700 to 0x7CF can be used
-(from 0x7D0 on an ID means a second picture), so 208 cards at most; 59 are taken. The save counts 2047 numbers.
+(from 0x7D0 on an ID means a second picture), so 208 cards at most; 60 are taken. The save counts 2047 numbers.
 
 Radiant Aegis Knight ("the opponent cannot select another monster"): the player's cursor for a target is asked at 0x58CF8, the computer weighs each of its attackers at 0x6640C. With the knight there it
 attacks the knight if that monster is stronger, else not with this monster. The game's own Legendary Fisherman binds only the player.
@@ -149,7 +152,7 @@ Saturday tournament and both cups won to the end; limitation tests; three duels 
 
 ## The God Card quests
 
-`worldwide/quests.toml` holds them, `hack/quests.c` carries them out. A quest opens with a number of campaign victories (Slifer 10; planned: Obelisk 30, Ra 60), apart from the bosses, and never closes. The
+`worldwide/quests.toml` holds them, `hack/quests.c` carries them out. A quest opens with a number of campaign victories (Slifer 10, Obelisk 30; planned: Ra 60), apart from the bosses, and never closes. The
 Antiquarian (portrait 37) announces it once. A red ! stands on the map where the next stage waits; L there. Battle City > God Card Quests is the log.
 
 | "The Sky Dragon's Awakening" | Where | Who |
@@ -181,6 +184,18 @@ He is in no pack, shop, prize or collection. One copy exists; added cards cannot
 
 **Places in the engine:** Normal Summon 0x642F8 (player, place in the hand, zone, zones to Tribute, 1 = face-up); it leaves the mark "Normal Summon used" (side + 8, bits 4 and 5) to its caller. "Can it be Summoned"
 0x62ADC; menu actions Summon and Set at 0x25B34; the event others answer to: 0x4F328, not called for a God. Icons: card view 0xEACE and 0xFC06, line below the field 0x326EC, lists 0x75612, trunk 0x7862A and 0x78636.
+**Obelisk** (number 1146, ID 0x73B) uses the same Summon. In the Main Phase his menu offers the effect while two others can be Tributed and the opponent has a monster: choose
+two (B stops before anything is paid), then all of the opponent's monsters are destroyed. He has no Attack in his menu for the rest of the turn; the computer's cannot attack either.
+*No target:* each card that targets has a routine for it in the sixth column of the effect table (0x232BF4). While it runs (called at 0x5F438, 0x4FB7C, 0x27EEC, 0x27F2A), and while the
+game checks if the card can be activated, his zone reads as empty, for person and computer alike. Left out: routines that choose a Tribute or a card in the Graveyard. Magic Cylinder,
+Enchanted Javelin and Mask of Weakness target the attacker without a routine, so they cannot be activated while he attacks. Cards that do not target (Raigeki, Fissure) take him.
+The computer pays for the effect against three monsters or more, or one of 4000 ATK; else it attacks.
+Limits: only the cards named in the test were played against him, the others share their routines or were read in the code. Equip cards' routines count as targeting too, your own included.
+Nobleman of Crossout is wasted when a face-up monster is chosen with it; the build before Obelisk does the same.
+
+**Obelisk's quest**, "The Trial of Strength": Duke Devlin (East, talk), Bandit Keith (South-East, attackers only), Rex Raptor (West Coast, Tributes for giants), Kaiba Seto (Centre South,
+Warriors and Machines, the guardian). None of them has Obelisk in the deck.
+
 An empty pointer in the icon table freezes the game: found with Slifer in the list of Monster Reborn, mended.
 
 **Code** moved from 0xBC0000 to 0xD60000: 128 KB, 69 KB used.

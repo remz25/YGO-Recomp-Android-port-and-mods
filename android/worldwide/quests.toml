@@ -48,3 +48,51 @@ say = "... ... The sky darkens. Without a word the silent man raises his disk. H
 won = "... ... The silent man bows his head. The clouds tear open, something red and endless passes over the city, and a single card lies in your hand. Slifer the Sky Dragon has awakened!"
 lost = "... ... The silent man lowers his disk. Above you the clouds close again. The trial remains open to you. Fill your hand and come back!"
 deck = {"Gemini Elf" = 3, "Neo the Magic Swordsman" = 3, "Rogue Doll" = 2, "Dark Elf" = 2, "Mystical Elf" = 2, "Aqua Madoor" = 2, "Skelengel" = 2, "Masked Sorcerer" = 2, "Magician of Faith" = 2, "Dark Magician" = 1, "Witch of the Black Forest" = 1, "Sangan" = 1, "Pot of Greed" = 1, "Graceful Charity" = 2, "Upstart Goblin" = 1, "Jar of Greed" = 3, "Mage Power" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Swords of Revealing Light" = 1, "Change of Heart" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1, "Negate Attack" = 1, "Waboku" = 1, "Bell of Destruction" = 1}
+
+[[quest]]
+name = "The Trial of Strength"
+wins = 30
+card = "Obelisk the Tormentor"
+speaker = "Antiquarian"
+opens = "We meet again, duelist. In the east of the city somebody has opened an arena that stands in no guide. They say the one who wins there may lift what no man could lift before. I have seen the seal on its gate. It is blue, and it is his. Look for the blue sign, but do not go there with weak arms!"
+ever = "The Tormentor bows to you. Do you hear it? The arena has fallen silent. Strength that knows when to rest is the greatest of all."
+
+[[quest.stage]]
+place = "East"
+who = "Duke Devlin"
+speaker = "Duke Devlin"
+goal = ["A hidden arena has opened in the east.", "Find out who runs it."]
+say = "Welcome to the show! I am Duke Devlin, and this arena is mine. No dice tonight, only strength: two duelists, and behind them the guardian of the seal. The first one hits hard and never stops. You will find him in the South-East. Beat him, and the audience will love you!"
+
+[[quest.stage]]
+place = "South-East"
+who = "Bandit Keith"
+opponent = "Bandit Keith"
+speaker = "Bandit Keith"
+goal = ["First round of the arena:", "stand up to a duelist who only attacks."]
+say = "So you are the kid Devlin sends me? I will make this quick. I do not set traps for days and I do not wait. I hit, and I hit again, until there is nothing left of you. Come on!"
+won = "Lucky draw, nothing more! Bah. The next one is not as nice as I am. He raises monsters bigger than houses. Look for him at the west coast."
+lost = "Ha! Did you think this was a tea party? Get up and come back when you can take a punch!"
+deck = {"Goblin Attack Force" = 3, "Vorse Raider" = 3, "Mechanicalchaser" = 3, "Gemini Elf" = 3, "Slate Warrior" = 1, "Overdrive" = 3, "Zombyra the Dark" = 1, "Cannon Soldier" = 2, "Cyber-Tech Alligator" = 1, "Barrel Dragon" = 1, "7 Completed" = 2, "Axe of Despair" = 1, "Rush Recklessly" = 2, "Limiter Removal" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Heavy Storm" = 1, "Pot of Greed" = 1, "Tremendous Fire" = 2, "Mirror Force" = 1, "Magic Cylinder" = 1, "Trap Hole" = 1}
+
+[[quest.stage]]
+place = "West Coast"
+who = "Rex Raptor"
+opponent = "Rex Raptor"
+speaker = "Rex Raptor"
+goal = ["Second round of the arena: a duelist who", "Tributes small monsters for giants."]
+say = "You got past Keith? Then you know how to take a hit. But my beasts are of another size! I give up the small ones, and what comes then shakes the ground. Let us see how you stand when a dinosaur looks down on you!"
+won = "My giants! All of them! All right, all right, you have earned it. The guardian waits at the centre, in the south. He does not play for applause, he only knows victory. I would not want to be you."
+lost = "Stamped into the ground! That is what happens to those who stand in the way of my dinosaurs. Try again if you dare!"
+deck = {"Two-Headed King Rex" = 2, "Mad Sword Beast" = 3, "Gilasaurus" = 3, "Uraby" = 2, "Giant Soldier of Stone" = 2, "Vorse Raider" = 2, "Crawling Dragon #2" = 1, "Megazowler" = 2, "Serpent Night Dragon" = 1, "Red-Eyes B. Dragon" = 1, "Summoned Skull" = 3, "Blue-Eyes White Dragon" = 1, "Sangan" = 1, "Wasteland" = 1, "Axe of Despair" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Swords of Revealing Light" = 1, "Trap Hole" = 2, "Mirror Force" = 1, "Call Of The Haunted" = 1, "Magic Cylinder" = 1}
+
+[[quest.stage]]
+place = "Centre South"
+who = "Kaiba Seto"
+opponent = "Kaiba Seto"
+speaker = "Kaiba Seto"
+goal = ["The Trial of Strength: defeat the guardian", "of Obelisk the Tormentor."]
+say = "I do not believe in old seals and prophecies. I believe in power. This card came to me because nobody else could bear its weight, and I will not hand it to somebody who hides behind cheap tricks. Show me strength, or get out of my sight!"
+won = "... Hmph. No excuses. You were stronger today. Take it: the ground trembled the first time I held it, and it trembles again now. Obelisk the Tormentor is yours. But do not think that this is over between us!"
+lost = "As I expected. You looked for a shortcut, and there is none. Come back when you have something to show me!"
+deck = {"Vorse Raider" = 3, "Mechanicalchaser" = 3, "Goblin Attack Force" = 2, "Gearfried the Iron Knight" = 2, "Slate Warrior" = 1, "Zombyra the Dark" = 1, "Giant Soldier of Stone" = 2, "Cyber-Tech Alligator" = 2, "Summoned Skull" = 2, "Jinzo" = 1, "Machine King" = 1, "Barrel Dragon" = 1, "Blue-Eyes White Dragon" = 2, "Sangan" = 1, "Megamorph" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Heavy Storm" = 1, "Swords of Revealing Light" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1, "Bell of Destruction" = 1, "Call Of The Haunted" = 1, "Waboku" = 1, "Negate Attack" = 1}

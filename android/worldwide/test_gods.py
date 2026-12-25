@@ -10,7 +10,7 @@ from test_others import hand, play, SET, SUMMON, ACTIVATE
 
 from test_animations import LIST, watch
 
-SLIFER, GODS = 1145, 0x0202DF00                                      # GODS: struct Gods in hack/gods.c
+SLIFER, OBELISK, GODS = 1145, 1146, 0x0202DF00                                      # GODS: struct Gods in hack/gods.c
 def lost(g): return struct.unpack("<10H", g.read(GODS, 20))
 def small(k, **w): return cards(k, most=1000, level=4, **w)
 
@@ -109,7 +109,7 @@ def computer():
 def deck():
     """Out of the trunk into the deck, through the save, into a duel. Nothing else is in the trunk, so he is the first in its list."""
     g = T.Game(1); g.map(); at = lambda c: T.SAVE + 8 + 4 * c
-    for c in range(1, 1146): g.write(at(c), struct.pack("<H", g.u16(at(c)) & ~1023))
+    for c in range(1, 1147): g.write(at(c), struct.pack("<H", g.u16(at(c)) & ~1023))
     out = next(c for c in range(1, 1087) if g.u16(at(c)) >> 10 & 3); g.write(at(out), struct.pack("<H", g.u16(at(out)) - (1 << 10)))        # and one place in the deck
     g.write(at(SLIFER), [1]); g.press("r", 60); g.press("a", 90); g.shot(); g.press("a", 60); g.shot()
     for k in ("right", "a", "a"): g.press(k, 60); g.shot()
@@ -119,6 +119,91 @@ def deck():
     g.to_duel(); check("he is in the deck of the next duel", (in_pile(g, 0, DECK) + in_pile(g, 0, HAND)).count(SLIFER) == 1, in_pile(g, 0, HAND)); g.sheet("god_deck", 4)
 
 
-PARTS = {k: v for k, v in list(globals().items()) if k in ("view", "summon", "effect", "special", "computer", "deck")}
+def act(d, z):
+    """Activates the monster's effect in its menu. -> offered?"""
+    g = d.g; to(g, 0, 0, z); g.press("a", 60); m = g.u32(0x0201AB0C) >> 10 & 0xFFFF; g.shot()
+    if not m & ACTIVATE: g.press("b", 50); return False
+    for _ in range(bin(m & ACTIVATE - 1).count("1")): g.press("right", 16)
+    g.press("a", 60); return True
+def in_battle(d, z):
+    """The menu of the monster in the Battle Phase: may it attack?"""
+    g = d.g
+    if phase(g)[1] != 3: g.press("b", 60); g.press("a", 90); g.until(lambda: phase(g)[1] == 3, times=20); g.run(60)
+    to(g, 0, 0, z); g.press("a", 60); m = g.u32(0x0201AB0C) >> 10 & 0xFFFF; g.shot(); g.press("b", 50); return bool(m & 0x80)
+
+
+def obelisk():
+    d = Duel(later=True); learn(d); g = d.g; a, b, c, e = small(4); big = cards(1, atk=3000)[0]
+    d.case(hand=[OBELISK, 22]); to(g, 0, 11, 0); g.press("a", 60); g.press("a", 80); g.shot()
+    d.case([a, b, c], hand=[OBELISK, 22]); ok = god_summon(d); d.resolve(); f = on_field(g, 0)[:5]
+    check("three Tributes: Obelisk, 4000 and 4000", ok and OBELISK in f and d.worth(0, f.index(OBELISK)) == (4000, 4000) and sorted(in_pile(g, 0, GRAVE)) == sorted([a, b, c]), f)
+    d.case([OBELISK, a, b, c], [big, -e, 24]); ok = act(d, 0); d.resolve([(0, 0, 1), (0, 0, 3)]); g.run(150); d.resolve(); g.shot()
+    check("his effect: two chosen monsters are Tributed, all of the opponent's destroyed, face-down too", ok and on_field(g, 0)[:5] == [OBELISK, 0, b, 0, 0] and not any(on_field(g, 1)[:5]) and sorted(in_pile(g, 1, GRAVE)) == sorted([big, e, 24]), (ok, on_field(g, 0)[:5], on_field(g, 1)[:5]))
+    check("  no attack in this turn", not in_battle(d, 0)); check("  the other monster may attack", in_battle(d, 2))
+    g.press("b", 60); pile(g, 1, HAND, [22]); pile(g, 1, DECK, [24] * 20); computer_turn(d); f = on_field(g, 0)[:5]; check("  in the next turn he may again", f[0] == OBELISK and in_battle(d, 0), f)
+    d.case([OBELISK, a, b], [big]); ok = act(d, 0); d.resolve([(0, 0, 0)]); g.press("b", 60); d.resolve(); check("he cannot be his own Tribute, B stops: nothing is lost", ok and on_field(g, 0)[:3] == [OBELISK, a, b] and on_field(g, 1)[0] == big, (ok, on_field(g, 0)[:5], on_field(g, 1)[0]))
+    check("  and he may still attack", in_battle(d, 0))
+    d.case([OBELISK, a], [big]); check("one other monster: not offered", not act(d, 0))
+    d.case([OBELISK, a, b], []); check("nothing to destroy: not offered", not act(d, 0))
+    d.case([OBELISK], [big]); battle(d, 0, 0); check("in battle: 1000 against 3000", points(g, 1) == 7000 and OBELISK in on_field(g, 0), points(g, 1))
+    g.sheet("obelisk", 5)
+
+
+# Not here: Nobleman of Crossout, which is wasted on any face-up monster chosen with it, in the original game too; Bell of Destruction, a Trap.
+def targets(who):
+    """Cards that target. Against Obelisk alone they cannot be activated; next to him the cursor takes the other one only."""
+    d = Duel(later=True); learn(d); g = d.g; w = cards(1, atk=1500, level=4)[0]
+    CASES = dict(theirs=[("Change of Heart", 1), ("Snatch Steal", 1), ("Tribute to The Doomed", 1), ("Offerings to the Doomed", 1)], more=[("Rush Recklessly", 0), ("Stop Defense", 1), ("Block Attack", 1)] )[who]
+    for c, side in CASES:
+        n = named(c)[0]; back = c in ("Stop Defense", "Nobleman of Crossout")
+        def case(*l):
+            d.case([], list(l), hand=[n, 23, 24]) if side else d.case(list(l), [], hand=[n, 23, 24])
+            for z in range(len(l)):
+                if c == "Stop Defense": g.write(zone(side, z) + 6, [g.u8(zone(side, z) + 6) | 1])
+        W = -w if c == "Nobleman of Crossout" else w
+        case(W); ordinary = hand(d, 0, ACTIVATE); d.leave()
+        case(OBELISK); alone = hand(d, 0, ACTIVATE); d.leave()
+        if not ordinary: print(f"  NOT TESTED  {c}: cannot be activated from the hand at all here"); continue
+        case(OBELISK, W); before = [bytes(g.read(zone(side, 0) + 4, 0x90)), points(g, 0), points(g, 1)]
+        offered = hand(d, 0, ACTIVATE); g.press("a", 60)
+        for _ in range(12):                                         # up to the cursor, then on Obelisk
+            if not message(g): break
+            g.press("a", 40)
+        to(g, side, 0, 0); g.press("a", 60); g.shot(); g.run(60); still = on_field(g, side)[0] == OBELISK and n in on_field(g, 0)[5:10] + in_pile(g, 0, HAND)
+        to(g, side, 0, 1); g.press("a", 60); d.resolve([(side, 0, 1)] * 3); g.run(200); d.resolve([(side, 0, 1)] * 3)
+        check(f"{c}: ordinary monster yes, Obelisk alone no, next to him he is refused and untouched", ordinary and not alone and offered and still and on_field(g, side)[0] == OBELISK and d.worth(side, 0)[0] == 4000 and n in in_pile(g, 0, GRAVE) + on_field(g, 0)[5:10], (ordinary, alone, offered, still, on_field(g, side)[:5], on_field(g, 0)[:10], in_pile(g, 0, GRAVE)))
+    g.sheet("targets_" + who, 6)
+
+
+def untargeted():
+    """What does not target takes him like any other: Dark Hole, Fissure."""
+    d = Duel(later=True); learn(d); g = d.g
+    for c in ("Raigeki", "Fissure"):
+        d.case([], [OBELISK], hand=[named(c)[0], 23]); ok = play(d, 0, ACTIVATE); g.run(300); d.resolve(); check(f"{c} destroys him", ok and OBELISK in in_pile(g, 1, GRAVE), (ok, on_field(g, 1)[:5]))
+    again = named("Monster Reborn")[0]; d.case([], [], hand=[again, 23], grave=[OBELISK]); reborn(d); check("Monster Reborn brings him (he is no target there: it chooses in the Graveyard)", OBELISK in on_field(g, 0)[:5])
+    pile(g, 1, HAND, [22]); pile(g, 1, DECK, [24] * 20); computer_turn(d); check("  and he leaves in the End Phase", OBELISK in in_pile(g, 0, GRAVE))
+    cylinder = named("Magic Cylinder")[0]
+    for m, want in ((OBELISK, False), (cards(1, atk=3000)[0], True)):
+        d.case([m], [], their_spells=[-cylinder]); g.write(zone(1, 5) + 0x91, [4]); battle(d, 0, None); g.run(200); d.resolve(); used = cylinder in in_pile(g, 1, GRAVE)
+        check(f"the computer's Magic Cylinder against {'Obelisk' if m == OBELISK else 'another monster'}: {'activated' if want else 'not activated, 4000 damage'}", used == want and points(g, 1) == (8000 if want else 4000), (used, points(g, 0), points(g, 1)))
+
+
+def computer_obelisk():
+    d = Duel(later=True); learn(d); g = d.g; a, b, c, e = small(4); big = cards(1, atk=3000)[0]
+    def turn(mine, theirs, hand): field(d, mine, theirs, hand=[22], their_hand=hand); pile(g, 1, DECK, [24] * 20); return computer_turn(d)
+    turn([big], [a, b, c], [OBELISK, 22]); check("the computer Summons Obelisk", OBELISK in on_field(g, 1)[:5], on_field(g, 1)[:5]); check("  and attacks with him", big in in_pile(g, 0, GRAVE), (on_field(g, 0)[:5], points(g, 0)))
+    turn([big, big, big], [OBELISK, a, b], []); check("against three monsters it uses his effect with two others, and does not attack with him", not any(on_field(g, 0)[:5]) and OBELISK in on_field(g, 1)[:5] and a in in_pile(g, 1, GRAVE) and b in in_pile(g, 1, GRAVE) and points(g, 0) > 4000, (on_field(g, 0)[:5], on_field(g, 1)[:5], points(g, 0)))
+    turn([big], [OBELISK, a, b], []); check("against one weaker monster it attacks instead", a in on_field(g, 1)[:5] + in_pile(g, 1, GRAVE) and big in in_pile(g, 0, GRAVE) and points(g, 0) < 8000, (on_field(g, 0)[:5], on_field(g, 1)[:5], points(g, 0)))
+    for card in ("Change of Heart", "Snatch Steal", "Tribute to The Doomed"):
+        n = named(card)[0]
+        turn([OBELISK], [], [n, 22, 22]); alone = on_field(g, 0)[0] == OBELISK and OBELISK not in on_field(g, 1)
+        turn([big], [], [n, 22, 22]); other = big not in on_field(g, 0)[:5]
+        turn([OBELISK, big], [], [n, 22, 22]); beside = OBELISK in on_field(g, 0)[:5]
+        check(f"the computer's {card}: never at Obelisk" + ("" if other else " (it did not play it against another monster either)"), alone and beside, (alone, other, beside, on_field(g, 0)[:5]))
+    g.sheet("obelisk_computer", 6)
+
+
+PARTS = {k: v for k, v in list(globals().items()) if k in ("view", "summon", "effect", "special", "computer", "deck", "obelisk", "untargeted", "computer_obelisk")}
+PARTS.update(targets_1=lambda: targets("theirs"), targets_2=lambda: targets("more"))
 if __name__ == "__main__":
     T.main(__doc__, PARTS)

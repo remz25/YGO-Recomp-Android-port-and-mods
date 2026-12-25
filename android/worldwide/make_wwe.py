@@ -23,7 +23,7 @@ IDS, NUMBERS, STATS, NAMES, CARDS = 0x833C80, 0x8355FC, 0x832B84, 0x385524, 1086
 # The person who speaks, as the game's own dialogues number the pictures.
 ACTOR = {"Kaiba Seto": 1, "Bandit Keith": 7, "Maximillion Pegasus": 8, "Rare Hunter": 13, "Weevil Underwood": 17, "Rex Raptor": 19, "Mako Tsunami": 21,
          "Bakura Ryou": 24, "Marik Ishtar": 28, "Ishizu Ishtar": 34, "announcer": 35,
-         "Strings": 23, "Shadi": 27, "Antiquarian": 37}                                             # 37: the hooded figure in chains
+         "Strings": 23, "Duke Devlin": 10, "Shadi": 27, "Antiquarian": 37}                                             # 37: the hooded figure in chains
 STAKE_LOST = "You left an Underground Duel before it was over. Down there that counts as a defeat: your stake is gone!"
 SPEECHES = [  # in the order of the enum in wwe.c
     "Attention, duelists! The Grand Championship begins this week! Eight duelists, two groups and one final. Open the Weekly Overview with SELECT and take part by Saturday!",
@@ -142,7 +142,7 @@ def patch(rom):
     if bytes(rom[CODE:CODE_LIMIT]).strip(b"\0\xff"): sys.exit("The space for the code is not free.")
     rom[CODE:CODE + len(code)] = code
     day_begins, map_step, map_chosen, map_duel_over, make_deck, make_our_pack, new_game, speech_, background = struct.unpack_from("<9I", code)
-    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<50I", code, 36)
+    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<51I", code, 36)
 
     def pointer(at, old, new):
         assert u32(at) == old, hex(at)
@@ -191,7 +191,7 @@ def patch(rom):
     rom[0x39752:0x39756] = bl(0x39752, far(rest[11]))
     # ---- Convergence Summoning, hack/converge.c ----
     first = min(new.values())
-    assert first == 1087 and new["Toon Kingdom"] == 1113 and new["Blazewing Emperor"] == 1114 and len(new) == 59 and new["Slifer the Sky Dragon"] == 1145 and u32(0xC00000 + 4 * first) >> 18 & 3 == 2, "converge.c: FIRST_CARD, CARDS, STATS, TOON_KINGDOM, COLLECTION"
+    assert first == 1087 and new["Toon Kingdom"] == 1113 and new["Blazewing Emperor"] == 1114 and len(new) == 60 and new["Slifer the Sky Dragon"] == 1145 and u32(0xC00000 + 4 * first) >> 18 & 3 == 2, "converge.c: FIRST_CARD, CARDS, STATS, TOON_KINGDOM, COLLECTION"
     assert sorted(n for c, n in number.items() if ("Toon" in c or "Manga" in c) and c not in ("Toon World", "Toon Kingdom")) == [608, 609, 610, 611, 801], "converge.c: is_toon"
 
     def calls(old, to, count):                                      # every call of a routine goes to ours, which calls it itself
@@ -199,7 +199,7 @@ def patch(rom):
         places = [a for a in range(0xC0, added_cards.CODE_END, 2) if bytes(rom[a:a + 4]) == bl(a, old)]
         assert len(places) == count, (hex(old), len(places))
         for a in places: call(a, old, there)
-    assert [new[c] for c in OTHERS] == list(range(1129, 1145)) and [number[c] for c in ("Bone Mouse", "Clown Zombie", "Skull Servant")] == [840, 859, 1075], "converge.c: ARCANE_SUPPRESSION ..."
+    assert [new[c] for c in OTHERS] == list(range(1129, 1145)) and [number[c] for c in ("Bone Mouse", "Clown Zombie", "Skull Servant", "Mask of Weakness", "Enchanted Javelin", "Magic Cylinder")] == [840, 859, 1075, 381, 831, 879], "converge.c: ARCANE_SUPPRESSION ..."
     calls(0x578FC, menu_actions, 1)
     calls(0x56CD8, fusion_action, 1)
     calls(0x4F3D8, idle, 1)
@@ -236,6 +236,7 @@ def patch(rom):
     rom[0x326EC:0x326F0] = bl(0x326EC, far_keeping(rest[32]))               # and none of a Type: there is none for Divine-Beast
     assert u16(0x75612) == 0x4033 and u16(0x75614) == 0x0C9B
     rom[0x75612:0x75616] = bl(0x75612, far_keeping(rest[33])); pointer(0x230CC8, 0, empty)
+    for a in (0x5F438, 0x4FB7C, 0x27EEC, 0x27F2A): call(a, 0x948E4, far(rest[36]))    # a card chooses its target
     call(0x7862A, 0x78338, far_keeping(rest[34]))                   # trunk and deck
     assert u16(0x78636) == 0x4001 and u16(0x78638) == 0x0D09
     rom[0x78636:0x7863A] = bl(0x78636, far_keeping(rest[35]))
@@ -261,7 +262,7 @@ def patch(rom):
     PALETTE_AT, last = added_cards.NEW_PALETTES, max(new.values())
     make_gba.PALETTES, make_gba.PICTURES = PALETTE_AT, added_cards.NEW_PICTURES
     thumbs = b"".join(make_gba.thumb(rom, n) for n in range(1, last + 1))
-    assert last == 1145 and not bytes(rom[THUMBS:THUMBS + len(thumbs)]).strip(b"\0\xff"), "pictures.c: CARDS, THUMBS"
+    assert last == 1146 and not bytes(rom[THUMBS:THUMBS + len(thumbs)]).strip(b"\0\xff"), "pictures.c: CARDS, THUMBS"
     rom[THUMBS:THUMBS + len(thumbs)] = thumbs
     for at, there, to in ((0x74E94, "0004020c", rest[5]), (0x74FC0, "0004030c", rest[6]), (0x73B80, "10b512040004000c", rest[7]), (0x89C08, "f0b50904090c1204", rest[8]), (0x896B0, "f0b5474680b40024", rest[10])):
         there = bytes.fromhex(there)

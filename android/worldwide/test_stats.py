@@ -17,7 +17,7 @@ def values():
         else: right = a
         if b not in [right | k for k in kind]: wrong.append(name_of(n))
     check(f"{changed} cards have new values, those of the lists, and no other card differs", not wrong and seen == set(want), (wrong[:9], set(want) - seen))
-    odd = [name_of(n) for n in range(1, 1146) if 1 <= new(n) >> 20 & 31 <= 20 and any(v % 10 and v < 511 for v in (new(n) >> 9 & 511, new(n) & 511)) and "Token" not in name_of(n)]
+    odd = [name_of(n) for n in range(1, 1147) if 1 <= new(n) >> 20 & 31 <= 20 and any(v % 10 and v < 511 for v in (new(n) >> 9 & 511, new(n) & 511)) and "Token" not in name_of(n)]
     check("every monster has full hundreds", not odd, odd)
 
 

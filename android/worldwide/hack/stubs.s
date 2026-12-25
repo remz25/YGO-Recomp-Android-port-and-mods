@@ -7,7 +7,7 @@
         .word   attack_cursor, computer_target, to_graveyard, run_effect, ritual_summon, activable, activable_in_hand, spell_condition, try_spell, lost_battle, starter_deck
         .word   tournament_over, test_over, raid_over
 @ gods.c
-        .word   summon_action, summonable, type_shown, type_icon, type_in_list, attribute_icon, type_in_trunk
+        .word   summon_action, summonable, type_shown, type_icon, type_in_list, attribute_icon, type_in_trunk, choose_target
 
 @ The card view, 0x0800F25C: r0 = the card's stat word, r5 = the mask of its Type; -> r3 = the Type whose name is written. Attribute 7 is a God: Divine-Beast.
         .thumb_func

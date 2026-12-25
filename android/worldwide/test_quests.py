@@ -12,9 +12,10 @@ from test_converge import name_of, in_pile, HAND
 
 E = tomllib.load(open(os.path.join(HERE, "economy.toml"), "rb")); PLACES = E["map"]["places"]
 QUESTS = tomllib.load(open(os.path.join(HERE, "quests.toml"), "rb"))["quest"]
-SLIFER, OWED = 1145, 1
+SLIFER, OWED = 1145, 1; GOD = (1145, 1146)
+def at(q, s): return tuple(s if i == q else 0 for i in range(3))   # how far the quests are
 def spot(q, s): return PLACES.index(QUESTS[q]["stage"][s]["place"])
-def game(day=10, **k): return T.Game(day, blk=blk(**{**dict(victories=12, told=7), **k}))
+def game(day=10, **k): return T.Game(day, blk=blk(**{**dict(victories=35, told=7), **k}))
 def owned(g, c=SLIFER): t = g.u32(SAVE + 8 + 4 * c); return (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3)
 def meet(g, q, s): stand(g, spot(q, s)); g.press("l", 60); return g.until(lambda: g.on(P_QUEST), "", 20)
 def calm(g): return g.mode() in ("day", "map")
@@ -31,6 +32,17 @@ def opening():
     g.press("b", 60); g.map(); check("  B: back to the map, no day passes, nothing is counted", g.day() == 10 and g.block()["quest"] == (0, 0, 0)); g.sheet("quest_opening", 4)
 
 
+def second_opening():
+    """30 wins open the second quest, whether the first one is done or not."""
+    for done, wins, want in ((0, 29, 1), (0, 30, 3), (4, 30, 3), (2, 30, 3)):
+        g = T.Game(10, blk=blk(victories=wins, told=1, quest=(done, 0, 0))); g.until(lambda: g.page() == P_SAY, "", 60, 5); g.run(100); g.shot(); g.map(); b = g.block()
+        check(f"{wins} victories, the first quest at stage {done}: the second one {'opens' if want == 3 else 'stays shut'}", b["told"] == want and b["quest"] == (done, 0, 0), b)
+        check("  and its place is " + ("open" if want == 3 else "empty"), meet(g, 1, 0) == (want == 3)); g.shot(); g.press("b", 60)
+        if done == 2: stand(g, spot(0, 2)); g.shot(); check("  both signs, both can be met", meet(g, 0, 2))
+    g = game(quest=(2, 0, 0)); meet(g, 1, 0); g.press("a", 60); g.until(lambda: g.page() == P_SAY, "", 40); g.run(200); g.shot(); g.until(lambda: calm(g)); g.map(); check("a step in one leaves the other where it is", g.block()["quest"] == (2, 1, 0), g.block()["quest"])
+    g = T.Game(10, blk=blk(victories=40, told=0)); g.map(); g.run(100); g.map(); check("a save with 40 victories: both are announced, one after the other", g.block()["told"] == 3, g.block()["told"]); g.sheet("quest_second", 5)
+
+
 def talks():
     g = game(); n = g.cards(); meet(g, 0, 0); g.press("a", 60); ok = g.until(lambda: g.page() == P_SAY, "", 40); g.run(300); g.shot(); g.until(lambda: calm(g)); g.map(); g.run(30); g.shot(); b = g.block()
     check("Stage 1: he speaks, the quest goes on, no day passes", ok and b["quest"] == (1, 0, 0) and g.day() == 10 and g.cards() == n and b["reward"] == 0, (b, g.day()))
@@ -40,45 +52,47 @@ def talks():
     g = T.Game(chip=c); g.map(); check("switched off while he speaks: he will say it again", g.block()["quest"] == (2, 0, 0)); g.sheet("quest_talks", 4)
 
 
-def duel(s):
-    stage = QUESTS[0]["stage"][s]; q = lambda k: (k, 0, 0)
-    names = {name_of(n): n for n in range(1145, 0, -1)}
+def duel(s, i=0):
+    stage = QUESTS[i]["stage"][s]; q = lambda k: at(i, k)
+    names = {name_of(n): n for n in range(1146, 0, -1)}
     want = collections.Counter({names[c]: n for c, n in stage["deck"].items()})
-    g = game(quest=q(s)); n = g.cards(); meet(g, 0, s); g.shot(); g.press("a", 60); g.shot(); ok = g.to_duel()
+    g = game(quest=q(s)); n = g.cards(); meet(g, i, s); g.shot(); g.press("a", 60); g.shot(); ok = g.to_duel()
     def has():
         piles = [x for at, k in ((0x684, 2), (0x7C4, 3), (0x904, 4), (0xA44, 5)) for x in struct.unpack("<%dI" % g.u8(SIDE(1) + k), g.read(SIDE(1) + at, 4 * g.u8(SIDE(1) + k)))]
         return collections.Counter(x & 0x7FF for x in piles + [g.u32(SIDE(1) + 0x28 + 0x94 * k) for k in range(11)] if x & 0x7FF)
     check(f"Stage {s + 1}, {stage['who']}: the duel begins, with exactly the deck of quests.toml", ok and any(has() == want or g.run(20) for _ in range(12)), (has() - want, want - has()))
     c = g.chip(); check("  the save knows that it runs, and no stage is done", g.block()["playing"] == 7 and g.block()["quest"] == q(s))
     off = T.Game(chip=c); off.map(); b = off.block(); check("  switched off in it: the stage waits, no day passes, nothing is given", b["quest"] == q(s) and b["playing"] == 0 and b["reward"] == 0 and off.day() == 10 and off.cards() == n, b)
-    check("    and it can be played again", meet(off, 0, s))
+    check("    and it can be played again", meet(off, i, s))
     for how in ("lost", "drawn"):
-        g = game(quest=q(s)); meet(g, 0, s); g.press("a", 60); ok = g.end(how); g.until(lambda: g.page() == P_SAY, "", 60, 5); g.run(200); g.shot(); g.until(lambda: calm(g)); g.map(); b = g.block()
+        g = game(quest=q(s)); meet(g, i, s); g.press("a", 60); ok = g.end(how); g.until(lambda: g.page() == P_SAY, "", 60, 5); g.run(200); g.shot(); g.until(lambda: calm(g)); g.map(); b = g.block()
         check(f"  {how}: the stage stays, the day passes, nothing else is lost", ok and b["quest"] == q(s) and g.day() == 11 and g.cards() == n and b["dp"] == 0 and b["reward"] == 0, (b, g.day(), g.cards() - n))
-    g.sheet(f"quest_duel_{s}", 4); return n
+    g.sheet(f"quest_duel_{i}{s}", 4); return n
 
 
-def first(): 
-    n = duel(1); g = game(quest=(1, 0, 0)); meet(g, 0, 1); g.press("a", 60); g.end("won"); g.until(lambda: g.page() == P_SAY, "", 60, 5); g.run(200); g.shot(); g.until(lambda: calm(g)); g.map(); b = g.block()
-    check("  won: Stage 3, one day, no reward yet", b["quest"] == (2, 0, 0) and g.day() == 11 and g.cards() == n and b["reward"] == 0, (b, g.day()))
-    g.sheet("quest_first", 4)
+def between(i, s):
+    n = duel(s, i); g = game(quest=at(i, s)); meet(g, i, s); g.press("a", 60); g.end("won"); g.until(lambda: g.page() == P_SAY, "", 60, 5); g.run(200); g.shot(); g.until(lambda: calm(g)); g.map(); b = g.block()
+    check(f"  won: Stage {s + 2}, one day, no reward yet", b["quest"] == at(i, s + 1) and g.day() == 11 and g.cards() == n and b["reward"] == 0, (b, g.day()))
+    g.sheet(f"quest_won_{i}{s}", 4)
+def first(): between(0, 1)
 def last(): duel(3)
 
 
-def reward():
-    g = game(quest=(3, 0, 0)); n = g.cards(); check("no Slifer before", owned(g) == 0 or g.map() and owned(g) == 0)
-    meet(g, 0, 3); g.press("a", 60); g.end("won"); g.until(lambda: g.page() == P_SAY, "", 60, 5); g.run(200); g.shot(); c = g.chip(); b = g.block()
-    check("the last duel won: done, and the God's card is owed in the same save", b["quest"] == (4, 0, 0) and b["reward"] == OWED and b["card"][0] == SLIFER and b["card"][1:] == (0, 0, 0, 0), b)
+def reward(i=0):
+    god = GOD[i]
+    g = game(quest=at(i, 3)); n = g.cards(); check("no God before", owned(g, god) == 0 or g.map() and owned(g, god) == 0)
+    meet(g, i, 3); g.press("a", 60); g.end("won"); g.until(lambda: g.page() == P_SAY, "", 60, 5); g.run(200); g.shot(); c = g.chip(); b = g.block()
+    check("the last duel won: done, and the God's card is owed in the same save", b["quest"] == at(i, 4) and b["reward"] == OWED and b["card"][0] == god and b["card"][1:] == (0, 0, 0, 0), b)
     g.until(lambda: g.page() in (P_GOT, P_PACK)); g.run(90); g.shot(); a = g.chip(); g.until(lambda: calm(g)); g.map(); b = g.block()
-    check("Slifer comes, once", owned(g) == 1 and g.cards() == n + 1 and b["reward"] == 0 and g.day() == 11, (owned(g), g.cards() - n, b))
+    check(f"{name_of(god)} comes, once", owned(g, god) == 1 and g.cards() == n + 1 and b["reward"] == 0 and g.day() == 11, (owned(g, god), g.cards() - n, b))
     end = g.chip()
     for name, x in (("before the card is shown", c), ("while it is shown", a), ("afterwards", end)):
-        h = T.Game(chip=x); h.until(lambda: calm(h) and h.block()["reward"] == 0, "a", 120); h.map(); check(f"switched off {name}: still exactly one", owned(h) == 1 and h.cards() == n + 1 and h.block()["quest"] == (4, 0, 0), (owned(h), h.cards() - n))
+        h = T.Game(chip=x); h.until(lambda: calm(h) and h.block()["reward"] == 0, "a", 120); h.map(); check(f"switched off {name}: still exactly one", owned(h, god) == 1 and h.cards() == n + 1 and h.block()["quest"] == at(i, 4), (owned(h, god), h.cards() - n))
     q = bytearray(end); newest = max((0, 1), key=lambda i: struct.unpack_from("<I", end, 0x2204 + 0x100 * i)[0]); q[0x2200 + 0x100 * newest] = 0
-    h = T.Game(chip=bytes(q)); h.until(lambda: calm(h) and h.block()["reward"] == 0, "a", 120); h.map(); check("switched off between the two saves: still exactly one", owned(h) == 1 and h.cards() == n + 1, owned(h))
+    h = T.Game(chip=bytes(q)); h.until(lambda: calm(h) and h.block()["reward"] == 0, "a", 120); h.map(); check("switched off between the two saves: still exactly one", owned(h, god) == 1 and h.cards() == n + 1, owned(h, god))
     h = T.Game(chip=end)
-    for s in range(4): stand(h, spot(0, s)); h.press("l", 60); check(f"nobody waits at the place of Stage {s + 1} any more", not h.on(P_QUEST)); h.press("b", 60)
-    g.sheet("quest_reward", 4)
+    for s in range(4): stand(h, spot(i, s)); h.press("l", 60); check(f"nobody waits at the place of Stage {s + 1} any more", not h.on(P_QUEST)); h.press("b", 60)
+    g.sheet(f"quest_reward_{i}", 4)
 
 
 def busy():
@@ -118,14 +132,15 @@ def others():
     g.sheet("quest_others", 4)
 
 
-def plays(s):
+def plays(s, i=0):
     """The guardians' decks in the computer's hands, to the end."""
     import test_opponents as O
-    g = game(quest=(s, 0, 0)); meet(g, 0, s); g.press("a", 60)
+    g = game(quest=at(i, s)); meet(g, i, s); g.press("a", 60)
     if not g.until(g.dueling, "a", 300, 10): return check(f"Stage {s + 1}: the duel starts", False)
-    O.through(g, f"{QUESTS[0]['stage'][s]['who']}, Stage {s + 1}")
+    O.through(g, f"{QUESTS[i]['stage'][s]['who']}, Stage {s + 1}")
 
 
-PARTS = dict(plays_1=lambda: plays(1), plays_3=lambda: plays(3), opening=opening, talks=talks, first=first, last=last, reward=reward, busy=busy, log=log, old_save=old_save, others=others)
+PARTS = dict(second_opening=second_opening, o_first=lambda: between(1, 1), o_second=lambda: between(1, 2), o_last=lambda: duel(3, 1), o_reward=lambda: reward(1), o_plays_1=lambda: plays(1, 1), o_plays_2=lambda: plays(2, 1), o_plays_3=lambda: plays(3, 1),
+             plays_1=lambda: plays(1), plays_3=lambda: plays(3), opening=opening, talks=talks, first=first, last=last, reward=reward, busy=busy, log=log, old_save=old_save, others=others)
 if __name__ == "__main__":
     T.main(__doc__, PARTS)

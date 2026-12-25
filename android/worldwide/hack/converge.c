@@ -132,11 +132,13 @@ static u32 chosen_card(void) { return LIST[LIST_AT + (LIST_LINE & 3)]; }
 
 // Which actions the menu of the place under the cursor has. Bit 10: Fusion.
 #define HAND_ROW 11
+#define ATTACK 0x80
 #define FUSION_ROW 12
 u32 menu_actions(void) {
     u32 r = game_actions();
     if (CURSOR[1] == FUSION_ROW && !CURSOR[0] && my_turn(0) && (phase_now() == 2 || phase_now() == 4) && in_fusion_deck(0)) r |= 1 << 10 | 1;
     if (CURSOR[1] == HAND_ROW && !CURSOR[0] && is_god(card_here())) r = (r & ~0x30) | (god_ready(0) ? 0x21 : 0);        // Summon, never Set
+    if (phase_now() == 3 && !CURSOR[0] && !CURSOR[1] && gd->tired >> CURSOR[2] & 1) r &= ~ATTACK;
     return r;
 }
 static u32 matches(u32 p) {                                         // exactly two, still face-up, both of what the card asks for
@@ -240,7 +242,8 @@ static u32 computer(void) {                                         // -> 1 whil
         u32 phase = PHASE & 0x1E, changed = phase != cv->phase;
         cv->phase = phase;
         if (!changed || !my_turn(1) || (phase_now() != 2 && phase_now() != 4)) return 0;
-        if (god_plan()) cv->computer = 10;
+        if (obelisk_plan()) cv->computer = 20;
+        else if (god_plan()) cv->computer = 10;
         else if (in_fusion_deck(1) && computer_plans()) cv->computer = 1;
         else return 0;
     }
@@ -251,6 +254,7 @@ static u32 computer(void) {                                         // -> 1 whil
     case 4: summon(1); return 1;
     case 10: case 11: case 12: tribute(1, gd->zone[cv->computer - 11]); return 1;
     case 13: god_comes(1, cv->card); return 1;
+    case 20: queue_trigger((word_at(1, gd->hit.z) & 0xFFF) | gd->hit.z << 16 | 2 << 21 | 0x22 << 25 | 1u << 31, 0); return 1;
     }
     return cv->computer = 0;
 }
@@ -262,7 +266,7 @@ u32 idle(void) {
     if ((u16)r) return r;
     if (cv->turn != TURN) {
         if (!TURN) for (u32 i = 0; i < sizeof *gd; i++) ((volatile u8 *)gd)[i] = 0;
-        cv->turn = TURN; cv->used = cv->coming = cv->arrived = cv->computer = cv->ritual = 0; cv->collected = 0; cv->phase = 0xFF;
+        gd->tired = 0; cv->turn = TURN; cv->used = cv->coming = cv->arrived = cv->computer = cv->ritual = 0; cv->collected = 0; cv->phase = 0xFF;
         for (u32 i = 0; i < 10; i++) cv->bites[0][i] = 0;
         for (u32 i = 0; i < 2; i++) if ((u16)(TURN - cv->guard_turn[i]) > 1) cv->guard_card[i] = 0;
     }
@@ -366,6 +370,7 @@ void new_turn(void) {
 }
 u32 may_act(u32 card, u32 p, u32 z) {
     u32 type = boss_of(card);
+    if (number_of(card) == OBELISK) return god_may_act(p, z);
     if (type != BEAST_WARRIOR && type != PLANT) return game_may_act(card, p, z);
     return !p && my_turn(p) && !switched_off(p, z) && ZONE(p, z)[7] & 0x20 && (type != PLANT || others(p, PLANT, z));
 }
@@ -401,7 +406,7 @@ void won_battle(u32 loser, u32 x) {
 
 // Places the game's own cursor may stand on: one bit per kind of card, << 16 for player 1.
 enum { MONSTERS = 0xF0, SPELLS_TRAPS = 0x0E, FACE_UP_MONSTERS = 0xE0, FACE_UP_CARDS = 0xEC };
-static u32 may_point(u32 p, u32 row, u32 z, u32 places) { return (u16)may_point_at(p, row, z, places) != 0; }
+static u32 may_point(u32 p, u32 row, u32 z, u32 places) { return !(row == 0 && stands(p, z, OBELISK)) && (u16)may_point_at(p, row, z, places) != 0; }
 static int first_place(u32 p, u32 places) {
     for (u32 z = 0; z < 11; z++)
         if (may_point(p, z < 5 ? 0 : z < 10 ? 5 : 10, z < 5 ? z : z < 10 ? z - 5 : 0, places)) return p | z << 8;
@@ -585,7 +590,7 @@ u32 attack_cursor(u32 places) {
 }
 // The computer: is an attack by its monster z worth it, and on which target? to[0]: bit 1 directly, bits 7-9 the target.
 u32 computer_target(u32 z, u16 *to) {
-    u32 r = game_target(z, to);
+    u32 r = gd->tired >> (5 + z) & 1 ? 0 : game_target(z, to);
     int knight = guarded(0);
     Monster m, k;
     if (!(u16)r || knight < 0 || to[0] & 2 || (to[0] >> 7 & 7) == knight) return r;
@@ -690,10 +695,10 @@ static u32 suppressed(Entry *e) {
     for (u32 z = 0; z < 5; z++) if (stands(!p, z, ARCANE_SUPPRESSION)) return 1;
     return 0;
 }
-u32 activable_in_hand(Entry *e, u32 a, u32 b) { return suppressed(e) ? 0 : game_activable(e, a, b); }
+u32 activable_in_hand(Entry *e, u32 a, u32 b) { return suppressed(e) ? 0 : can_activate(e, a, b); }
 u32 activable(Entry *e, u32 a, u32 b) {
     u32 p = e->who & 1, z = e->who >> 4 & 63;
-    if (z >= 5 && z < 11 && face_up(p, z) && (word_at(p, z) & 0xFFF) == (e->card & 0xFFF)) return game_activable(e, a, b);
+    if (z >= 5 && z < 11 && face_up(p, z) && (word_at(p, z) & 0xFFF) == (e->card & 0xFFF)) return can_activate(e, a, b);
     return activable_in_hand(e, a, b);
 }
 // The condition of the added Spell Cards in the game's effect table.
@@ -753,7 +758,7 @@ u32 resolve(Entry *e) {
     u32 me = e->who & 1, z = e->who >> 4 & 63;
     if (e->flags & 4) return 0;                                     // negated
     u32 n = number_of(e->card);
-    if (is_god(n)) return god_effect(me);
+    if (is_god(n)) return god_effect(e, me, z);
     if ((n >= ARCANE_SUPPRESSION && n != CRIMSON_AVENGER) || n < FIRST_CARD) return other_effect(e, me, z, n);
     switch (e->who >> 10) {
     case 0x22: return arrival(e, me, e->card);

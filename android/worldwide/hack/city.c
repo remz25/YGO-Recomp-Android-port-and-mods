@@ -14,7 +14,7 @@ struct City {
 #define city (data->city)
 enum { FREE, NO_SPELLS, NO_TRAPS, LOW, NO_FUSION, OF_TYPE, OF_ATTRIBUTE };
 #define STAT(n) (((const u32 *)0x08C00000)[n])
-#define LAST_CARD 1145
+#define LAST_CARD 1146
 
 #include "economy.h"
 
