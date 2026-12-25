@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=WCT 2004 Recomp
+Comment=World Championship Tournament 2004 with new cards. Needs your own ROM.
+Exec=wct2004
+Icon=wct2004
+Categories=Game;
+Terminal=false

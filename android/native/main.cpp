@@ -8,8 +8,13 @@
 #include "settings.h"
 #include "sha1.h"
 
+#if !defined(__ANDROID__)
+#include <SDL.h>
+#endif
+
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -111,7 +116,39 @@ gbarecomp::ModRomDataResult apply_card_patches(std::uint8_t* data, std::size_t s
     return std::equal(before.begin(), before.end(), data) ? Result::Unchanged : Result::Prepared;
 }
 
+// Steam Deck: Steam's "Exit game", a closed window and a shutdown end the program from outside. As when the phone closes the app, the
+// engine then takes a snapshot, and the next start goes on there. Only "Quit game" in the menu, which does not come this way, ends it for good.
+#if !defined(__ANDROID__)
+bool on_deck = false, quit_for_good = false;
+
+int SDLCALL on_event(void*, SDL_Event* event) {
+    if (event->type == SDL_QUIT && !quit_for_good) event->type = SDL_APP_TERMINATING;
+    // The menu selects the row the pointer lies on, also when nobody moves it. So it goes to the corner when the controller is used.
+    const bool stick = event->type == SDL_CONTROLLERAXISMOTION && std::abs(static_cast<int>(event->caxis.value)) > 16000;
+    if (event->type == SDL_CONTROLLERBUTTONDOWN || stick) {
+        if (SDL_Window* window = SDL_GetMouseFocus()) {
+            int width = 0, height = 0, x = 0, y = 0;
+            SDL_GetWindowSize(window, &width, &height);
+            SDL_GetMouseState(&x, &y);
+            if (x != width - 1 || y != height - 1) SDL_WarpMouseInWindow(window, width - 1, height - 1);
+        }
+    }
+    return 1;
+}
+
+void quit_from_menu() {
+    quit_for_good = true;
+    SDL_Event event{};
+    event.type = SDL_QUIT;
+    SDL_PushEvent(&event);
+}
+#endif
+
 void draw_effects(gbarecomp::HostOverlay* overlay) {
+#if !defined(__ANDROID__)
+    static bool watched = false;
+    if (on_deck && !watched) SDL_SetEventFilter(on_event, nullptr), watched = true;
+#endif
     duel_effects::draw(overlay);
     card_effects::draw(overlay);
 }
@@ -125,12 +162,24 @@ void configure(gbarecomp::RunOptions& opts, bool mobile) {
     opts.prepare_mod_rom_data = apply_card_patches;
     opts.host_overlay = draw_effects;
     settings::configure(opts);
-    if (mobile) {
+    // The Steam Deck app (steamdeck/AppRun) lies in one read-only file and names the player's folder.
+    static const char* const deck_folder = std::getenv("WCT2004_FOLDER");
+#if !defined(__ANDROID__)
+    if (deck_folder) {
+        on_deck = true;
+        settings::add_quit(opts, quit_from_menu);
+        opts.config_dir = deck_folder;
+        opts.ui_touch_friendly = true;                          // a menu that can be read on 7 inches, and touched
+    }
+#endif
+    if (mobile || deck_folder) {
         opts.resume_suspend_state_on_launch = true;
         // Crash guard: after a crash, a forced stop or an empty battery the next launch goes on
         // where the last snapshot was taken. "Quit game" clears it. The Championship relies on this
         // to tell a technical failure from a duel that was left (research/convergence-championship.md).
         opts.autosave_interval_seconds = 30;
+    }
+    if (mobile) {
         opts.ui_touch_friendly = true;
         opts.touch_pad_default = 1;
         opts.launcher_native_save_managed_externally = true;

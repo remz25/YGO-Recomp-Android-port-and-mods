@@ -1,0 +1,91 @@
+#!/bin/bash
+# Starts the game on the Steam Deck (or another Linux PC). The app is one read-only file; everything of the player's lies in
+# ~/Games/WCT2004: the ROM, the saved game, settings. The ROM is looked for in the usual folders and copied there once.
+HERE="$(dirname "$(readlink -f "$0")")"
+FOLDER="${WCT2004_FOLDER:-$HOME/Games/WCT2004}"
+ROM="$FOLDER/roms/wct2004.gba"
+SAVE="$FOLDER/saves/wct2004.sav"
+TITLE="WCT 2004 Recomp"
+SIZE=16777216
+KNOWN="97a2e7cf6613538216dc807ae5ed92eaa4b9d7a8 3a7fceffa1405640fe4606e006d272d1af542f2b"    # Europe, USA
+
+if ! mkdir -p "$FOLDER"/{roms,saves,variants/wct2004,mods/card-patches}; then echo "cannot write to $FOLDER" >&2; exit 1; fi
+cd "$FOLDER" || exit 1
+exec 9> "$FOLDER/.running"
+flock -n 9 || { echo "already running" >&2; exit 0; }
+if [ -t 2 ]; then exec 2> >(tee log.txt >&2); else exec > log.txt 2>&1; fi
+
+# Host programs must not get Steam's own libraries.
+host() { env -u LD_LIBRARY_PATH -u LD_PRELOAD "$@" 9>&-; }
+have() { command -v "$1" > /dev/null; }
+say() {
+    echo "$1" >&2
+    if have kdialog; then host kdialog --title "$TITLE" --msgbox "$1"; elif have zenity; then host zenity --info --no-markup --title "$TITLE" --text "$1"; fi
+}
+ask() {
+    if have kdialog; then host kdialog --title "$TITLE" --yesno "$1"; elif have zenity; then host zenity --question --no-markup --title "$TITLE" --text "$1"; else return 1; fi
+}
+choose() {
+    if have kdialog; then host kdialog --title "$TITLE" --getopenfilename "$HOME" "*.gba *.zip *.GBA *.ZIP"
+    elif have zenity; then host zenity --file-selection --title "$TITLE: choose your ROM (.gba or .zip)"; else return 1; fi
+}
+
+# A .gba, or a .zip with one in it: copies it if it is the game.
+take() {
+    local new="$ROM.new" sum name=
+    case "${1,,}" in
+    *.zip)
+        if have bsdtar; then name=$(host bsdtar -tf "$1" 2> /dev/null | grep -i -m1 '\.gba$') && host bsdtar -xOf "$1" "${name//\[/\\[}" > "$new" 2> /dev/null; fi
+        if [ "$(stat -c %s "$new" 2> /dev/null)" != $SIZE ] && have python3; then
+            host python3 -I -c 'import sys, zipfile
+z = zipfile.ZipFile(sys.argv[1])
+for i in z.infolist():
+    if i.filename.lower().endswith(".gba") and i.file_size == int(sys.argv[2]): sys.stdout.buffer.write(z.read(i)); break' "$1" $SIZE > "$new" 2> /dev/null
+        fi ;;
+    *) [ "$(stat -L -c %s "$1" 2> /dev/null)" = $SIZE ] && cp -- "$1" "$new" ;;
+    esac
+    if [ "$(stat -c %s "$new" 2> /dev/null)" = $SIZE ]; then
+        sum=$(sha1sum < "$new"); sum=${sum%% *}
+        case " $KNOWN " in *" $sum "*) mv -- "$new" "$ROM"; echo "ROM taken from $1" >&2; return 0 ;; esac
+    fi
+    rm -f -- "$new"
+    return 1
+}
+look() {
+    local f
+    while IFS= read -r -d '' f; do take "$f" && return 0; done < <(
+        find "$FOLDER/roms" "$HOME/Downloads" "$HOME/Desktop" "$HOME/Documents" "$HOME/Games" "$HOME/Emulation/roms/gba" \
+             /run/media/*/Emulation/roms/gba /run/media/*/*/Emulation/roms/gba /run/media/*/*/roms \
+             -maxdepth 3 \( -iname '*.gba' -size ${SIZE}c -o -iname '*.zip' -size +1M -size -20M \) -print0 2> /dev/null)
+    return 1
+}
+if [ ! -f "$ROM" ] && ! look; then
+    say "Your game is needed once: Yu-Gi-Oh! World Championship Tournament 2004 for the Game Boy Advance, the European or American version, as a .gba or .zip file.
+
+Choose the file in the next window. (Or close it, put the file into Downloads and start again: it is then found by itself.)"
+    while :; do
+        file=$(choose) && [ -n "$file" ] || exit 0
+        take "$file" && break
+        say "That is not this game, or a changed version of it. Please choose another file."
+    done
+fi
+
+# A saved game from the phone, but only if there is none here yet: nothing is ever replaced.
+if [ ! -e "$SAVE" ]; then
+    while IFS= read -r -d '' file; do
+        if ask "A saved game was found: $file
+
+Go on with it here?"; then cp -- "$file" "$SAVE.new" && mv -- "$SAVE.new" "$SAVE"; break; fi
+    done < <(find "$HOME/Downloads" "$HOME/Desktop" "$HOME/Documents" -maxdepth 1 -iname '*wct2004*.sav' -size 32768c -print0 2> /dev/null)
+fi
+
+# The card patch and the settings of this version. Other patches a player put there stay.
+cp -r --no-preserve=mode "$HERE/payload/mods/." mods/ && cp --no-preserve=mode "$HERE/payload/game.toml" variants/wct2004/game.toml || { say "No space left in $FOLDER."; exit 1; }
+
+export WCT2004_FOLDER="$FOLDER" GBARECOMP_SELFHEAL_RECOMPILE=0
+"$HERE/bin/wct2004" --config "$FOLDER/variants/wct2004/game.toml" --no-launcher --fullscreen "$@" &
+game=$!
+trap 'kill -TERM $game 2> /dev/null' TERM INT HUP                # Steam's "Exit game": the game takes a snapshot, so wait for it
+while :; do wait $game; code=$?; kill -0 $game 2> /dev/null || break; done
+[ $code = 0 ] || [ $code -gt 128 ] || say "The game could not start (error $code). What happened is in $FOLDER/log.txt"
+exit $code

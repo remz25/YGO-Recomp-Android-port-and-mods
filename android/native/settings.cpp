@@ -6,6 +6,7 @@
 #include "recomp_runtime_ui.h"
 #include "runtime.h"
 
+#include <chrono>
 #include <cstring>
 #include <fstream>
 #include <iterator>
@@ -35,7 +36,7 @@ const Setting kSettings[] = {
      kPictures, static_cast<int>(std::size(kPictures)), "card_pictures.txt", card_art::picture_size, card_art::set_picture_size},
 };
 constexpr std::size_t kCount = std::size(kSettings);
-RecompRuntimeUiItem items[kCount];
+RecompRuntimeUiItem items[kCount + 1];
 
 const Setting* find(const char* key) {
     for (const Setting& s : kSettings)
@@ -58,7 +59,32 @@ int set(const char* key, int value) {
     return 1;
 }
 
+constexpr const char* kQuit = "wct2004.quit";
+void (*quit_game)() = nullptr;
+
+int action(const char* key) {
+    if (std::strcmp(key, kQuit) || !quit_game) return 0;
+    static std::chrono::steady_clock::time_point until{};
+    const auto now = std::chrono::steady_clock::now();
+    if (now > until) until = now + std::chrono::seconds(3);
+    else quit_game();
+    return 1;
+}
+
 }  // namespace
+
+void add_quit(gbarecomp::RunOptions& opts, void (*quit)()) {
+    quit_game = quit;
+    RecompRuntimeUiItem& item = items[kCount];
+    item = {};
+    item.key = kQuit;
+    item.section = "Game";
+    item.label = "Quit game";
+    item.description = "Select twice within 3 seconds to quit. The next start then begins at the title screen.";
+    item.type = RECOMP_RUNTIME_UI_ACTION;
+    opts.ui_extra_item_count = kCount + 1;
+    opts.ui_action = action;
+}
 
 void configure(gbarecomp::RunOptions& opts) {
     for (std::size_t i = 0; i < kCount; ++i) {

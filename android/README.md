@@ -13,6 +13,10 @@
 
 Needs Android 9 or later on a 64-bit ARM phone.
 
+## Steam Deck
+
+The same game as one AppImage, built with `steamdeck/build.sh`: [research/steam-deck.md](research/steam-deck.md).
+
 ## New cards
 `cards/cards.toml` lists the new cards and `cards/art/` holds their pictures
 (any size; shrunk to 72x80 and 64 colours). To change them:
