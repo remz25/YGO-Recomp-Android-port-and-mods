@@ -7,9 +7,9 @@ decks of 40 cards at random**; every card in them is owned, 120 in all. So there
 kept is the routine itself.
 
 At its end (`0x0808074C`) ours takes the cards of the first deck out of the trunk again and puts in the list of
-`cards/starter_deck.toml`. Decks 2 and 3, all other save data and running campaigns stay as they are.
+`cards/starter_decks.toml`. Decks 2 and 3 have lists of their own since 0.16.0 ([report](WCT2004_THREE_ELEMENTAL_STARTER_DECKS_REPORT.md)); running campaigns stay as they are.
 
-**Restore point:** delete `cards/starter_deck.toml` and run `make_patch.py`: three random decks again. The version before is
+**Restore point:** delete `cards/starter_decks.toml` and run `make_patch.py`: three random decks again. The version before is
 commit `9c10c5b`.
 
 ## The list

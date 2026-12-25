@@ -87,7 +87,7 @@ CUSTOM_AT, CUSTOM_MODE = 0xD00000, struct.pack("<I", 0x4B1D4B28)
 CUSTOM_SYSTEM = [(0x7A254, bytes.fromhex("5849a00040180368"), 2), (0x2743C, bytes.fromhex("0021221c69f068f9"), 4),
                  (0x7A3DC, bytes.fromhex("3249202208f0f2ff"), 5),
                  (0x8074C, bytes.fromhex("38bc9846a146aa46"), 6)]
-STARTER_DECK = struct.pack("<I", 0x4B1D4B29)       # followed by 80 card numbers in custom.bin      # (routine, its bytes, entry)
+STARTER_DECK = struct.pack("<I", 0x4B1D4B29)       # followed by 3 x 80 card numbers in custom.bin      # (routine, its bytes, entry)
 CHAMPIONSHIP_DECKS = struct.pack("<I", 0x4B1D4B27)
 DECK_TABLE = 0xC483EC                           # by opponent: u32 address of the Konami IDs, u16 count, u32 notes
 CHAMPIONSHIP_SYSTEM = [(0x74798, bytes.fromhex("f0b54f464646c0b4"), 16), (0x7CFF4, bytes.fromhex("0a480b4c0b494318"), 15), (0x876C4, bytes.fromhex("5b480021fbf79ef9"), 4), (0xC501E4, bytes.fromhex("c17d0808"), 5),
@@ -320,13 +320,17 @@ def custom(rom, championship_mode, konami_ids):
     code, hooks = (HERE / "custom/custom.bin").read_bytes(), {}
     assert code.count(CUSTOM_MODE) == 1 and code.count(STARTER_DECK) == 1
     code = code.replace(CUSTOM_MODE, struct.pack("<I", championship_mode))
-    if (HERE / "starter_deck.toml").exists():
-        ids = deck_list("starter_deck.toml", tomllib.loads((HERE / "starter_deck.toml").read_text("utf-8")), konami_ids)
+    if (HERE / "starter_decks.toml").exists():
+        decks = tomllib.loads((HERE / "starter_decks.toml").read_text("utf-8"))["deck"]
         numbers = {struct.unpack_from("<H", rom, 0x99A64 + 2 * n)[0]: n for n in range(1, 1139)}
-        cards = [numbers[i] for i in ids]
         at = code.index(STARTER_DECK) + 4
-        assert len(cards) <= 80 and not any(code[at:at + 160])
-        code = code[:at] + struct.pack(f"<{len(cards)}H", *cards) + code[at + 2 * len(cards):]
+        if len(decks) > 3 or any(code[at:at + 3 * 160]):
+            sys.exit("starter_decks.toml: the game has room for three decks")
+        for i, deck in enumerate(decks):
+            cards = [numbers[c] for c in deck_list(f"starter_decks.toml: {deck['name']}", deck, konami_ids)]
+            assert len(cards) <= 80
+            here = at + 160 * i
+            code = code[:here] + struct.pack(f"<{len(cards)}H", *cards) + code[here + 2 * len(cards):]
     for hook, before, entry in CUSTOM_SYSTEM:
         if rom[hook:hook + len(before)] != before:
             sys.exit(f"Customisation: the game's code is not as expected at {hook:#x}")

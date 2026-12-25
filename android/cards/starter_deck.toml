@@ -1,8 +1,0 @@
-# "Verdant Dominion": the first of the three decks a new campaign starts with. make_patch.py writes it.
-# The game itself draws all three at random; the second and the third still are. Without this file the first is too.
-# Nothing is filled up or swapped. A campaign already begun keeps its decks and cards.
-
-monsters = {"Goblin Attack Force" = 2, "Giant Rat" = 3, "Sword Arm of Dragon" = 2, "Trakadon" = 2, "Jirai Gumo" = 2, "Big Shield Gardna" = 2, "Giant Soldier of Stone" = 2, "Moss Golem" = 2, "Stone D." = 1, "Arsenal Bug" = 1, "Gamma The Magnet Warrior" = 1, "Prevent Rat" = 1, "Earthbound Spirit" = 1}
-spells = {"Wasteland" = 2, "Axe of Despair" = 2, "Rush Recklessly" = 2, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Pot of Greed" = 1, "Heavy Storm" = 1}
-traps = {"Mirror Force" = 1, "Torrential Tribute" = 1, "Trap Hole" = 2, "Widespread Ruin" = 2, "Magic Cylinder" = 1}
-fusion = {"Ancient Verdant Dragon" = 1}

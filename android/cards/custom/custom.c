@@ -589,17 +589,19 @@ void back_fade(const u16 *from, u32 bright) {
 
 // ---- the first deck of a new campaign ----
 
-static const struct { u32 mark; u16 card[RECIPE_CARDS]; } starter = { 0x4B1D4B29, { 0 } };      // make_patch.py: starter_deck.toml
+static const struct { u32 mark; u16 card[3][RECIPE_CARDS]; } starter = { 0x4B1D4B29, { { 0 } } };      // make_patch.py: starter_decks.toml
 
-// Instead of the first deck that the game has just drawn: its cards leave the trunk again, these come.
+// Instead of the decks that the game has just drawn: their cards leave the trunk again, these come. A place without a list keeps its own.
 void starter_deck(void) {
-    const volatile u16 *card = starter.card;                    // filled in after compiling
-    u16 *deck = DECK(0);
-    if (!card[0]) return;
-    for (u32 i = 0; i < DECK_SIZE(0); i++) { OWNED[deck[i]]--; deck[i] = 0; }
-    u32 n = 0;
-    for (; n < RECIPE_CARDS && card[n]; n++) { deck[n] = card[n]; OWNED[card[n]]++; }
-    DECK_SIZE(0) = n;
+    for (u32 d = 0; d < 3; d++) {
+        const volatile u16 *card = starter.card[d];             // filled in after compiling
+        u16 *deck = DECK(d);
+        if (!card[0]) continue;
+        for (u32 i = 0; i < DECK_SIZE(d); i++) { OWNED[deck[i]]--; deck[i] = 0; }
+        u32 n = 0;
+        for (; n < RECIPE_CARDS && card[n]; n++) { deck[n] = card[n]; OWNED[card[n]]++; }
+        DECK_SIZE(d) = n;
+    }
 }
 
 // ---- the mode ----

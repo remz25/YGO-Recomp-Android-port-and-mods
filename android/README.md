@@ -78,12 +78,12 @@ Options > Championship & Customise has three more entries:
 Recipes, field, card back and the Championship lie in a part of the save file that the original game leaves empty; the campaign's
 save stays as it was. Code: [cards/custom](cards/custom), test: `cards/tests/deck_recipes.py`.
 
-## Starter deck
+## Starter decks
 
-A new campaign starts with three decks that the game draws at random. The first is now "Verdant Dominion", 40 EARTH
-cards and Ancient Verdant Dragon ([cards/starter_deck.toml](cards/starter_deck.toml), [report](research/starter-deck.md)).
-The other two are drawn as before, and a campaign already begun changes nothing. Delete the file and run
-`make_patch.py` to have three random decks again.
+The game draws three decks at random when a campaign begins. Ours take their places: Verdant Dominion (EARTH), Crimson Inferno (FIRE) and
+Tidal Depths (WATER), 40 cards and a Convergence Sovereign each ([cards/starter_decks.toml](cards/starter_decks.toml),
+[report](research/starter-decks/WCT2004_THREE_ELEMENTAL_STARTER_DECKS_REPORT.md)). A campaign already begun changes nothing.
+Delete the file and run `make_patch.py` to have random decks again.
 
 ## Duel effects and card animations
 The app draws them over the finished picture; the game's own data and rules are not touched.

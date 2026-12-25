@@ -256,8 +256,8 @@ def test_backs():
 
 
 def test_starter_deck():
-    """The end of the game's routine that draws the decks of a new campaign: only the first is another one."""
-    want = tomllib.loads((HERE / "starter_deck.toml").read_text("utf-8"))
+    """The end of the game's routine that draws the decks of a new campaign: ours take their places."""
+    want = tomllib.loads((HERE / "starter_decks.toml").read_text("utf-8"))["deck"]
     name = lambda c: (at := 0x56E00C + struct.unpack_from("<I", ROM, 0x58ACF4 + 24 * (c - 1) + 4)[0], ROM[at:ROM.index(0, at)].decode("latin1"))[1]
     for size in (40, 45):
         drawn = [MAIN[7 * i % 60 + 100 * d] for d in range(3) for i in range(size)]
@@ -274,17 +274,21 @@ def test_starter_deck():
         assert g.u.reg_read(UC_ARM_REG_PC) & ~1 == 0x8080754 and g.u.reg_read(UC_ARM_REG_SP) == stack + 12
         assert [g.u.reg_read(r) for r in (UC_ARM_REG_R8, UC_ARM_REG_R9, UC_ARM_REG_R10)] == [8, 9, 10]
         now = g.r(SAVE, 0x14B0)
-        n = struct.unpack_from("<H", now, 0x140A)[0]
-        cards = struct.unpack_from("<128H", now, 0x100A)
-        assert not any(cards[n:]) and now[0x110A:0x130A] == bytes(save[0x110A:0x130A]) and now[0x140C:] == bytes(save[0x140C:])
-        found = {}
-        for c in cards[:n]: found[name(c)] = found.get(name(c), 0) + 1
-        assert found == {k: v for group in ("monsters", "spells", "traps", "fusion") for k, v in want[group].items()}
         own = [0] * 0x800
-        for c in list(cards[:n]) + drawn[size:]: own[c] += 1
-        assert list(now[6:0x806]) == own
+        for d in range(3):
+            n = struct.unpack_from("<H", now, 0x140A + 2 * d)[0]
+            cards = struct.unpack_from("<128H", now, 0x100A + 256 * d)
+            if d < len(want):
+                found = {}
+                for c in cards[:n]: found[name(c)] = found.get(name(c), 0) + 1
+                assert found == {k: v for group in ("monsters", "spells", "traps", "fusion") for k, v in want[d][group].items()}
+            else:
+                assert list(cards[:n]) == drawn[d * size:(d + 1) * size]
+            assert not any(cards[n:])
+            for c in cards[:n]: own[c] += 1
+        assert list(now[6:0x806]) == own and now[0x1410:] == bytes(save[0x1410:])
         g.w(SAVE + 0x806, b"\x03" * 0x800)
-        assert g.call(0x8085758, 0) & 0xFF == 0                       # the game itself accepts the deck
+        for d in range(3): assert g.call(0x8085758, d) & 0xFF == 0        # the game itself accepts the decks
 
 
 def test_view():
