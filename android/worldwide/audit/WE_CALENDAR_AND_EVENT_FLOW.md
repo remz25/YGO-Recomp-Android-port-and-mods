@@ -57,7 +57,7 @@ One list of events, each with: kind, week, deadline, status (hidden, announced, 
 * Open from Sunday to Saturday of that week (from Monday in weeks 25, 49 and 53, when a cup ends on the Sunday). Eight players, two groups of four, three group matches, then semi-final and final: 5 to 7 duels for the winner.
 * The player may play one match after another or pause between them; saved after every match. **Proposal:** the whole tournament costs one day, when it ends.
 * Other players' matches are decided by strength and chance, once, and saved, so that switching off cannot change them.
-* Decided by you: one duel a match, final best of three. A draw in the knockout rounds is replayed. Giving up counts as a loss.
+* Decided by you: one duel a match, final best of three. A draw in the knockout rounds is replayed. A duel interrupted by switching off is played again (surrendering is a loss).
 * Equal wins in a group: match against each other, then a decider drawn at the start and shown. In the group phase a draw gives half a win (**proposal**).
 * Winner's prize: any one pack already open. Never a boss pack.
 

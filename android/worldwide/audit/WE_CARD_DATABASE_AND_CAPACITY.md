@@ -9,7 +9,7 @@ The game uses a **card number** (1-1086) and a **card ID**. Numbers 1083-1086 ar
 | number to ID | `0x833C80` | u16; 607 references in the code |
 | ID to number | `0x8355FC` | u16, 2048 places, 108 references |
 | stats | `0x832B84` | u32: DEF/10, ATK/10, kind, type, level, Attribute; 692 references |
-| pictures | `0x3961E4` | 4320 bytes, 72x80, 6 bits a pixel |
+| pictures | `0x3964E4` | 4320 bytes, 72x80, 6 bits a pixel |
 | palettes | `0x810C04` | 64 colours |
 | names, 6 languages | English lists at `0x385524` and `0x8365FC` | 64 bytes each |
 | text offsets, 6 languages | `0x953AC0`, step `0x2000` | u32 |

@@ -251,6 +251,13 @@ int list_for(u32 p, u32 id, u32 x, u32 y) {
     for (u32 i = 0; i < LIST_COUNT; i++) if (!is_ours(LIST[i])) LIST[n] = LIST[i], LIST_KIND[n++] = LIST_KIND[i];
     return LIST_COUNT = n;
 }
+// ... and with nothing else in the Fusion Deck Cyber-Stein must not take Life Points for nothing. In the effect table as its condition.
+F(game_stein, 0x35C38, u32, Entry *, u32, u32);
+u32 stein(Entry *e, u32 a, u32 b) {
+    u32 p = e->who & 1;
+    for (u32 i = 0; i < SIDE(p, N_FUSION, u8); i++) if (!is_ours(PILE(p, FUSION)[i])) return game_stein(e, a, b);
+    return 0;
+}
 
 // ---------------------------------------------------------------- what they do on the field
 

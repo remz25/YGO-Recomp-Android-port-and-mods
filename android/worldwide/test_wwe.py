@@ -308,9 +308,11 @@ def t_cup_lost():
     check("the final lost: no title, no pack", s["cup"] == OVER and s["champion"] == 4 and s["titles"] == 0 and s["reward"] == 0 and g.day() == 23, s)
     g = Game(22, blk=dict(base, cup=GROUPS, cup_round=1)); g.overview(); g.item(1); g.until(lambda: g.on(P_CUP), "", 20); g.press("a", 40); g.to_duel(); c = g.chip()
     g = Game(chip=c); ok = g.until(lambda: g.page() == P_SAY, "", 40); g.run(300); g.shot(); g.until(lambda: g.on(P_CUP), wait=20); g.shot(); s = g.block()
-    check("switched off in a duel of the Championship: that duel is lost, the Championship goes on", ok and s["cup_round"] == 2 and s["result"][2] == 2 and s["cup"] == GROUPS and s["playing"] == 0, s)
-    g = Game(22, blk=dict(base, playing=2)); g.until(lambda: g.page() == P_SAY, "", 40); g.map(); s = g.block()
-    check("  in the semi-final: out, and the day is over", s["cup"] == OVER and g.day() == 23 and g.mode() in ("day", "map"), (s, g.day(), g.mode()))
+    check("switched off in a duel of the Championship: nothing is decided, the overview comes back", ok and s["cup_round"] == 1 and s["cup"] == GROUPS and s["playing"] == 0, s)
+    match(g, "won"); g.until(lambda: g.block()["cup_round"] == 2); s = g.block()
+    check("  the duel is played again and counts once", s["cup_round"] == 2 and s["result"][2] == 1, s)
+    g = Game(22, blk=dict(base, playing=2)); g.until(lambda: g.page() == P_SAY, "", 40); g.until(lambda: g.on(P_CUP), wait=20); s = g.block()
+    check("  in the semi-final: still in it, the day is not over", s["cup"] == SEMI and s["playing"] == 0 and g.day() == 22 and g.on(P_CUP), (s, g.day(), g.mode()))
     g.sheet("championship_lost")
 
 
@@ -358,13 +360,17 @@ def t_old():
     g.sheet("old_events")
 
 
-if __name__ == "__main__":
+def main(doc, tests):
+    global FOLDER, ROM, BASE
     a = sys.argv[1:]
     FOLDER = None
     if "--pictures" in a: i = a.index("--pictures"); FOLDER = a[i + 1]; os.makedirs(FOLDER, exist_ok=True); del a[i:i + 2]
-    if len(a) < 2: sys.exit(__doc__)
+    if len(a) < 2: sys.exit(doc)
     ROM, BASE = open(a[0], "rb").read(), open(a[1], "rb").read()[:0x21E0]
-    tests = {k[2:]: v for k, v in list(globals().items()) if k.startswith("t_") and k != "t_bosses"}
     for n in a[2:] or tests: print(n); Game.pictures.clear(); tests[n]()
     print("%d failed" % len(failed) if failed else "all passed")
     sys.exit(bool(failed))
+
+
+if __name__ == "__main__":
+    main(__doc__, {k[2:]: v for k, v in list(globals().items()) if k.startswith("t_") and k != "t_bosses"})

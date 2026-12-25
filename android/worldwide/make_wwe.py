@@ -108,7 +108,7 @@ def patch(rom):
     code = open(os.path.join(HERE, "hack", "wwe.bin"), "rb").read()
     rom[CODE:CODE + len(code)] = code
     day_begins, map_step, map_chosen, map_duel_over, make_deck, make_our_pack, new_game, speech_, background = struct.unpack_from("<9I", code)
-    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve) = struct.unpack_from("<12I", code, 36)
+    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein) = struct.unpack_from("<13I", code, 36)
 
     def pointer(at, old, new):
         assert u32(at) == old, hex(at)
@@ -173,6 +173,9 @@ def patch(rom):
     free = free + 3 & ~3
     assert not bytes(rom[free:free + len(table)]).strip(b"\0\xff")
     rom[free:free + len(table)] = table
+    at = free + 24 * 72 + 12                                        # Cyber-Stein's condition
+    assert u32(at - 12) == 0x1A3
+    pointer(at, 0x8035C39, stein)
     where, by = added_cards.literals(rom)
     assert len(where[0x8000000 + EFFECTS]) == 11
     for p in where[0x8000000 + EFFECTS]: pointer(p, 0x8000000 + EFFECTS, 0x8000000 + free)
