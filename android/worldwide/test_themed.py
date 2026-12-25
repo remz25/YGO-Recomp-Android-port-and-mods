@@ -8,6 +8,7 @@ import test_wwe as T
 from test_converge import *
 from test_others import hand, play, SET, SUMMON, ACTIVATE
 from test_gods import field, small, reborn
+from test_progress import chosen
 from test_animations import LIST, watch
 
 CYBER, TWIN, END, BOND, GOLEM, ZABORG, GRANMARG, MOBIUS, THESTALOS, RAIZA, CAIUS = range(1147, 1158)
@@ -68,9 +69,9 @@ def not_tributed():
 
 
 def monarch_computer():
-    d = Duel(later=True); learn(d); g = d.g; a, b, c = small(3); hole = named("Trap Hole")[0]
+    d = Duel(later=True); learn(d); g = d.g; a, b, c = small(3); hole = named("Heavy Storm")[0]
     def turn(who, mine=(), spells=(), theirs=(a,), hand_=(22, 23)):
-        field(d, list(mine), list(theirs), hand=list(hand_), their_hand=[who]); [lay(g, 0, 5 + z, abs(s), s > 0) for z, s in enumerate(spells)]; pile(g, 1, DECK, [24] * 20); pile(g, 0, GRAVE, []); pile(g, 1, GRAVE, []); computer_turn(d); return who in on_field(g, 1)[:5]
+        field(d, list(mine), list(theirs), hand=list(hand_), their_hand=[who]); [g.write(SIDE(p), struct.pack("<H", 8000)) for p in (0, 1)]; [lay(g, 0, 5 + z, abs(s), s > 0) for z, s in enumerate(spells)]; pile(g, 1, DECK, [named("Polymerization")[0]] * 20); pile(g, 0, GRAVE, []); pile(g, 1, GRAVE, []); computer_turn(d); return who in on_field(g, 1)[:5]
     big = cards(1, atk=2000)[0]
     for who, n in ((ZABORG, "Zaborg"), (CAIUS, "Caius"), (RAIZA, "Raiza")):
         ok = turn(who, [b, big]); check(f"the computer's {n} takes the strongest of the player's monsters", ok and big not in on_field(g, 0)[:5], (ok, on_field(g, 0)[:5], in_pile(g, 0, GRAVE), on_field(g, 1)[:5]))
@@ -112,9 +113,7 @@ def cyber_computer():
 def golem():
     d = Duel(later=True); learn(d); g = d.g; a, b, c, e = small(4); again, mirror = named("Monster Reborn")[0], named("Mirror Force")[0]
     wall = next(n for n in range(1, 1087) if stat(n) >> 18 & 3 == 0 and stat(n) >> 20 & 31 < 20 and dfn(n) == 2000 and atk(n) < 2000)
-    d.case([a, b], hand=[GOLEM, 22]); hand(d, 0, SUMMON); g.press("a", 60)
-    for z in (0, 1): to(g, 0, 0, z); g.press("a", 60)
-    g.press("a", 60); d.resolve(); g.run(150); d.resolve(); f = on_field(g, 0)[:5]; check("two Tributes: 3000 and 3000", GOLEM in f and d.worth(0, f.index(GOLEM)) == (3000, 3000), f)
+    d.case([a, b], hand=[GOLEM, 22]); d.listed = True; hand(d, 0, SUMMON); g.press("a", 60); chosen(d, GOLEM); d.resolve(); g.run(150); f = on_field(g, 0)[:5]; check("two Tributes: 3000 and 3000", GOLEM in f and d.worth(0, f.index(GOLEM)) == (3000, 3000), f)
     d.case([], [b], hand=[again, 22], grave=[GOLEM]); ok = hand(d, 0, ACTIVATE); check("Monster Reborn cannot bring it", not ok, on_field(g, 0)[:5]); d.leave()
     d.case([], [b], hand=[again, 22], grave=[a]); check("  (another monster it can)", hand(d, 0, ACTIVATE)); d.leave()
     d.case([GOLEM], [wall]); g.write(zone(1, 0) + 6, [g.u8(zone(1, 0) + 6) | 1]); battle(d, 0, 0); check("it attacks 2000 DEF: the difference is damage", points(g, 1) == 7000 and on_field(g, 1)[0] == 0, (points(g, 1), on_field(g, 1)[:2]))
@@ -133,11 +132,11 @@ def fuse(d, spell, monster, i=0, zones=()):
     g = d.g
     if not hand(d, i, ACTIVATE): d.leave(); return False
     listed = False; zones = list(zones)
-    for _ in range(30):
+    for _ in range(60):
         if monster in on_field(g, 0)[:5]: break
         if message(g): g.press("a", 60)
         elif g.u8(STEP) == 126 and not listed: listed = True; g.run(40); g.shot(); g.press("right", 16); g.press("a", 60)
-        elif zones and resolving(g): to(g, *zones.pop(0)); g.press("a", 60)
+        elif zones and resolving(g): z = zones.pop(0); zones.append(z); to(g, *z); g.press("a", 60)
         elif quiet(g): break
         else: g.run(30)
         g.shot()
@@ -163,7 +162,8 @@ def fusions():
 def bonds():
     d = Duel(later=True); learn(d); g = d.g; a, b, c = small(3); f_, m1, m2 = named("Flame Swordsman")[0], named("Flame Manipulator")[0], named("Masaki the Legendary Swordsman")[0]
     def case(mine, hand_, fusion=(TWIN, END), theirs=()): d.case(mine, theirs, hand=hand_, fusion=list(fusion)); pile(g, 0, GRAVE, []); g.run(4)
-    def end(): pile(g, 1, HAND, [22]); pile(g, 1, DECK, [24] * 20); pile(g, 0, DECK, [22] * 20); return computer_turn(d)
+    poly = named("Polymerization")[0]
+    def end(): [g.write(zone(1, z), bytes(0x94)) for z in range(5)]; pile(g, 1, HAND, [poly]); pile(g, 1, DECK, [poly] * 20); pile(g, 0, DECK, [22] * 20); return computer_turn(d)
     case([CYBER, CYBER], [BOND, 22], [TWIN]); ok = fuse(d, BOND, TWIN, zones=[(0, 0, 0), (0, 0, 1)]); f = on_field(g, 0)[:5]
     check("Power Bond: Cyber Twin Dragon with twice his ATK", ok and TWIN in f and d.worth(0, f.index(TWIN)) == (5600, 2100), (ok, f, state(g)))
     p = points(g, 0); end(); check("  2800 damage in the End Phase, once", points(g, 0) == p - 2800 and not state(g)[10], (p, points(g, 0), state(g)))
@@ -190,6 +190,22 @@ def attacks():
     g.sheet("themed_attacks", 6)
 
 
-PARTS = {k: v for k, v in list(globals().items()) if k in ("monarchs", "not_tributed", "monarch_computer", "cyber", "cyber_computer", "golem", "fusions", "bonds", "attacks")}
+def bond_computer():
+    """Its Power Bond: when it is worth the price; what it Fusion Summons; its End Phase; and Ancient Gear Golem in its hands."""
+    d = Duel(later=True); learn(d); g = d.g; a, b, c = small(3); poly, mirror = named("Polymerization")[0], named("Mirror Force")[0]; big = cards(1, atk=3000)[0]
+    def turn(theirs, hand_, fusion, mine=(big,), lp=8000, my=8000):
+        field(d, list(mine), list(theirs), hand=[22, 23], their_hand=hand_); pile(g, 1, FUSION, list(fusion)); pile(g, 1, DECK, [mirror] * 20); pile(g, 1, GRAVE, [])
+        g.write(SIDE(1), struct.pack("<H", lp)); g.write(SIDE(0), struct.pack("<H", my)); computer_turn(d); return on_field(g, 1)[:5]
+    f = turn([CYBER, CYBER], [BOND], [TWIN]); check("the computer Fusion Summons Cyber Twin with Power Bond, attacks with 5600, twice", TWIN in f and BOND in in_pile(g, 1, GRAVE) and points(g, 0) == 0, (f, points(g, 0), points(g, 1), in_pile(g, 1, GRAVE)))
+    f = turn([CYBER, CYBER], [BOND, CYBER], [TWIN, END]); check("three: Cyber End, the strongest", END in f and TWIN not in f, (f, points(g, 0), points(g, 1)))
+    f = turn([CYBER, CYBER], [BOND], [TWIN], lp=2500); check("2500 Life Points, no victory by it: it keeps the card", BOND in in_pile(g, 1, HAND) + on_field(g, 1) and TWIN not in f, (f, in_pile(g, 1, HAND)))
+    f = turn([CYBER], [BOND], [TWIN]); check("one Cyber Dragon: nothing", TWIN not in f and BOND not in in_pile(g, 1, GRAVE), f)
+    f = turn([a, b], [GOLEM], [], mine=[cards(1, atk=2000)[0]]); check("it Summons Ancient Gear Golem with two Tributes", GOLEM in f and in_pile(g, 1, GRAVE)[:2].count(a) + in_pile(g, 1, GRAVE)[:2].count(b) == 2, (f, in_pile(g, 1, GRAVE)))
+    field(d, [c], [GOLEM], hand=[22], their_hand=[poly]); lay(g, 0, 5, mirror, 0); g.write(zone(0, 5) + 0x91, [4]); pile(g, 1, DECK, [poly] * 20); computer_turn(d)
+    check("its Golem attacks: the player is not asked about Mirror Force", mirror in on_field(g, 0)[5:10] and GOLEM in on_field(g, 1)[:5] and c not in on_field(g, 0)[:5], (on_field(g, 0), on_field(g, 1)[:5]))
+    g.sheet("themed_bond_computer", 6)
+
+
+PARTS = {k: v for k, v in list(globals().items()) if k in ("monarchs", "not_tributed", "monarch_computer", "cyber", "cyber_computer", "golem", "fusions", "bonds", "attacks", "bond_computer")}
 if __name__ == "__main__":
     T.main(__doc__, PARTS)

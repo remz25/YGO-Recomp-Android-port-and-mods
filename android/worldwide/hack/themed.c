@@ -62,6 +62,7 @@ static void themed_arrival(u32 p, u32 z, u32 how) {
     td->coming = td->tributed = 0;
     if (z > 4) return;
     td->power[p][z] = 0;
+    if (how == 7 && power && p) ZONE(p, z)[6] = ZONE(p, z)[6] & ~1;  // the computer chose by the printed ATK; it paid for an attack
     if (how == 7 && power) { td->power[p][z] = word | 0x8000; td->owed[p] = td->owed[p] + original_atk(word); }
     if (how == 5 && tributed && is_monarch(word)) cv->arrived = 1 + p + 2 * z, cv->arrived_card = word;
 }
