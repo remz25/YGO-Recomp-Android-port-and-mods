@@ -17,13 +17,14 @@ GBA ROM for emulators, a second game beside the 2004 one. The game's own cards, 
 | Real pictures on the small cards of a duel, instead of black | implemented, tested |
 | Toon Kingdom, a new Field Spell: all Toon monsters on the field gain 500 ATK and DEF. Pegasus' field and in his pack; the computer plays it | implemented, tested |
 | Added cards cannot be traded by link cable: the original game does not know them | implemented, its routine tested alone |
-| Animations for key cards as in 2004, further cards of 2004 | proposed |
+| Animations with sound for 24 key cards, those of the 2004 version; B ends them | implemented, tested |
+| Further cards of 2004 | proposed |
 
 Data: [expanded.toml](../worldwide/expanded.toml) (bosses, Championship), [convergence.toml](../worldwide/convergence.toml) (added cards). Code: [worldwide/hack](../worldwide/hack). What was found out before: `worldwide/audit`.
 
 ## Tests
 
-All in mGBA with the built ROM; the last build, except for idle duels and speed (the one before Toon Kingdom or earlier). They need a save of a started campaign.
+All in mGBA with the built ROM; the last build, except for the idle duels (an earlier one). They need a save of a started campaign.
 
 | Program | Looks at | Result |
 |---|---|---|
@@ -31,7 +32,10 @@ All in mGBA with the built ROM; the last build, except for idle duels and speed 
 | `test_converge.py`, 11 parts | each of the 26 monsters, what must be refused, battles, activated effects, the computer, deck editor and save, trade, Toon Kingdom | PASS, 137 checks |
 | `test_pictures.py`, 10 parts | 16 and 17 different cards at once; a long duel against each of the 9 bosses: every face-up card shows its own picture | PASS |
 | Idle duels against all 9 bosses | hangs: none; 8 of 9 summoned a Convergence Monster, the Rare Hunter did not | PASS |
-| Speed with and without small pictures, two duels | frames without a new picture: 95 and 128 of 5800 with, 76 and 179 without | no difference to be seen |
+| Speed with and without small pictures, two duels (earlier build) | frames without a new picture: 95 and 128 of 5800 with, 76 and 179 without | no difference to be seen |
+| Speed of duels before and after the animations came in, bosses 2 and 9 | 274 and 283 before, 257 and 285 after, of 12400 | no difference to be seen |
+| Animation when there is no room for its tiles | | NOT TESTED |
+| `test_animations.py`, 9 parts | each of the 24 cards: shown to its end, then its effect; ended with B, effect and screen are the same afterwards; negated by Solemn Judgment: nothing shown; played by the computer; six sounds compared sample by sample | PASS, 63 checks |
 | Trade between two consoles | | NOT TESTED |
 | The game's own tournaments played from beginning to end | | NOT TESTED |
 | Real hardware, other emulators than mGBA | | NOT TESTED |
@@ -42,8 +46,17 @@ The work is done by [gba/faces.h](../gba/faces.h), the same code as in the 2004 
 
 - The window on the small cards is one pixel larger, the first tiles of the six colours lie 64 apart, each with an upright, two turning and a sideways face.
 - Tiles for the field: the turning faces, which the game also loads for the field but shows as sprites only (192). Everything from 723 to 942 belongs to the message window, which clears it whatever its size.
-- Colours for the field: rows 11 to 15. Rows 9 and 10 are the large card's that comes up at a summon. From the sixth different card on, cards share a row with the closest colours: at most 4.5 of 31 off on average.
+- Colours for the field: rows 11 to 15. Rows 9 and 10 are the large card's that comes up at a summon. From the sixth different card on, cards share a row with the closest colours: at most 4.5 of 31 off on average, except while something lies over the card.
 - Tiles for sprites: 800-863 and 944-1023; if the game itself shows something from there, it gets it back at once.
+
+## Animations
+
+`worldwide/animations.py` lays the films of `gba/films.xz` and Raigeki's pictures behind the original 16 MB, so the ROM has 32 MB (the game saves in SRAM, which that does not touch). The player is [gba/animations.h](../gba/animations.h), the same code as in 2004.
+
+- The effect table is a copy of ours, so the 24 cards simply get another routine there. It asks `film_step` first and answers "call me again" until the film is over. No routine of the game is changed.
+- The game's mixer has six channels and two rings of 704 samples at 0x03005314, left and right, played at 19997 a second. `mix_sound` follows at its end (0x0809452C) and adds the sound to what was just mixed. The 2004 sounds have 21024 a second and are converted when the ROM is made.
+- Scroll of the field: 0x03004464. Step of the effect being carried out: 0x02017B20.
+- Bell of Destruction is this game's name for Ring of Destruction. Bottomless Trap Hole does not exist here.
 
 ## How the computer decides on Field Spells
 

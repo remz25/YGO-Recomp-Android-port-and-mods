@@ -3,7 +3,7 @@
         .word   day_begins, map_step, map_chosen, map_duel_over, make_deck, make_our_pack, new_game, speech, background
 @ converge.c
         .word   menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, frame_view, frame_summon, frame_summon_2, frame_list, frame_shown
-        .word   sprite_face_hook, field_face_hook, draw_field_hook, add_sprite_hook, add_scaled_hook, upload_hook, look_of
+        .word   sprite_face_hook, field_face_hook, draw_field_hook, add_sprite_hook, add_scaled_hook, upload_hook, look_of, raigeki, film_step, mixer_hook
 
 @ Link trade, right after a card was chosen from the trunk: r0 = its place (r1 + r2), r3 = its number, 0 = none. A card that we added counts as
 @ none: Convergence Monsters come from the Shadow Encounters only, and the original game knows none of them.
@@ -166,11 +166,41 @@ add_scaled_hook:
 @ 0x080896B0: once a frame sprites and layers go to the screen.
         .thumb_func
 upload_hook:
-        push    {r4, r5, r6, r7, lr}
+        push    {lr}
         bl      every_frame
+        bl      1f
+        bl      after_upload
+        pop     {r0}
+        bx      r0
+1:      push    {r4, r5, r6, r7, lr}
         mov     r7, r8
         push    {r7}
         movs    r4, #0
         ldr     r0, =0x080896B8 | 1
         bx      r0
         .pool
+
+@ 0x0809452C, the end of the game's mixer, 8 bytes
+        .arm
+        .align  2
+mixer_hook:
+        ldr     r0, =mix_sound
+        mov     lr, pc
+        bx      r0
+        pop     {r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
+        bx      lr
+        .pool
+        .thumb
+
+@ The compiler's divisions, by the BIOS; ours are of small positive numbers.
+        .global __aeabi_idiv, __aeabi_uidiv, __aeabi_idivmod, __aeabi_uidivmod
+        .thumb_func
+__aeabi_idiv:
+        .thumb_func
+__aeabi_uidiv:
+        .thumb_func
+__aeabi_idivmod:
+        .thumb_func
+__aeabi_uidivmod:
+        svc     #6                              @ r0 = result, r1 = rest; changes r3
+        bx      lr

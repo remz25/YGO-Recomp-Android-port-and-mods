@@ -13,6 +13,7 @@ sys.path.insert(1, os.path.join(HERE, "../cards"))
 import make_patch
 sys.path.insert(1, os.path.join(HERE, "../gba"))
 import make_gba
+import animations
 CODE, DATA, END = 0xBC0000, 0xBD0000, 0xBE0000
 THUMBS = 0xD10000                                                   # pictures.c too
 FRAME = 0xD00000                                                    # hack/stubs.s knows it too
@@ -116,7 +117,7 @@ def patch(rom):
     code = open(os.path.join(HERE, "hack", "wwe.bin"), "rb").read()
     rom[CODE:CODE + len(code)] = code
     day_begins, map_step, map_chosen, map_duel_over, make_deck, make_our_pack, new_game, speech_, background = struct.unpack_from("<9I", code)
-    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<26I", code, 36)
+    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<29I", code, 36)
 
     def pointer(at, old, new):
         assert u32(at) == old, hex(at)
@@ -237,6 +238,9 @@ def patch(rom):
     rom[twice:twice + size] = rom[added_cards.NEW_NUMBERS:added_cards.NEW_NUMBERS + size]
     struct.pack_into("<H", rom, twice + 2 * new["Supreme General, World Conqueror"], 0x538)
     for a in (0x582EE, 0x59BAC): pointer(by[a], 0x8000000 + added_cards.NEW_NUMBERS, 0x8000000 + twice)
+    # ---- animations of the key cards ----
+    effect_table = u32(min(where[0x8000000 + EFFECTS])) - 0x8000000
+    rom = animations.lay(rom, effect_table, COUNT + len(ids), {**number, **new}, lambda n: u16(added_cards.NEW_NUMBERS + 2 * n), *rest[12:15])
     return bytes(rom)
 
 

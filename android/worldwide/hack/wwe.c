@@ -7,7 +7,7 @@
 
 void *memcpy(void *to, const void *from, u32 n) { volatile u8 *t = to; const u8 *f = from; while (n--) *t++ = *f++; return to; }
 void *memset(void *to, int v, u32 n) { volatile u8 *t = to; while (n--) *t++ = v; return to; }
-u32 __aeabi_uidiv(u32 n, u32 d) { volatile u32 q = 0; while (n >= d) n -= d, q++; return q; }
+u32 __aeabi_uidiv(u32 n, u32 d);                                  // stubs.s, as all divisions
 
 // ---- expanded.toml, laid down behind the code ----
 

@@ -58,7 +58,7 @@ As `native/card_effects.cpp`: the field darkens, a bolt strikes each monster of 
 sprites and 192 tiles, with one colour row for light (added to the picture) and one for solid things. The result, `films.xz`, is in the repository; only changing it needs a C++ compiler:
 `python3 gba/films.py gba/films.xz [folder for sheets that compare both]`.
 
-- `film_step` in `hack.c` plays them while the effect's routine answers "call me again"; the next drawing's tiles are loaded beside the ones shown.
+- `film_step` in `animations.h` plays them while the effect's routine answers "call me again"; the next drawing's tiles are loaded beside the ones shown.
 - Films around a target (Ring of Destruction, Mystical Space Typhoon, the Trap Holes) go to the card's place; those that belong to the field (Mirror Force, Swords, burn cards, Raimei) move with it.
 - Our sprites come last in the list, so the hand stays in front of them.
 - Simpler than in the app: 30 drawings a second, 15 colours a row; pieces fly from every monster zone in Dark Hole, also empty ones; Magic Cylinder's ball does not start at the attacker and

@@ -46,7 +46,7 @@ def look(g):                                                        # -> for eac
 
 
 def settled(g):
-    return not V.busy(g) and g.u16(0x04000000) & 0x407 == 0x400 and g.u16(0x0400000C) == 0x8305 and g.u8(STATE + 6)
+    return not g.u8(0x02035C00) and (not V.busy(g) and g.u16(0x04000000) & 0x407 == 0x400 and g.u16(0x0400000C) == 0x8305 and g.u8(STATE + 6))          # nor an animation: it darkens the field (test_animations.py: FX)
 
 
 def crowded():

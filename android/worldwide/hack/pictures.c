@@ -1,6 +1,7 @@
 // Each card's own picture on the small cards of a duel, which the game leaves black. The work is done in ../../gba/faces.h, as in the 2004 game;
 // here are this game's addresses and the frame of the Convergence Monsters, black and crimson on the small cards too.
-typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
+// And the animations of the key cards, by ../../gba/animations.h, with what adds their sounds to the game's.
+typedef unsigned char u8; typedef signed char s8; typedef unsigned short u16; typedef unsigned int u32;
 
 enum { CARDS = 1113, W = 16, H = 25, COLOURS = 11, FIRST_OURS = 1087, LAST_OURS = 1112 };
 typedef struct {
@@ -20,14 +21,17 @@ typedef struct {
 #define FIELD_COLOURS ((u16 *)0x05000000)
 #define SPRITE_COLOURS ((u16 *)0x05000200)
 
-enum { FIELD_BLOCKS = 48, SPRITE_FACES = 9, FIRST_ROW = 11, NONE = 0xFF, MAGIC = 0x4157 };       // rows 9 and 10 are the big card's that comes up when a monster is summoned
+enum { FIELD_BLOCKS = 48, SPRITE_FACES = 9, FIRST_ROW = 11, NONE = 0xFF, MAGIC = 0x4158 };       // rows 9 and 10 are the big card's that comes up when a monster is summoned
 typedef struct { u16 key, original; u32 used; u8 more, palette; u16 tile; } Face;     // key: card * 2 + sideways, 0 = none
 typedef struct { u32 before[32], ours[32]; } Block;                                      // four tiles
 typedef struct { u32 before[128], ours[128]; } Big;                                    // sixteen
 typedef struct { u32 before[8], ours[8]; } Row;
+#include "../../gba/effect_state.h"
 #define NOW struct { \
     u16 magic, sprite_card, field_card, on_duel; \
     u32 frame; \
+    struct { const s8 *volatile sound; const s8 *sound_end; u32 played[2]; } music;     /* an animation's sound; how much of it went left and right */ \
+    u16 mixed[2]; \
     u8 block_held[FIELD_BLOCKS], big_held[SPRITE_FACES + 3], field_row_held[16], sprite_row_held[16]; \
     Face field[FIELD_BLOCKS], sprites[SPRITE_FACES]; \
     u16 sprite_colours[SPRITE_FACES][16]; \
@@ -40,6 +44,7 @@ typedef struct {
     Block blocks[FIELD_BLOCKS];
     Big bigs[SPRITE_FACES];
     Row field_rows[16], sprite_rows[16];                        // last: the game unpacks single pictures at the beginning
+    Effect fx;
 } State;
 #define S (*(State *)0x0202E100)
 _Static_assert(sizeof(Now) <= sizeof S.room && sizeof(State) <= 0x02040000 - 0x0202E100, "memory");
@@ -58,8 +63,8 @@ enum { BRIGHT = 21 | 2 << 5 | 5 << 10, DARK = 8 | 2 << 10 };    // crimson; the 
 #define AROUND(card, f, first) (IS_OURS(card) && is_crimson(FIELD_COLOURS + 16 * (f)->palette) ? ((first) & 0xFFF) | (f)->palette << 12 : (first))
 #define TINT(card, row) do { if (IS_OURS(card)) crimson(row); } while (0)
 #define SPRITE_ROW tinted_row
-#define CLAIMED(i) 0
-#define BUSY_ROWS
+#define CLAIMED(i) (S.fx.on && S.fx.claimed >> (i) & 1)
+#define BUSY_ROWS if (S.fx.on) busy = 1u << S.fx.rows[0] | 1u << S.fx.rows[1];
 
 static u32 block_of(u32 at) { return at < ALL_FACES && (at & 63) >= 16 && (at & 63) < 48 ? (at >> 6) * 8 + (((at & 63) - 16) >> 2) : NONE; }
 
@@ -78,6 +83,46 @@ static void crimson(u16 *row) {                                 // the coloured 
         own_row(d, t, frame_, row, as); \
     } while (0)
 #include "../../gba/faces.h"
+
+// ---- card animations: this game's addresses
+
+#define RAIGEKI_AT 0x09000000
+#define FILMS_AT 0x0900000C
+#define SPRITE_COUNT R8(0x03004870)
+#define KEYS_NEW R16(0x03000046)
+#define SCROLL (*(volatile short *)0x03004464)                  // of the field, in pixels
+#define ZONE(p, z) ((const u16 *)(0x0201900C + 0xD64 * (p) + 0x94 * (z)))
+#define CARD_THERE 0x7FF
+#define STEP R8(0x02017B20)                                     // of the effect that is carried out
+#define ID_OF(card) (((const u16 *)0x08833C80)[(card) & 0x7FF])
+#define SOUND_BEGINS S.music.played[0] = S.music.played[1] = 0
+#include "../../gba/animations.h"
+
+// The game's mixer has just filled its two rings, left and right, 704 samples each, up to where it says; it takes a whole ring if that is where it was.
+void mix_sound(void) {
+    if (S.magic != MAGIC) return;
+    const s8 *from = S.music.sound;
+    for (int side = 0; side < 2; ++side) {
+        s8 *const ring = (s8 *)(0x03005314 + 800 * side);
+        const u32 now = R16(0x0300530E + 4 * side);
+        u32 at = S.mixed[side];
+        S.mixed[side] = now;
+        if (!from || now > 704 || at > 704) continue;
+        const s8 *next = from + S.music.played[side], *const end = S.music.sound_end;
+        for (int round = at < now ? 1 : 0; round < 2; ++round, at = 0) {
+            const u32 until = round ? now : 704;
+            u32 n = until - at;
+            if (n > (u32)(end - next)) n = end - next;
+            for (s8 *to = ring + at, *stop = to + n; to != stop; ++to) {
+                int v = *to + *next++;
+                if ((u32)(v + 128) > 255) v = v < 0 ? -128 : 127;
+                *to = v;
+            }
+        }
+        S.music.played[side] = next - from;
+        if (next >= end && side) S.music.sound = 0;
+    }
+}
 
 static void clear(void) {
     u32 *p = (u32 *)&S;
@@ -108,6 +153,12 @@ void every_frame(void) {                                        // before the ga
     ++S.frame;
     const int was = S.on_duel;
     S.on_duel = on_duel_screen();
+    if (!was && S.on_duel) S.fx.on = 0;                         // its memory may have been someone else's
+    if (S.fx.on) {
+        const int t = S.frame - S.fx.started;
+        if (!S.on_duel || t >= (S.fx.film ? ((const Film *)S.fx.film)->length : LENGTH) || (KEYS_NEW & 2 && t > 2)) fx_end();
+        else fx_light();
+    }
     if (was && !S.on_duel) give_back();
     if (S.on_duel) { give_way(); colour_sprites(); }
 }
