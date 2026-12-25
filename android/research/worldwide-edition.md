@@ -14,6 +14,9 @@ GBA ROM for emulators, a second game beside the 2004 one. The game's own cards, 
 | Grand Championship: groups, semi-finals, final best of three; an interrupted duel is replayed; never a Convergence Monster as prize | implemented, tested |
 | Convergence Summoning: 26 added monsters, two materials of one Attribute or Type, every effect; the computer uses them | implemented, tested |
 | Two-Material Collection: 15 further Convergence Monsters, two monsters of one Attribute, one Arrival Effect each, no bonus on the field. Won from the bosses, who also play some of them | implemented, tested |
+| 16 further cards of the 2004 version: Arcane Suppression, Crimson Avenger, Abyssal Collector, Guardian of the Last Light, Lord of the Skull Servants, five Spell Cards around Rituals and the Graveyard, six monsters without an effect. In the bosses' packs | implemented, tested |
+| Bone Mouse and Clown Zombie have an effect, as in the 2004 version (values unchanged). Clown Zombie's Skull Servant may be summoned in either position, in 2004 only in Defense Position | implemented, tested |
+| A new game offers the decks WATER, FIRE and EARTH, with their names on the boxes. Games already begun are not touched | implemented, tested |
 | Their frame in black and crimson, on large and small cards | implemented, seen in pictures |
 | Real pictures on the small cards of a duel, instead of black | implemented, tested |
 | Toon Kingdom, a new Field Spell: all Toon monsters on the field gain 500 ATK and DEF. Pegasus' field and in his pack; the computer plays it | implemented, tested |
@@ -32,6 +35,8 @@ All in mGBA with the built ROM; the last build, except for the idle duels (an ea
 |---|---|---|
 | `test_wwe.py`, 11 parts | overview, victories, defeats, all bosses and their packs, repeated victories, Championship won and lost, dates, damaged saves, switched off in the middle, old content | PASS |
 | `test_converge.py`, `collection_1` to `3` and `aegis` | each of the 15 of the Two-Material Collection summoned by the player and by the computer, every effect; Radiant Aegis Knight against the computer's attacks and the player's | PASS, 68 checks |
+| `test_others.py`, 7 parts | the 16 other cards, Bone Mouse and Clown Zombie: effect, what must not happen, what the computer does with them | PASS, 55 checks |
+| `test_starters.py` | each box: exact cards, saved, first duel | PASS, 9 checks |
 | `test_converge.py`, the other 11 parts | each of the 26 monsters, what must be refused, battles, activated effects, the computer, deck editor and save, trade, Toon Kingdom | PASS, 137 checks |
 | `test_pictures.py`, 10 parts | 16 and 17 different cards at once; a long duel against each of the 9 bosses: every face-up card shows its own picture | PASS |
 | `test_opponents.py` | all 26 lists: the deck in the duel is the one in the file, card by card; the computer plays it through against a player who only draws and has 30000 Life Points | PASS, 52 checks; it won all 26, in turn 5 to 27 |
@@ -48,10 +53,23 @@ All in mGBA with the built ROM; the last build, except for the idle duels (an ea
 ## Room for cards
 
 `worldwide/added_cards.py` has 1280 places: stats 0xC00000, IDs 0xC01400, palettes 0xC01E00, then the names and texts; pictures at 0x1400000, behind the animations. IDs from 0x700 to 0x7CF can be used
-(from 0x7D0 on an ID means a second picture), so 208 cards at most; 42 are taken. The save counts 2047 numbers.
+(from 0x7D0 on an ID means a second picture), so 208 cards at most; 58 are taken. The save counts 2047 numbers.
 
 Radiant Aegis Knight ("the opponent cannot select another monster"): the player's cursor for a target is asked at 0x58CF8, the computer weighs each of its attackers at 0x6640C. With the knight there it
 attacks the knight if that monster is stronger, else not with this monster. The game's own Legendary Fisherman binds only the player.
+
+## Places in the engine used by the other cards
+
+| Address | What |
+|---|---|
+| 0x20B14, 0x2176C, 0x21E02 | the orders "this card goes to the Graveyard": destroyed or thrown away, Tributed, lost a battle |
+| 0x28BD4 | the call of the effect being carried out: tells whose effect destroys a card |
+| 0x3539C | may this card be activated? Asked 15 times, for the hand and the field, the player and the computer |
+| 0x50812 | the summon of all 16 Ritual Spell Cards |
+| 0x4F328, 2nd argument | what kind of summon: 5 Normal, 8 Set, 6 Flip, 7 Special |
+| orders 0xD0, 0xD2, 0xD3 | a card of the Graveyard to the top of the Deck, to the hand, away for a Special Summon; 0xC2 out of the hand, 0x65 out of the Deck |
+| 0x6B6DC | the computer tries a Spell Card by its ID; 0x6BE6E is the first try, Pot of Greed |
+| 0xE4C8, 0xE3FC | the deck of a new game, by box; one card into the deck |
 
 ## Small pictures
 

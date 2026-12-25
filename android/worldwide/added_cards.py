@@ -56,7 +56,7 @@ def add(rom, wanted):
     """wanted: convergence.toml, names of cards in ../cards/cards.toml or its own in the order of their new numbers, and the first ID. -> name to number"""
     source = {c["name"]: c for c in tomllib.load(open(os.path.join(HERE, "../cards/cards.toml"), "rb"))["card"] + wanted["card"]}
     spells = set(wanted["spells"])
-    cards = [source[n] for n in wanted["cards"] + wanted["spells"] + wanted["two_material"]]
+    cards = [source[n] for n in wanted["cards"] + wanted["spells"] + wanted["two_material"] + wanted["others"]]
     last, first_id = OLD + len(cards), wanted["first_id"]
     if last >= PLACES: sys.exit(f"There are {PLACES} places for cards.")
     rom.extend(bytes(0x2000000 - len(rom)))
@@ -83,22 +83,35 @@ def add(rom, wanted):
     at = tables
     assert (stats, numbers, palettes) == (NEW, NEW_NUMBERS, NEW_PALETTES)
     result = {}
+    def write_text(n, text):
+        nonlocal at
+        words = text.encode("latin1") + b"\0"
+        rom[at:at + len(words)] = words
+        for table, base in TEXTS: struct.pack_into("<I", rom, table + 4 * n, at - base)
+        at = at + len(words) + 3 & ~3
     for i, c in enumerate(cards):
         n, card_id = OLD + 1 + i, first_id + i
         assert struct.unpack_from("<H", rom, NUMBER_OF + 2 * card_id)[0] == 0, "This ID is taken."
         struct.pack_into("<H", rom, NUMBER_OF + 2 * card_id, n)
         struct.pack_into("<H", rom, numbers + 2 * n, card_id)
-        word = 0x1640000 if c["name"] in spells else c["def"] // 10 | c["atk"] // 10 << 9 | 2 << 18 | TYPES.index(c["type"]) + 1 << 20 | c["level"] << 25 | ATTRIBUTES[c["attribute"]] << 29      # a Field Spell, or a Fusion Monster
+        if c["name"] in spells: word = 0x1640000                    # Field Spell Card
+        elif "attribute" not in c: word = 0x1600000 | (4 if c["name"] in wanted["continuous"] else 0) << 17      # Spell Card: Normal, Continuous
+        else:                                                       # monster: Fusion frame for the Convergence Monsters, else with or without an effect
+            frame = (1 if "effect" in c else 0) if c["name"] in wanted["others"] else 2
+            word = c["def"] // 10 | c["atk"] // 10 << 9 | frame << 18 | TYPES.index(c["type"]) + 1 << 20 | c["level"] << 25 | ATTRIBUTES[c["attribute"]] << 29
         struct.pack_into("<I", rom, stats + 4 * n, word)
         for t in names: rom[t + 64 * n:t + 64 * n + 64] = c["name"].encode("latin1").ljust(64, b"\0")
         palette, pixels = picture(os.path.join(HERE, "../cards/art", c["art"]))
         rom[palettes + 128 * n:palettes + 128 * n + 128] = palette
         rom[NEW_PICTURES + PICTURE * n:NEW_PICTURES + PICTURE * n + PICTURE] = pixels
-        words = c["text"].encode("latin1") + b"\0"
-        rom[at:at + len(words)] = words
-        for table, base in TEXTS: struct.pack_into("<I", rom, table + 4 * n, at - base)
-        at = at + len(words) + 3 & ~3
+        write_text(n, c["text"])
         result[c["name"]] = n
+    for n in range(1, OLD + 1):                                     # cards of the game that get an effect
+        c = bytes(rom[names[0] + 64 * n:names[0] + 64 * n + 64]).split(b"\0")[0].decode("latin1").strip()
+        if c in wanted["effect_for"]:
+            word = struct.unpack_from("<I", rom, stats + 4 * n)[0]
+            assert word >> 18 & 3 == 0, c
+            struct.pack_into("<I", rom, stats + 4 * n, word | 1 << 18); write_text(n, wanted["effect_for"][c])
     for p in LAST_CARD: constant(by[p], OLD, last)
 
     # ---- lists of the deck editor ----

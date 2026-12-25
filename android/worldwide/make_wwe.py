@@ -13,7 +13,7 @@ sys.path.insert(1, os.path.join(HERE, "../cards"))
 import make_patch
 sys.path.insert(1, os.path.join(HERE, "../gba"))
 import make_gba
-import animations
+import animations, boxes
 import opponents
 CODE, DATA, END = 0xBC0000, 0xBD0000, 0xBE0000
 THUMBS = 0xD10000                                                   # pictures.c too
@@ -55,7 +55,7 @@ def patch(rom):
     # ---- data, laid out as `Data` in wwe.c ----
     blob, fixes = bytearray(), []
     pool = bytearray()
-    HEAD = 8 + 16 * 36 + 4 * 24 + 24 + 12
+    HEAD = 8 + 16 * 36 + 4 * 24 + 24 + 12 + 12
 
     def put(b):                                                     # -> address
         while len(pool) % 4: pool.append(0)
@@ -114,6 +114,13 @@ def patch(rom):
     lists = [0] + [put(struct.pack(f"<{len(c) + 2}H", play, *c, 0)) for _, (c, play) in sorted(opponents.read(rom, number, config["boss"]).items())]
     head = struct.pack("<I4B", 0x44455857, config["wins"], config["weeks"], len(config["boss"]), 0) + bosses.ljust(16 * 36, b"\0")
     head += struct.pack("<24I", *names) + bytes([0] + [config["strength"][n] for n in duelists[1:]]) + struct.pack("<3I", table, len(speeches), put(struct.pack(f"<{len(lists)}I", *lists)))
+    starters = tomllib.load(open(os.path.join(HERE, "starter_decks.toml"), "rb"))["deck"]
+    for d in starters:
+        l = {**d["monsters"], **d["spells"], **d["traps"]}
+        if sum(l.values()) != 40 or len(starters) != 3: sys.exit(f"{d['name']}: {sum(l.values())} cards; 40 are needed, and 3 decks.")
+        for c, n in l.items():
+            if n > (limit(card(c)) if number[c] <= CARDS else 3): sys.exit(f"{d['name']}: {n} x {c} are more than the rules allow.")
+        head += struct.pack("<I", ids([card(c) for c, n in [*l.items(), *d["fusion"].items()] for _ in range(n)]))
     assert len(head) == HEAD
     blob = head + bytes(pool)
     if DATA + len(blob) > END: sys.exit("Too much data.")
@@ -123,7 +130,7 @@ def patch(rom):
     code = open(os.path.join(HERE, "hack", "wwe.bin"), "rb").read()
     rom[CODE:CODE + len(code)] = code
     day_begins, map_step, map_chosen, map_duel_over, make_deck, make_our_pack, new_game, speech_, background = struct.unpack_from("<9I", code)
-    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<31I", code, 36)
+    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<40I", code, 36)
 
     def pointer(at, old, new):
         assert u32(at) == old, hex(at)
@@ -165,7 +172,7 @@ def patch(rom):
     rom[0x39752:0x39756] = bl(0x39752, far(rest[11]))
     # ---- Convergence Summoning, hack/converge.c ----
     first = min(new.values())
-    assert first == 1087 and new["Toon Kingdom"] == 1113 and new["Blazewing Emperor"] == 1114 and len(new) == 42 and u32(0xC00000 + 4 * first) >> 18 & 3 == 2, "converge.c: FIRST_CARD, CARDS, STATS, TOON_KINGDOM, COLLECTION"
+    assert first == 1087 and new["Toon Kingdom"] == 1113 and new["Blazewing Emperor"] == 1114 and len(new) == 58 and u32(0xC00000 + 4 * first) >> 18 & 3 == 2, "converge.c: FIRST_CARD, CARDS, STATS, TOON_KINGDOM, COLLECTION"
     assert sorted(n for c, n in number.items() if ("Toon" in c or "Manga" in c) and c not in ("Toon World", "Toon Kingdom")) == [608, 609, 610, 611, 801], "converge.c: is_toon"
 
     def calls(old, to, count):                                      # every call of a routine goes to ours, which calls it itself
@@ -173,6 +180,7 @@ def patch(rom):
         places = [a for a in range(0xC0, added_cards.CODE_END, 2) if bytes(rom[a:a + 4]) == bl(a, old)]
         assert len(places) == count, (hex(old), len(places))
         for a in places: call(a, old, there)
+    assert [new[c] for c in OTHERS] == list(range(1129, 1145)) and [number[c] for c in ("Bone Mouse", "Clown Zombie", "Skull Servant")] == [840, 859, 1075], "converge.c: ARCANE_SUPPRESSION ..."
     calls(0x578FC, menu_actions, 1)
     calls(0x56CD8, fusion_action, 1)
     calls(0x4F3D8, idle, 1)
@@ -186,6 +194,15 @@ def patch(rom):
     call(0x22098, 0x53724, far(won_battle))
     call(0x58CF8, 0x6164C, far(rest[15]))                           # Radiant Aegis Knight: the player's cursor for a target,
     call(0x66766, 0x6640C, far(rest[16]))                           # and whom each of the computer's monsters would attack
+    # the other added cards
+    call(0x20B14, 0x264D0, far(rest[17])); call(0x2176C, 0x264D0, far(rest[17]))       # a card of the field goes to the Graveyard, or is Tributed
+    call(0x21E02, 0x264D0, far(rest[24]))                           # or it lost a battle
+    call(0x28BD4, 0x948E4, far(rest[18]))                           # the call of an effect: whose it is
+    call(0x50812, 0x64864, far(rest[19]))                           # the summon of all 16 Ritual Spell Cards
+    for a in (0x35524, 0x6B9D2, 0x6D23E): call(a, 0x3539C, far(rest[21]))              # may a card of the hand be activated?
+    calls(0x3539C, rest[20], 12)                                    # and one elsewhere?
+    call(0x6BE6E, 0x6B6DC, far(rest[23]))                           # the computer's Spell Cards
+    call(0x771E8, 0xE4C8, far(rest[25]))                            # the deck a new game gives
     # link trade: adds r0, r1, r2; ldrh r3, [r0] (the card chosen)
     assert u16(0x92B08) == 0x1888 and u16(0x92B0A) == 0x8803, "trade"
     rom[0x92B08:0x92B0C] = bl(0x92B08, far(trade_card))
@@ -204,7 +221,7 @@ def patch(rom):
     PALETTE_AT, last = added_cards.NEW_PALETTES, max(new.values())
     make_gba.PALETTES, make_gba.PICTURES = PALETTE_AT, added_cards.NEW_PICTURES
     thumbs = b"".join(make_gba.thumb(rom, n) for n in range(1, last + 1))
-    assert last == 1128 and not bytes(rom[THUMBS:THUMBS + len(thumbs)]).strip(b"\0\xff"), "pictures.c: CARDS, THUMBS"
+    assert last == 1144 and not bytes(rom[THUMBS:THUMBS + len(thumbs)]).strip(b"\0\xff"), "pictures.c: CARDS, THUMBS"
     rom[THUMBS:THUMBS + len(thumbs)] = thumbs
     for at, there, to in ((0x74E94, "0004020c", rest[5]), (0x74FC0, "0004030c", rest[6]), (0x73B80, "10b512040004000c", rest[7]), (0x89C08, "f0b50904090c1204", rest[8]), (0x896B0, "f0b5474680b40024", rest[10])):
         there = bytes.fromhex(there)
@@ -216,14 +233,21 @@ def patch(rom):
     EFFECTS, COUNT = 0x232BF4, 425
     ids = [u16(added_cards.NEW_NUMBERS + 2 * n) for n in sorted(new.values())]
     assert ids == sorted(ids) and ids[0] > u32(EFFECTS + 24 * COUNT - 24)
+    plain = {u16(added_cards.NEW_NUMBERS + 2 * new[c]) for c in OTHERS if "effect" not in OTHERS[c]}
+    spells = {u16(added_cards.NEW_NUMBERS + 2 * new[c]) for c in OTHERS if "attribute" not in OTHERS[c]}
+    ids = [u16(added_cards.NEW_NUMBERS + 2 * number[c]) for c in ("Bone Mouse", "Clown Zombie")] + [i for i in ids if i not in plain]
     yami = [u32(EFFECTS + 24 * i) for i in range(COUNT)].index(0x14E)                          # Toon Kingdom is a Field Spell and resolves like Yami
     kingdom = u16(added_cards.NEW_NUMBERS + 2 * new["Toon Kingdom"])
     assert kingdom == 0x71A and added_cards.NEW_NUMBERS == 0xC01400, "wwe.c: TOON_KINGDOM_ID, card_id"
-    table = bytes(rom[EFFECTS:EFFECTS + 24 * COUNT]) + b"".join(struct.pack("<6I", i, u32(EFFECTS + 24 * yami + 4) if i == kingdom else resolve, 0, 0, 0, 0) for i in ids)
+    entries = [struct.unpack_from("<6I", rom, EFFECTS + 24 * i) for i in range(COUNT)]
+    entries += [(i, u32(EFFECTS + 24 * yami + 4) if i == kingdom else resolve, 0, rest[22] if i in spells else 0, 0, 0) for i in ids]
+    entries.sort()
+    assert len({e[0] for e in entries}) == COUNT + len(ids)
+    table = b"".join(struct.pack("<6I", *e) for e in entries)
     free = free + 3 & ~3
     assert not bytes(rom[free:free + len(table)]).strip(b"\0\xff")
     rom[free:free + len(table)] = table
-    at = free + 24 * 72 + 12                                        # Cyber-Stein's condition
+    at = free + 24 * [e[0] for e in entries].index(0x1A3) + 12      # Cyber-Stein's condition
     assert u32(at - 12) == 0x1A3
     pointer(at, 0x8035C39, stein)
     where, by = added_cards.literals(rom)
@@ -250,7 +274,16 @@ def patch(rom):
     # ---- animations of the key cards ----
     effect_table = u32(min(where[0x8000000 + EFFECTS])) - 0x8000000
     rom = animations.lay(rom, effect_table, COUNT + len(ids), {**number, **new}, lambda n: u16(added_cards.NEW_NUMBERS + 2 * n), *rest[12:15])
+    def picture(old, new):                                          # the deck boxes: behind the animations
+        assert len(where[old]) == 1, hex(old)
+        for p in where[old]: pointer(p, old, new)
+    boxes.lay(rom, BOXES, [d["box"] for d in starters], picture)
     return bytes(rom)
+
+
+BOXES = 0x13F8000                                                   # the pictures of the three deck boxes; to 0x1400000, where the card pictures begin
+SOURCE = {c["name"]: c for c in tomllib.load(open(os.path.join(HERE, "../cards/cards.toml"), "rb"))["card"]}
+OTHERS = {c: SOURCE[c] for c in tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["others"]}
 
 
 def u8_deck(rom, k): return rom[0x174316 + rom[0x1742E8 + 2 * k - 2]]   # the duelist's usual deck, which also chooses the music

@@ -16,6 +16,18 @@ two_material = [
     "Emerald Lifeweaver", "Gaia's Bastion", "Tempest Gryphon", "Gale Edge Samurai", "Celestial Herald",
     "Radiant Aegis Knight", "Dawnscale Dragon", "Void Spellbinder", "Infernal Debt Collector", "Graveflame Reclaimer",
 ]
+# The other cards made for the 2004 game, with the names, values, texts and pictures they have there. Not Convergence Monsters: they go into the Main Deck.
+# Effects: hack/converge.c, "the other added cards".
+others = [
+    "Arcane Suppression", "Crimson Avenger", "Abyssal Collector", "Guardian of the Last Light", "Lord of the Skull Servants",
+    "Ritual Calling", "Sacrificial Offering", "Forbidden Ritual Recovery", "Thousand-Eyes Offering", "Graveyard Rebirth",
+    "Ember Fox", "Lantern Jelly", "Moss Golem", "Volt Manta", "Clockwork Owl", "Void Serpent",
+]
+continuous = ["Thousand-Eyes Offering"]                             # Continuous Spell Card; the other four are Normal Spell Cards
+# Two monsters of the game itself without an effect get the one they have in the 2004 version. Their values and pictures stay as they are.
+[effect_for]
+"Bone Mouse" = "When this card is sent from the field to the Graveyard: add 1 \"Skull Servant\" from your Deck to your hand. Then shuffle your Deck."
+"Clown Zombie" = "When this card is Normal Summoned: you can Special Summon 1 \"Skull Servant\" from your hand or Graveyard."
 
 [[card]]
 name = "Blazewing Emperor"

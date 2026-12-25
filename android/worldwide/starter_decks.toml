@@ -1,0 +1,27 @@
+# The three decks a new game offers, by their boxes from the left. A game already begun keeps its cards.
+# The lists are those of the 2004 version (../cards/starter_decks.toml). Three of their cards are not in this game:
+# Arsenal Bug -> a second Earthbound Spirit, Fushi No Tori -> Fire Kraken, 2 A Legendary Ocean -> 2 more Umi.
+
+[[deck]]
+name = "Tidal Depths"
+box = "WATER"
+monsters = {"Mother Grizzly" = 3, "Star Boy" = 2, "7 Colored Fish" = 2, "Giant Red Seasnake" = 2, "Amphibian Beast" = 1, "The Legendary Fisherman" = 2, "Kairyu-Shin" = 1, "Great White" = 2, "Penguin Soldier" = 2, "Cure Mermaid" = 1, "Gruesome Goo" = 1, "Kappa Avenger" = 1, "Psychic Kappa" = 1, "Sinister Serpent" = 1}
+spells = {"Umi" = 3, "The Shallow Grave" = 2, "Dark Hole" = 1, "Raigeki" = 1, "Monster Reborn" = 1, "Pot of Greed" = 1, "Heavy Storm" = 1, "Mystical Space Typhoon" = 1}
+traps = {"Mirror Force" = 1, "Trap Hole" = 2, "Widespread Ruin" = 1, "Tornado Wall" = 1, "Magic Cylinder" = 1, "Torrential Tribute" = 1}
+fusion = {"Tidal Sovereign" = 1}
+
+[[deck]]
+name = "Crimson Inferno"
+box = "FIRE"
+monsters = {"UFO Turtle" = 3, "Little Chimera" = 2, "Fire Princess" = 2, "Mr. Volcano" = 2, "Twin-Headed Fire Dragon" = 1, "Lady Assailant of Flames" = 2, "Hinotama Soul" = 2, "Flame Dancer" = 2, "Spirit of Flames" = 2, "Crimson Avenger" = 2, "Jigen Bakudan" = 1, "Fire Kraken" = 1}
+spells = {"Molten Destruction" = 2, "Axe of Despair" = 2, "Rush Recklessly" = 2, "Dark Hole" = 1, "Raigeki" = 1, "Monster Reborn" = 1, "Pot of Greed" = 1, "Heavy Storm" = 1}
+traps = {"Mirror Force" = 1, "Trap Hole" = 2, "Widespread Ruin" = 2, "Magic Cylinder" = 1, "Torrential Tribute" = 1}
+fusion = {"Crimson Flame Emperor" = 1}
+
+[[deck]]
+name = "Verdant Dominion"
+box = "EARTH"
+monsters = {"Goblin Attack Force" = 2, "Giant Rat" = 3, "Sword Arm of Dragon" = 2, "Trakadon" = 2, "Jirai Gumo" = 2, "Big Shield Gardna" = 2, "Giant Soldier of Stone" = 2, "Moss Golem" = 2, "Stone D." = 1, "Earthbound Spirit" = 2, "Gamma The Magnet Warrior" = 1, "Prevent Rat" = 1}
+spells = {"Wasteland" = 2, "Axe of Despair" = 2, "Rush Recklessly" = 2, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Pot of Greed" = 1, "Heavy Storm" = 1}
+traps = {"Mirror Force" = 1, "Torrential Tribute" = 1, "Trap Hole" = 2, "Widespread Ruin" = 2, "Magic Cylinder" = 1}
+fusion = {"Ancient Verdant Dragon" = 1}

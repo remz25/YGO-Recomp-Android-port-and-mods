@@ -27,6 +27,7 @@ typedef struct {
     const char *const *speech;                                      // our dialogues, by number from SPEECH on
     u32 speeches;
     const u16 *const *list;                                         // the ordinary opponents' decks, by the number of the game's list from 1 on: how to play, then card numbers, 0 ends
+    const u16 *starter[3];                                          // the decks a new game offers, by box: card numbers, 0 ends
 } Data;
 #define LISTS 26
 #define STYLE (*(volatile u32 *)0x02015BEC)                                 // how the computer plays: 1 smarter, 0x180 burning, 0x200 Exodia, ... (audit/WE_OPPONENT_DECKS.md)
@@ -108,6 +109,11 @@ static void load(void) {
 void new_game(void) {
     new_profile();
     for (u32 i = 0; i < 0x200; i++) ((volatile u8 *)BLOCK_AT(0))[i] = 0;
+}
+
+// A new game: the player has chosen one of the three boxes.
+void starter_deck(u32 box) {
+    for (const u16 *c = data->starter[box < 3 ? box : 1]; *c; c++) ((void (*)(u32))0x0800E3FD)(*c);      // the game puts it into the deck, or into the Fusion Deck
 }
 
 static u32 owned(void) {

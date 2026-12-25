@@ -9,6 +9,9 @@ enum { A_LIGHT = 1, A_DARK, A_WATER, A_FIRE, A_EARTH, A_WIND };
 #define CARDS 26
 #define COLLECTION 1114                                             // 1114-1128, the Two-Material Collection: two monsters of its Attribute
 #define COLLECTED 15
+// The other added cards and three of the game's own; make_wwe.py checks the numbers.
+enum { ARCANE_SUPPRESSION = 1129, CRIMSON_AVENGER, ABYSSAL_COLLECTOR, LAST_LIGHT, SERVANT_LORD, RITUAL_CALLING, SACRIFICIAL_OFFERING, RITUAL_RECOVERY, THOUSAND_EYES, GRAVEYARD_REBIRTH,
+       BONE_MOUSE = 840, CLOWN_ZOMBIE = 859, SKULL_SERVANT = 1075 };
 
 typedef struct { u16 card, who; u8 flags, _5; u16 p6, p8; u8 count, _B; u16 target[4]; } Entry;     // of the chain; who: bit 0 player, 4-9 zone, 10-15 kind
 typedef struct { u16 card; u8 kind, _3; int atk, def; } Monster;    // as it is now; kind: bits 0-4 Type, 5-7 Attribute
@@ -16,8 +19,8 @@ typedef struct { u16 card; u8 kind, _3; int atk, def; } Monster;    // as it is 
 #define STATS ((const u32 *)0x08C00000)                             // where added_cards.py lays the stats; checked by make_wwe.py
 #define ZONE(p, z) ((volatile u8 *)(0x0201900C + 0xD64 * (p) + 0x94 * (z)))
 #define PILE(p, o) ((volatile u32 *)(0x02018FE4 + 0xD64 * (p) + (o)))
-enum { DECK = 0x7C4, GRAVE = 0x904, FUSION = 0xA44 };               // piles, 4 bytes a card
-enum { N_DECK = 3, N_GRAVE = 4, N_FUSION = 5 };                     // their counts
+enum { IN_HAND = 0x684, DECK = 0x7C4, GRAVE = 0x904, FUSION = 0xA44 }; // piles, 4 bytes a card
+enum { N_HAND = 2, N_DECK = 3, N_GRAVE = 4, N_FUSION = 5 };         // their counts
 #define DUEL(o, t) (*(volatile t *)(0x02018FE0 + (o)))
 #define TURN DUEL(0x1B10, u16)
 #define PHASE DUEL(0x1B12, u8)                                      // bit 1 player, bits 2-4: 2 Main 1, 3 Battle, 4 Main 2
@@ -56,6 +59,8 @@ F(show_deck_card, 0x22DC4, u32, u32, u32);
 F(draw_cards, 0x23098, void, u32, u32);
 F(discard, 0x2A47C, void, u32, u32, u32, u32);                      // the player chooses, the computer too
 F(game_target, 0x6640C, u32, u32, u16 *);
+F(game_activable, 0x3539C, u32, Entry *, u32, u32);
+F(game_try_spell, 0x6B6DC, u32, u32);
 F(gain, 0x23038, void, u32, u32);
 F(damage, 0x22F18, void, u32, u32);
 F(destroy, 0x385A8, u32, u32, u32);
@@ -78,6 +83,8 @@ typedef struct {
     u8 bites[2][5];
     u16 guard_turn[2], guard_card[2];                               // Radiant Aegis Knight: until the end of the next turn only it can be attacked
     u8 guard_zone[2];
+    u16 collected;                                                  // Abyssal Collector: one bit a zone, used this turn
+    u8 acting, ritual;                                              // 1 + the player whose effect is being carried out; whose Ritual Summon is under way
 } Convergence;
 #define cv ((volatile Convergence *)0x0202E0C0)
 _Static_assert(sizeof(Room) <= 0xC0 && sizeof(Convergence) <= 0x40, "size");
@@ -89,6 +96,7 @@ static u32 switched_off(u32 p, u32 z) { return ZONE(p, z)[0x91] & 8; }
 static u32 is_collected(u32 word) { return number_of(word) - COLLECTION < COLLECTED; }
 static u32 is_ours(u32 word) { return number_of(word) - FIRST_CARD < CARDS || is_collected(word); }
 static u32 attribute_of(u32 word) { return STATS[number_of(word)] >> 29; }
+static u32 stands(u32 p, u32 z, u32 number) { return face_up(p, z) && number_of(word_at(p, z)) == number && !switched_off(p, z); }
 static u32 boss_of(u32 word) { u32 i = number_of(word) - FIRST_CARD; return i >= 6 && i < CARDS ? i - 5 : 0; }     // the Type it is the boss of, or 0: the first six cards and the Collection go by Attribute
 static u32 kind_now(u32 p, u32 z) { Monster m; if (!face_up(p, z)) return 0; monster_now(p, z, &m); return m.kind; }
 static u32 my_turn(u32 p) { return (PHASE >> 1 & 1) == p; }
@@ -192,6 +200,12 @@ void fusion_action(void) {
 u32 arrived(u32 a, u32 b, u32 where, u32 d) {
     u32 p = *(volatile u8 *)0x0201CC90 & 1, z = *(volatile u8 *)0x0201CC90 >> 1 & 31;
     if (cv->coming == 1 + p && z < 5 && is_ours(word_at(p, z))) cv->arrived = 1 + p + 2 * z, cv->arrived_card = word_at(p, z) & 0xFFF;
+    if (!cv->coming && z < 5 && number_of(word_at(p, z)) == CLOWN_ZOMBIE && b == 5) cv->arrived = 1 + p + 2 * z, cv->arrived_card = word_at(p, z) & 0xFFF;     // Normal Summoned
+    if (cv->ritual) {                                               // Thousand-Eyes Offering
+        if (z < 5 && cv->ritual == 1 + p && (STATS[number_of(word_at(p, z))] >> 18 & 3) == 3)
+            for (u32 i = 5; i < 10; i++) if (stands(p, i, THOUSAND_EYES)) queue_trigger((word_at(p, i) & 0xFFF) | i << 16 | 2 << 21 | 0x22 << 25 | p << 31, 0);
+        cv->ritual = 0;
+    }
     cv->coming = 0;
     return game_arrived(a, b, where, d);
 }
@@ -238,7 +252,7 @@ u32 idle(void) {
     u32 r = game_idle();
     if ((u16)r) return r;
     if (cv->turn != TURN) {
-        cv->turn = TURN; cv->used = cv->coming = cv->arrived = cv->computer = 0; cv->phase = 0xFF;
+        cv->turn = TURN; cv->used = cv->coming = cv->arrived = cv->computer = cv->ritual = 0; cv->collected = 0; cv->phase = 0xFF;
         for (u32 i = 0; i < 10; i++) cv->bites[0][i] = 0;
         for (u32 i = 0; i < 2; i++) if ((u16)(TURN - cv->guard_turn[i]) > 1) cv->guard_card[i] = 0;
     }
@@ -285,6 +299,11 @@ static u32 in_grave(u32 p, u32 type, u32 attribute) {
     }
     return n;
 }
+static u32 servants_bonus(u32 p) {                               // Lord of the Skull Servants
+    u32 n = 0;
+    for (u32 i = 0; i < SIDE(p, N_GRAVE, u8); i++) n += number_of(PILE(p, GRAVE)[i]) == SKULL_SERVANT || number_of(PILE(p, GRAVE)[i]) == BONE_MOUSE;
+    return 600 * n;
+}
 static u32 own_bonus(u32 card, u32 p, u32 z) {
     u32 type = boss_of(card), n = 0;
     if (is_collected(card)) return 0;
@@ -316,6 +335,7 @@ void monster_with_bonus(u32 p, u32 z, Monster *m) {
     if (z > 4 || !face_up(p, z)) return;
     u32 card = word_at(p, z), now = m->kind & 31, bonus = 0;
     if (is_ours(card) && !switched_off(p, z)) bonus = own_bonus(card, p, z);
+    if (number_of(card) == SERVANT_LORD && !switched_off(p, z)) bonus = servants_bonus(p);
     if (now == FAIRY || now == INSECT)
         for (u32 i = 0; i < 5; i++)
             if (i != z && face_up(p, i) && boss_of(word_at(p, i)) == now && !switched_off(p, i)) bonus += now == FAIRY ? 500 : 300;
@@ -360,7 +380,7 @@ void battle(u32 attacker, u32 last) {
 void won_battle(u32 loser, u32 x) {
     u32 me = 1 - loser, card = *(volatile u16 *)(BATTLE + 10 + 12 * me) & 0xFFF, type = boss_of(card), z = battle_zone(me);
     monster_destroyed(loser);
-    if ((type == DINOSAUR || type == THUNDER) && !(BATTLE[0x20 + 0x94 * me + 0x91] & 8))
+    if ((type == DINOSAUR || type == THUNDER || number_of(card) == CRIMSON_AVENGER) && !(BATTLE[0x20 + 0x94 * me + 0x91] & 8))
         queue_trigger(card | z << 16 | (BATTLE[8 + 12 * me] & 8 ? 3 : 2) << 21 | 0x17 << 25 | me << 31, 0);
     game_destroyed(loser, x);
 }
@@ -416,12 +436,20 @@ static u32 sweep(Entry *e, u32 me, int limit) {
     return 0;
 }
 
-enum { FROM_DECK, FROM_GRAVE, TO_HAND, SEARCH };                    // Special Summon, Special Summon, Graveyard to hand, Deck to hand
+enum { FROM_DECK, FROM_GRAVE, TO_HAND, SEARCH, TO_DECK };           // Special Summon, Special Summon, Graveyard to hand, Deck to hand, Graveyard to Deck
 #define IN_DECK(how) ((how) == FROM_DECK || (how) == SEARCH)
 #define ANY 0x40
+enum { SERVANT = 0x80, RITUAL_MONSTER, RITUAL_SPELL, SMALL, EVERY_CARD };                  // more for `what`
 // what: a Type, or 0x20 + an Attribute (then Level 4 or lower out of the Deck, any monster to the hand), or ANY monster (Level 4 or lower out of the Deck)
 static u32 wanted(u32 me, u32 how, u32 what, u32 place, u32 card) {
     u32 n = number_of(card), s = STATS[n], t = s >> 20 & 31, kind = s >> 18 & 3, level = s >> 25 & 15;
+    if (what >= SERVANT) switch (what) {
+    case SERVANT:        return n == SKULL_SERVANT && (how != FROM_GRAVE || (u16)may_revive(me, place));
+    case RITUAL_MONSTER: return t <= REPTILE && kind == 3;
+    case RITUAL_SPELL:   return t == SPELL && (s >> 17 & 7) == 6;
+    case SMALL:          return t <= REPTILE && level <= 4 && (u16)may_revive(me, place);
+    default:             return 1;
+    }
     if (what == ANY ? t > REPTILE : what >= 0x20 ? s >> 29 != what - 0x20 || t > REPTILE : t != what) return 0;
     if (how == TO_HAND) return kind != 2 || t > REPTILE;            // a card of the Fusion Deck cannot go to the hand
     if (how == SEARCH) return t > REPTILE || level <= 4;
@@ -470,6 +498,7 @@ static u32 choose(Entry *e, u32 me, u32 how, u32 what, u32 most, const char *tex
             grave_to_hand(me, c & 0xFFF);
             return 0x7C;
         }
+        if (how == TO_DECK) { order(me << 15 | 0xD0, c & 0xFFF, 0, 0); return 0x7C; }
         if (how == SEARCH) {
             grave_to_hand(me, c & 0xFFF);
             show_deck_card(me, card_id(number_of(c)));
@@ -487,6 +516,7 @@ static u32 choose(Entry *e, u32 me, u32 how, u32 what, u32 most, const char *tex
         list_top();
         if (++e->target[3] >= most || !possible(me, how, what)) break;
         if (me) { computer_chooses(); goto take; }
+        if (!more) { message(text); return 0x7F; }
         ask(more);
         return 0x7B;
     case 0x7B:
@@ -494,7 +524,7 @@ static u32 choose(Entry *e, u32 me, u32 how, u32 what, u32 most, const char *tex
         message(text);
         return 0x7F;
     }
-    if (IN_DECK(how)) send(me, 0x60, 0);                            // shuffle
+    if (IN_DECK(how) || how == TO_DECK) send(me, 0x60, 0);                            // shuffle
     return 0;
 }
 
@@ -604,10 +634,114 @@ static u32 arrival(Entry *e, u32 me, u32 card) {
     return 0;
 }
 
+// ---------------------------------------------------------------- the other added cards, and Bone Mouse and Clown Zombie
+
+static u32 holds(u32 p, u32 number) {                               // where a card is in the hand, + 1
+    for (u32 i = 0; i < SIDE(p, N_HAND, u8); i++) if (number_of(PILE(p, IN_HAND)[i]) == number) return i + 1;
+    return 0;
+}
+// A card leaves the field for the Graveyard; by_effect: destroyed, not Tributed.
+static void gone(u32 p, u32 z, u32 c, u32 by_effect) {
+    u32 owner = c >> 12 & 1;
+    c &= 0xFFF;
+    if (z > 4 || !c) return;
+    if (number_of(c) == BONE_MOUSE) queue_trigger(c | 3 << 21 | 0x1E << 25 | owner << 31, 0);
+    for (u32 i = 0; i < 5; i++) {
+        if (i == z) continue;
+        u32 again = 1 << (p * 5 + i), at = (word_at(p, i) & 0xFFF) | i << 16 | 2 << 21 | 0x1E << 25 | p << 31;
+        if (owner == p && !(cv->collected & again) && stands(p, i, ABYSSAL_COLLECTOR)) cv->collected |= again, queue_trigger(at, 0);
+        if (owner == p && by_effect && cv->acting == 2 - p && stands(p, i, LAST_LIGHT)) queue_trigger(at, 0);
+    }
+}
+void to_graveyard(u32 command, u32 z, u32 cause, u32 d) {
+    u32 p = command >> 15 & 1;
+    gone(p, z, word_at(p, z), (command & 0xFF) == 0x79 && cause);
+    order(command, z, cause, d);
+}
+void lost_battle(u32 command, u32 low, u32 high, u32 d) {           // the same for a monster destroyed by battle: the order has the card itself
+    u32 p = command >> 15 & 1;
+    gone(p, battle_zone(p), low, 0);
+    order(command, low, high, d);
+}
+u32 run_effect(Entry *e, u32 x, u32 (*effect)(Entry *, u32)) {
+    cv->acting = 1 + (e->who & 1);
+    u32 r = effect(e, x);
+    cv->acting = 0;
+    return r;
+}
+void ritual_summon(u32 p, const u32 *c, u32 a, u32 b) { cv->ritual = 1 + p; special_summon(p, c, a, b); }
+
+// Arcane Suppression: may this card be activated? Not a Spell Card of its opponent, unless it lies face-up already.
+static u32 suppressed(Entry *e) {
+    u32 p = e->who & 1;
+    if ((STATS[number_of(e->card)] >> 20 & 31) != SPELL) return 0;
+    for (u32 z = 0; z < 5; z++) if (stands(!p, z, ARCANE_SUPPRESSION)) return 1;
+    return 0;
+}
+u32 activable_in_hand(Entry *e, u32 a, u32 b) { return suppressed(e) ? 0 : game_activable(e, a, b); }
+u32 activable(Entry *e, u32 a, u32 b) {
+    u32 p = e->who & 1, z = e->who >> 4 & 63;
+    if (z >= 5 && z < 11 && face_up(p, z) && (word_at(p, z) & 0xFFF) == (e->card & 0xFFF)) return game_activable(e, a, b);
+    return activable_in_hand(e, a, b);
+}
+// The condition of the added Spell Cards in the game's effect table.
+u32 spell_condition(Entry *e) {
+    u32 me = e->who & 1;
+    switch (number_of(e->card)) {
+    case RITUAL_CALLING:       return possible(me, SEARCH, RITUAL_MONSTER) != 0;
+    case SACRIFICIAL_OFFERING: return possible(me, FROM_GRAVE, SMALL) != 0;
+    case RITUAL_RECOVERY:      return possible(me, TO_HAND, RITUAL_SPELL) != 0;
+    case GRAVEYARD_REBIRTH:    return SIDE(me, N_GRAVE, u8) >= 5;
+    }
+    return 1;
+}
+// The computer tries Pot of Greed first of all, and then these.
+u32 try_spell(u32 id) {
+    if (game_try_spell(id)) return 1;
+    for (u32 n = RITUAL_CALLING; n <= GRAVEYARD_REBIRTH; n++) {
+        u32 no = 0;
+        if (n == RITUAL_CALLING) for (u32 i = 0; i < SIDE(1, N_HAND, u8); i++) no |= wanted(1, SEARCH, RITUAL_MONSTER, i, PILE(1, IN_HAND)[i]);
+        if (n == THOUSAND_EYES) for (u32 z = 5; z < 10; z++) no |= stands(1, z, THOUSAND_EYES);
+        if (!no && holds(1, n) && game_try_spell(card_id(n))) return 1;
+    }
+    return 0;
+}
+// Clown Zombie: a Skull Servant from the hand or the Graveyard. They are all alike, so the game takes the first, out of the Graveyard if it can.
+static u32 clown(u32 me) {
+    u32 c, from_grave = possible(me, FROM_GRAVE, SERVANT), in_hand = holds(me, SKULL_SERVANT);
+    if (!(u16)may_summon(me) || free_zones(me) <= 0 || !(from_grave || in_hand)) return 0;
+    if (STEP == 0x80 && !me) { ask("Special Summon 1 \"Skull Servant\"?"); return 0x7F; }
+    if (!me && !ANSWER) return 0;
+    c = from_grave ? LIST[0] : PILE(me, IN_HAND)[in_hand - 1];
+    send(me, from_grave ? 0xD3 : 0xC2, c);
+    special_summon(me, &c, 1, 0x30);
+    return 0;
+}
+static u32 other_effect(Entry *e, u32 me, u32 z, u32 n) {
+    switch (n) {
+    case BONE_MOUSE:           return choose(e, me, SEARCH, SERVANT, 1, "Select 1 \"Skull Servant\".", 0);
+    case CLOWN_ZOMBIE:         return clown(me);
+    case ABYSSAL_COLLECTOR:    if (stands(me, z, n)) gain(me, 300); return 0;
+    case LAST_LIGHT:           if (stands(me, z, n)) gain(me, 1000); return 0;
+    case RITUAL_CALLING:       return choose(e, me, SEARCH, RITUAL_MONSTER, 1, "Select a Ritual Monster to add to your hand.", 0);
+    case SACRIFICIAL_OFFERING: return choose(e, me, FROM_GRAVE, SMALL, 1, "Select a monster to Special Summon.", 0);
+    case RITUAL_RECOVERY:      return choose(e, me, TO_HAND, RITUAL_SPELL, 1, "Select a Ritual Magic Card to add to your hand.", 0);
+    case THOUSAND_EYES:        if (e->who >> 10 == 0x22 && stands(me, z, n)) draw_cards(me, 1); return 0;
+    case GRAVEYARD_REBIRTH: {
+        u32 r = STEP == 0x80 && SIDE(me, N_GRAVE, u8) < 5 ? 0 : choose(e, me, TO_DECK, EVERY_CARD, 5, "Select 5 cards to return to your Deck.", 0);
+        if (!r && e->target[3] == 5) draw_cards(me, 2);
+        return r;
+    }
+    }
+    return 0;
+}
+
 // The one entry of all of them in the game's effect table: called every frame while an effect is carried out, returns its next step, 0 = done.
 u32 resolve(Entry *e) {
     u32 me = e->who & 1, z = e->who >> 4 & 63;
     if (e->flags & 4) return 0;                                     // negated
+    u32 n = number_of(e->card);
+    if ((n >= ARCANE_SUPPRESSION && n != CRIMSON_AVENGER) || n < FIRST_CARD) return other_effect(e, me, z, n);
     switch (e->who >> 10) {
     case 0x22: return arrival(e, me, e->card);
     case 0x17: return damage(1 - me, 500), 0;                       // won_battle
