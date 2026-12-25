@@ -26,7 +26,7 @@ SPEECHES = [  # in the order of the enum in wwe.c
     "The final is over. Second place in the Grand Championship is an honor, too! Come back and take the title next time!",
     "You are out in the semi-final. Third place among eight strong duelists! Come back to the next Grand Championship!",
     "You still have a pack coming to you! Here it is.",
-    "You left your last duel of the Grand Championship before it was over. The rules count that as a loss.",
+    "Your last duel of the Grand Championship was interrupted before it was over. It will be played again.",
 ]
 
 
@@ -39,7 +39,7 @@ def patch(rom):
     if bytes(rom[CODE:END]).strip(b"\0\xff"): sys.exit("The space for the code is not free.")
     number = {}
     for n in range(CARDS, 0, -1): number[text(NAMES + 64 * n)] = n
-    new, _ = added_cards.add(rom, tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb")))
+    new, free = added_cards.add(rom, tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb")))
     number.update(new)
     duelists = [text(u32(0x22FD04 + 24 * k + 4)) for k in range(24)]
     config = tomllib.load(open(os.path.join(HERE, "expanded.toml"), "rb"))
@@ -108,6 +108,7 @@ def patch(rom):
     code = open(os.path.join(HERE, "hack", "wwe.bin"), "rb").read()
     rom[CODE:CODE + len(code)] = code
     day_begins, map_step, map_chosen, map_duel_over, make_deck, make_our_pack, new_game, speech_, background = struct.unpack_from("<9I", code)
+    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve) = struct.unpack_from("<12I", code, 36)
 
     def pointer(at, old, new):
         assert u32(at) == old, hex(at)
@@ -143,6 +144,47 @@ def patch(rom):
     # ldr r1, =pictures; lsls r0, r4, #2; adds r0, r0, r1; ldr r3, [r0]  ->  the duel field's picture from our routine
     assert u16(0x731B0) == 0x00A0 and u16(0x731B4) == 0x6803, "fields"
     rom[0x731AE:0x731B6] = struct.pack("<H", 0x1C20) + bl(0x731B0, far(background)) + struct.pack("<H", 0x1C03)
+
+    # ---- Convergence Summoning, hack/converge.c ----
+    first = min(new.values())
+    assert first == 1087 and len(new) == 26 and u32(0xC00000 + 4 * first) >> 18 & 3 == 2, "converge.c: FIRST_CARD, CARDS, STATS"
+
+    def calls(old, to, count):                                      # every call of a routine goes to ours, which calls it itself
+        there = far(to)
+        places = [a for a in range(0xC0, added_cards.CODE_END, 2) if bytes(rom[a:a + 4]) == bl(a, old)]
+        assert len(places) == count, (hex(old), len(places))
+        for a in places: call(a, old, there)
+    calls(0x578FC, menu_actions, 1)
+    calls(0x56CD8, fusion_action, 1)
+    calls(0x4F3D8, idle, 1)
+    call(0x64190, 0x4F328, far(arrived))
+    calls(0x50C88, list_for, 49)
+    calls(0x140F8, monster_with_bonus, 17)
+    calls(0x16898, new_turn, 1)
+    calls(0x57108, may_act, 1)
+    calls(0x385A8, destroy_card, 31)
+    calls(0x249E8, battle, 4)
+    call(0x22098, 0x53724, far(won_battle))
+    # The effect table is sorted by ID and searched by halves. Ours have the highest IDs: they go behind the others, at a new place.
+    EFFECTS, COUNT = 0x232BF4, 425
+    ids = [u16(added_cards.NEW_NUMBERS + 2 * n) for n in sorted(new.values())]
+    assert ids == sorted(ids) and ids[0] > u32(EFFECTS + 24 * COUNT - 24)
+    table = bytes(rom[EFFECTS:EFFECTS + 24 * COUNT]) + b"".join(struct.pack("<6I", i, resolve, 0, 0, 0, 0) for i in ids)
+    free = free + 3 & ~3
+    assert not bytes(rom[free:free + len(table)]).strip(b"\0\xff")
+    rom[free:free + len(table)] = table
+    where, by = added_cards.literals(rom)
+    assert len(where[0x8000000 + EFFECTS]) == 11
+    for p in where[0x8000000 + EFFECTS]: pointer(p, 0x8000000 + EFFECTS, 0x8000000 + free)
+    free += len(table)
+    assert u16(0x53B60) == 0x24D4 and u16(0x53B62) == 0x0064        # movs r4, #212; lsls r4, #1: the last place
+    rom[0x53B60:0x53B62] = struct.pack("<H", 0x2400 | (COUNT + len(ids)) // 2)
+    # Supreme General attacks twice like Hayabusa Knight: the two places that ask for the knight get a list of IDs in which he is one.
+    twice = free + 3 & ~3
+    size = 2 * (max(new.values()) + 1)
+    rom[twice:twice + size] = rom[added_cards.NEW_NUMBERS:added_cards.NEW_NUMBERS + size]
+    struct.pack_into("<H", rom, twice + 2 * new["Supreme General, World Conqueror"], 0x538)
+    for a in (0x582EE, 0x59BAC): pointer(by[a], 0x8000000 + added_cards.NEW_NUMBERS, 0x8000000 + twice)
     return bytes(rom)
 
 

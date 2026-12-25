@@ -9,6 +9,7 @@ import os, struct, sys, tomllib
 HERE = os.path.dirname(os.path.abspath(__file__))
 OLD, NEW = 1086, 0xC00000                                           # last card number of the game; where the tables go
 STATS, NUMBERS, NUMBER_OF, PALETTES, PICTURES, PICTURE = 0x832B84, 0x833C80, 0x8355FC, 0x810C04, 0x3964E4, 4320
+NEW_NUMBERS = 0xC01170                                               # of 1113 cards
 NAMES = [0x8365FC + 0x10FC0 * i for i in range(6)]
 TEXTS = [(0x953AC0, 0x89C47C), (0x955AC0, 0x8B8FA8), (0x957AC0, 0x8CEB84), (0x959AC0, 0x8F11F0), (0x95BAC0, 0x9117D8), (0x95DAC0, 0x9339FC)]
 CODE_END = 0x98000
@@ -72,6 +73,7 @@ def add(rom, wanted):
         return new
     stats, numbers, palettes = move(STATS, 4), move(NUMBERS, 2), move(PALETTES, 128)
     names = [move(n, 64) for n in NAMES]
+    assert (stats, numbers) == (NEW, NEW_NUMBERS)
     result = {}
     for i, c in enumerate(cards):
         n, card_id = OLD + 1 + i, first_id + i

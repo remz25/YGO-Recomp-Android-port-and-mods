@@ -33,7 +33,7 @@ static u32 field_look(u32 id) { return ((u32 (*)(u32))0x08011831)(id); }    // t
 
 // Our dialogues have numbers far beyond the game's. A number stands for six languages there, so for six numbers here.
 #define SPEECH 0x4000
-enum { S_CHAMPIONSHIP, S_LAST_DAY, S_MISSED, S_WELCOME, S_GROUPS_IN, S_GROUPS_OUT, S_FINAL, S_CHAMPION, S_SECOND, S_OUT, S_REWARD, S_GAVE_UP, S_BOSS };
+enum { S_CHAMPIONSHIP, S_LAST_DAY, S_MISSED, S_WELCOME, S_GROUPS_IN, S_GROUPS_OUT, S_FINAL, S_CHAMPION, S_SECOND, S_OUT, S_REWARD, S_INTERRUPTED, S_BOSS };
 enum { INTRO, BEATEN, WINS, DRAW };                                 // of a boss, from S_BOSS on
 const char *speech(u32 number) {
     if (number >= SPEECH) {
@@ -151,16 +151,13 @@ static void go(u32 page) {
 enum { P_WEEK, P_CUP, P_SAY, P_DUEL, P_PACK, P_WARNING, P_FIRST };  // pages
 enum { TO_MAP, TO_WEEK, TO_CUP, TO_DUEL, TO_PACK, TO_RESULT };      // after: where a dialogue leads
 static void say(u32 number, u32 after) { room->answer = number; room->after = after; go(P_SAY); }
-static void end_day(void);
-static void cup_lost_duel(void);
 
 static u32 something_new(void) {
     Block *b = b_;
     if (b->reward == GIVING) { b->reward = owned() > b->owned ? NOTHING : OWED; store(); }
-    if (b->playing == CUP) {                                        // switched off in a duel of the Grand Championship: that is giving up
-        b->playing = NOBODY;
-        cup_lost_duel(); store();
-        say(S_GAVE_UP, cup_running() ? TO_CUP : TO_MAP);
+    if (b->playing == CUP) {                                        // switched off in a duel of the Grand Championship: it is played again
+        b->playing = NOBODY; store();
+        say(S_INTERRUPTED, cup_running() ? TO_CUP : TO_MAP);
         return 1;
     }
     if (b->playing) { b->playing = NOBODY; store(); }               // a boss simply waits on
@@ -356,7 +353,6 @@ static u32 cup_result(u32 how) {
     }
     return 0;
 }
-static void cup_lost_duel(void) { if (cup_running() && b_->cup != CUP_OPEN) { cup_result(SECOND); if (!cup_running()) end_day(), new_step(); } }
 
 // As the game counts a day on after a duel.
 static void end_day(void) {
@@ -367,6 +363,7 @@ static void end_day(void) {
 }
 
 #include "screen.c"
+#include "converge.c"
 
 // ---- the duel ----
 
