@@ -24,7 +24,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | Animations with sound for 24 key cards, those of the 2004 version; B ends them | implemented, tested |
 | New decks for the 23 ordinary opponents (26 lists): 40 cards or more around each one's theme, stronger from Kaiba's little brother to Yugi | implemented, tested |
 | Battle City, a screen in the overview: rank with 8 titles, 14 achievements, points from every victory | implemented, tested |
-| 14 challenges: no Spells, no Traps, Level 4 at most, no Fusion Deck, one Type or Attribute, 4000 Life Points, and five "Legends" that wait on the other side (Dark Magician, Perfectly Ultimate Great Moth, B. Skull Dragon, Gate Guardian, Blue-Eyes Ultimate Dragon) | implemented, tested |
+| 26 challenges: no Spells, no Traps, Level 4 at most, no Fusion Deck, one Type or Attribute, 4000 Life Points, and "Legends" that wait on the other side (Dark Magician, Perfectly Ultimate Great Moth, B. Skull Dragon, Gate Guardian, Blue-Eyes Ultimate Dragon) | implemented, tested |
 | Champion's Ladder: once all bosses were beaten, all of them again in a row with 9000 to 12000 Life Points | implemented, tested |
 | 16 collections (Types, Attribute, Level, rarity, groups) worth points once complete | implemented, tested |
 | Duel mats (the fields of beaten bosses) and card backs in 6 colours, one more with each rank | implemented, tested |
@@ -36,9 +36,13 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | 11 themed cards (Cyber Dragon and his Fusions, Power Bond, Ancient Gear Golem, six Monarchs) and nine themed duelists who give them | implemented, tested |
 | Temporal Reversal, the fifth experimental card; the Rare Hunter plays it, it is in the boss pack | implemented, tested |
 | Deck Recipes: 24 decks with names, saved, loaded, renamed, copied, deleted (SELECT on the map) | implemented, tested |
+| Card catalogue: every card with picture, numbers, full text, every way to get it and whether that is open now; search, filters, favourites, newest cards (`hack/catalogue.c`) | implemented, tested |
+| Events: one a week, eight special ones; weekly tasks; boss trials (`events.toml`, `hack/events.c`) | implemented, tested |
+| Computer opponents that look for the winning blow, use Monarchs for their effect, plan Power Bond, and have a style each (`styles.toml`, `hack/ai.c`) | implemented, tested |
 | Balance: a gentler start of the bosses, cheaper Convergence Monsters, see "Balance" | implemented, measured |
+| Full run of build 0.11 | 238 parts, no failure left (14 failed at first through the tests, not the game: a save read before it was written, a name missing in a table; corrected and repeated on the same build) |
 | Full run of build 0.10 | 224 parts, 1372 checks, no failure left (one check expected the old menu line, was corrected and its part repeated) |
-| Duelist Level 1 to 100, 16 titles, 24 feats (7 of them hidden), lifetime milestones, collection rewards, 28 exclusive packs, Duelist Profile | implemented; full run of build 0.9: 157 parts, 1038 checks, no failure left (5 parts failed at first through expectations of the tests, not the game, and were repeated) |
+| Duelist Level 1 to 100, 16 titles, 32 feats (24 until build 0.11; 7 of them hidden), lifetime milestones, collection rewards, 28 exclusive packs, Duelist Profile | implemented; full run of build 0.9: 157 parts, 1038 checks, no failure left (5 parts failed at first through expectations of the tests, not the game, and were repeated) |
 
 Data: [expanded.toml](../worldwide/expanded.toml) (bosses, Championship), [opponents.toml](../worldwide/opponents.toml) (the others' decks), [convergence.toml](../worldwide/convergence.toml) (added cards), [starter_decks.toml](../worldwide/starter_decks.toml), [city.toml](../worldwide/city.toml) (Battle City). Code: [worldwide/hack](../worldwide/hack). What was found out before: `worldwide/audit`.
 | New ATK and DEF for 504 monsters: 479 as in the 2004 version, 25 rounded down to full hundreds, so all monsters have full hundreds. Sangan and the six recruiters find monsters up to 1700 ATK, in all six languages' texts (`stats.toml`, `../cards/balance.toml`) | implemented, tested |
@@ -158,9 +162,11 @@ nothing of it is saved but the purchases of the week.
 
 | Player | DP a week without wagers | with careful wagers | Weeks to the first 1,500 / 6,000 DP, without wagers |
 |---|---:|---:|---:|
-| beginner | 510 | 75 | 3 / 10 |
-| average | 818 | 460 | 2 / 6 |
-| expert | 1,250 | 2,266 | 2 / 4 |
+| beginner | 668 | 124 | 3 / 8 |
+| average | 1,064 | 816 | 2 / 5 |
+| expert | 1,592 | 2,256 | 1 / 4 |
+
+With events and weekly tasks (60, 85 and 100 per cent of the tasks). Before them, `--old`: 510, 818 and 1,250 DP a week without wagers.
 
 So wagers are for those who win more than they lose. Nobody gets stuck: every ordinary victory brings at least 50 DP.
 
@@ -309,6 +315,15 @@ a monster; Heavy Storm: this Trap itself is enough; Mystical Space Typhoon: its 
 Not counted, because nothing would be destroyed at that moment or because the game does it elsewhere: effects of monsters, battles, Earthshaker, Skull Lair, Horn of Heaven, Limiter Removal at the end of the turn.
 The table in [new-effects.md](new-effects.md) that says "not implemented" is about the 2004 version.
 
+## Catalogue, events, computer opponents
+
+What was found and decided, address by address: [WE_COLLECTION_AI_EVENTS.md](../worldwide/audit/WE_COLLECTION_AI_EVENTS.md).
+
+Weekly events come in the order Rare Card Hunt, themed week, cup, shadows; each has several versions that take turns, so the calendar can be told for years ahead. An event takes one day, however many duels it has; who switches off
+between two of them goes on with the next. A boss trial needs a beaten boss, takes a day and pays its DP once. Three weekly tasks count what the lifetime counters count.
+
+`test_ai.py` puts 58 positions on the field and lets the computer play its turn. Of the 48 that do not ask for a style, 13 went wrong before.
+
 ## Deck Recipes
 
 `hack/recipes.c`. 24 places of 224 bytes, each in two copies, in the save chip from 0x2800 (copy 2 from 0x3D00) up to 0x5200, which the game never touches. The newer good copy counts; the older one is what gets overwritten.
@@ -322,7 +337,15 @@ RAM 0x0202B600 to 0x0202DA00 is used by the game nowhere: looked at on the map, 
 `measure.py` plays whole duels against an opponent with a careful beginner's rules. It plays worse than a person, so only comparisons count. With a starter deck it loses nearly everything, *in the untouched game too*; with
 a solid deck of 1700 to 1900 monsters and the usual staples (cards of the original only) it can tell opponents apart.
 
-MEASURED
+| Who, against that solid deck | Won by the test player |
+|---|---|
+| The 12 lists looked at, original decks (untouched game) | 11 of 24 |
+| The same lists with our decks, build 0.10 | 4 of 24 |
+| Lists 1 to 6, 8 and 11 after the change below | 3 of 24; the same eight before: 10 of 16 in the original, 3 of 16 with build 0.10 |
+| The nine bosses, build 0.10 | 2 of 27 |
+| Bosses 1 to 3 after the change | 0 of 9; before 0 of 9 |
+
+So the change took cards away that end a duel at once, but **the test player did not win more often**: the numbers do not show that the beginning became easier. The samples are small, too. Whether it is right is for a person to say.
 
 Changed for that reason:
 
@@ -334,7 +357,7 @@ Changed for that reason:
 | Mako's | Change of Heart, Snatch Steal | two more of the sea | third boss |
 | Convergence Pack, featured one | 2,000 and 8,000 DP | 1,500 and 6,000 | all 41 took an average player about 100 weeks |
 
-From Kaiba on the bosses stay as hard as they were meant to be. Levels, victories' DP and the ordinary opponents were left alone.
+From Kaiba on the bosses stay as hard as they were meant to be. Levels and the DP of victories were left alone. Of the ordinary opponents, lists 2 to 6 lost Raigeki and whatever takes a monster away, lists 7 to 12 the latter (`opponents.toml`).
 
 ## Small pictures
 
