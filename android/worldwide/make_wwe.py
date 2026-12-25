@@ -14,6 +14,7 @@ import make_patch
 sys.path.insert(1, os.path.join(HERE, "../gba"))
 import make_gba
 import animations
+import opponents
 CODE, DATA, END = 0xBC0000, 0xBD0000, 0xBE0000
 THUMBS = 0xD10000                                                   # pictures.c too
 FRAME = 0xD00000                                                    # hack/stubs.s knows it too
@@ -54,7 +55,7 @@ def patch(rom):
     # ---- data, laid out as `Data` in wwe.c ----
     blob, fixes = bytearray(), []
     pool = bytearray()
-    HEAD = 8 + 16 * 36 + 4 * 24 + 24 + 8
+    HEAD = 8 + 16 * 36 + 4 * 24 + 24 + 12
 
     def put(b):                                                     # -> address
         while len(pool) % 4: pool.append(0)
@@ -92,22 +93,27 @@ def patch(rom):
     speeches = [speech("announcer", s) for s in SPEECHES]
     bosses = b""
     if len(config["boss"]) > 16: sys.exit("16 bosses at most.")
+    limit = opponents.limits(rom)
     for b in config["boss"]:
+        for c, n in b["deck"].items():
+            if c in opponents.NOT_FOR_IT: sys.exit(f"{b['name']}: the computer cannot handle {c}.")
+            if n > (limit(card(c)) if number[c] <= CARDS else 3): sys.exit(f"{b['name']}: {n} x {c}; the game would throw out all of them.")
         k = duelists.index(b["duelist"])
         cards = [card(c) for c, n in b["deck"].items() for _ in range(n)]
         own = [card(c) for c in b.get("fusion", [])]
         if not {*own, *(card(c) for c in b["convergence"])} <= set(new.values()) - {new["Toon Kingdom"]}: sys.exit(f"{b['name']}: fusion and convergence are for Convergence Monsters.")
         fusion = [c for c in b["deck"] if u32(added_cards.NEW + 4 * number[c]) >> 18 & 3 == 2 and u32(added_cards.NEW + 4 * number[c]) >> 20 & 31 < 21]
         main = len(cards) - sum(b["deck"][c] for c in fusion)
-        if not 40 <= main <= 60 or any(n > 3 for n in b["deck"].values()): sys.exit(f"{b['name']}: {main} cards in the deck; 40 to 60 are needed, 3 of a kind at most. Fusion Monsters: {fusion}")
+        if not 40 <= main <= 60: sys.exit(f"{b['name']}: {main} cards in the deck; 40 to 60 are needed. Fusion Monsters: {fusion}")
         ids = lambda l: put(struct.pack(f"<{len(l) + 1}H", *l, 0))
         bosses += struct.pack("<4BHxx7I", 1, k, u8_deck(rom, k), 0x6B, number[b["field"]], field(b["look"]), string(b["name"]), string(b["title"]), string(b["pack"]),
                               ids(cards + own), ids([card(c) for c in b["theme"]]), ids([card(c) for c in b.get("convergence", [])]))
         speeches += [speech(b["duelist"], b[w]) for w in ("intro", "beaten", "wins", "draw")]
     table = put(struct.pack(f"<{len(speeches)}I", *speeches))
     names = [string(n) for n in duelists]
+    lists = [0] + [put(struct.pack(f"<{len(c) + 2}H", play, *c, 0)) for _, (c, play) in sorted(opponents.read(rom, number, config["boss"]).items())]
     head = struct.pack("<I4B", 0x44455857, config["wins"], config["weeks"], len(config["boss"]), 0) + bosses.ljust(16 * 36, b"\0")
-    head += struct.pack("<24I", *names) + bytes([0] + [config["strength"][n] for n in duelists[1:]]) + struct.pack("<2I", table, len(speeches))
+    head += struct.pack("<24I", *names) + bytes([0] + [config["strength"][n] for n in duelists[1:]]) + struct.pack("<3I", table, len(speeches), put(struct.pack(f"<{len(lists)}I", *lists)))
     assert len(head) == HEAD
     blob = head + bytes(pool)
     if DATA + len(blob) > END: sys.exit("Too much data.")

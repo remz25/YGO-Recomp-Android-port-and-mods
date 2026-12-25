@@ -3,6 +3,9 @@
 Built by the ROM's own routine (`0x0806909C`) in a CPU emulator [confirmed from ROM]. Lists with fewer than 40 cards are
 filled when the duel starts, partly with cards against the player's own deck (`0x0806B260`).
 
+Then the game throws out every copy of a card there are more of than allowed (`0x08067B44`; two Premature Burials: none is left) and fills up to 40 with
+monsters at random (`0x08068FB0`). What the lists set at `0x02015BEC` is the way of playing: 1 smarter, 0x100 burning, 0x200 Exodia.
+
 ## Deck 1: Kaiba Mokuba (20 cards)
 
 1x Sinister Serpent, 1x Kuriboh, 1x Time Wizard, 1x Obese Marmot of Nefariousness, 1x Living Vase, 1x Dancing Elf, 3x Kanan the Swordmistress, 1x Turtle Tiger, 1x Dark King of the Abyss, 1x The 13th Grave, 1x Trial of Nightmare, 1x Graveyard and the Hand of Invitation, 1x Mountain Warrior, 1x Left Arm of the Forbidden One, 1x Right Arm of the Forbidden One, 1x Left Leg of the Forbidden One, 1x Right Leg of the Forbidden One, 1x Mystical Elf.

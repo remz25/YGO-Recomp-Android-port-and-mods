@@ -1,0 +1,183 @@
+# The decks of the ordinary opponents, one for each of the game's 26 lists (audit/WE_OPPONENT_DECKS.md has the original ones). make_wwe.py checks
+# them and puts them into the ROM.
+#
+# 40 cards or more, so the game adds nothing of its own. Spells, Traps and effect monsters: only those the computer plays in the original decks or that
+# were tried in the bosses' decks. Not Kycoo the Ghost Destroyer:
+# when the computer's hits, the game asks the player which cards to remove. Never more copies than the game allows: it would throw out all of them. smart: the computer's better way to
+# play, which the original gives to lists 14 to 26. How each duelist plays otherwise (Exodia, burn, ...) stays with the list.
+
+[[deck]]
+list = 1
+duelist = "Kaiba Mokuba"
+plan = "A beginner's pile of small monsters, with a few cards borrowed from the big brother."
+main = {"Kanan the Swordmistress" = 3, "Mystical Elf" = 2, "Dancing Elf" = 2, "Turtle Tiger" = 2, "Dark King of the Abyss" = 2, "The 13th Grave" = 2, "Trial of Nightmare" = 2, "Graveyard and the Hand of Invitation" = 2, "Mountain Warrior" = 2, "Living Vase" = 2, "Obese Marmot of Nefariousness" = 3, "Kuriboh" = 2, "Time Wizard" = 1, "Sinister Serpent" = 1, "Destroyer Golem" = 2, "Pale Beast" = 2, "Battle Ox" = 2, "Fissure" = 2, "Monster Reborn" = 1, "Dark Hole" = 1, "Trap Hole" = 2}
+
+[[deck]]
+list = 2
+duelist = "Tea Gardner"
+plan = "Fairies and elves that gain Life Points while Fire Princess burns. St. Joan by Fusion."
+main = {"Marie the Fallen One" = 2, "The Forgiving Maiden" = 2, "Fire Princess" = 3, "Dancing Fairy" = 2, "Spirit of the Breeze" = 2, "Lady Assailant of Flames" = 2, "Maiden of the Moonlight" = 3, "Shining Fairy" = 2, "Hysteric Fairy" = 1, "Beautiful Headhuntress" = 3, "Giant Soldier of Stone" = 2, "Mystical Elf" = 2, "Witch of the Black Forest" = 1, "Polymerization" = 2, "Fusion Sage" = 2, "Dian Keto the Cure Master" = 2, "Monster Reborn" = 1, "Premature Burial" = 1, "Swords of Revealing Light" = 1, "Dark Hole" = 1, "Raigeki" = 1, "Trap Hole" = 2}
+fusion = {"St. Joan" = 2, "Warrior of Tradition" = 1}
+
+[[deck]]
+list = 3
+duelist = "Rex Raptor"
+plan = "Dinosaurs only: many attackers of 1600, bigger ones by one Tribute, stronger in the Wasteland."
+main = {"Two-Headed King Rex" = 3, "Crawling Dragon #2" = 3, "Uraby" = 3, "Mad Sword Beast" = 3, "Gilasaurus" = 3, "Megazowler" = 2, "Sword Arm of Dragon" = 1, "Giant Soldier of Stone" = 2, "Serpent Night Dragon" = 1, "Red-Eyes B. Dragon" = 1, "Polymerization" = 2, "Wasteland" = 2, "Rush Recklessly" = 2, "Axe of Despair" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Swords of Revealing Light" = 1, "Fissure" = 2, "Trap Hole" = 3}
+fusion = {"Bracchio-raidus" = 2}
+
+[[deck]]
+list = 4
+duelist = "Espa Roba"
+plan = "Machines and all-seeing eyes. Jinzo comes early and shuts down every Trap."
+main = {"Jinzo" = 1, "Mechanicalchaser" = 3, "Cannon Soldier" = 2, "Cyber-Tech Alligator" = 2, "Machine King" = 1, "Overdrive" = 3, "Guardian of the Throne Room" = 2, "Big Eye" = 2, "Sangan" = 2, "Witch of the Black Forest" = 1, "Megasonic Eye" = 2, "Pendulum Machine" = 1, "Blocker" = 1, "Shadow of Eyes" = 1, "Light of Intervention" = 1, "Machine Conversion Factory" = 1, "Tribute to The Doomed" = 1, "Limiter Removal" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Swords of Revealing Light" = 1, "Fissure" = 2, "Heavy Storm" = 1, "Mystical Space Typhoon" = 2}
+
+[[deck]]
+list = 5
+duelist = "Trusdale"
+plan = "The rarest cards an old collector owns, Exodia and one Blue-Eyes among them, held together by walls."
+main = {"Exodia the Forbidden One" = 1, "Left Arm of the Forbidden One" = 1, "Right Arm of the Forbidden One" = 1, "Left Leg of the Forbidden One" = 1, "Right Leg of the Forbidden One" = 1, "Blue-Eyes White Dragon" = 1, "Dark Magician" = 1, "Mystical Elf" = 3, "Giant Soldier of Stone" = 3, "Aqua Madoor" = 2, "Prevent Rat" = 2, "Neo the Magic Swordsman" = 2, "Rogue Doll" = 2, "Sangan" = 2, "Witch of the Black Forest" = 1, "Sinister Serpent" = 1, "Magician of Faith" = 1, "Trap Hole" = 3, "Waboku" = 2, "Premature Burial" = 1, "Snatch Steal" = 1, "Change of Heart" = 1, "Monster Reborn" = 1, "Swords of Revealing Light" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Pot of Greed" = 1, "Graceful Charity" = 2}
+
+[[deck]]
+list = 6
+duelist = "Duke Devlin"
+plan = "Dice and small creatures that do harm when they are destroyed; Man-Eater Bug and Penguin Soldier clear the way."
+main = {"Giant Germ" = 3, "Nimble Momonga" = 3, "Man-Eater Bug" = 3, "Penguin Soldier" = 3, "Bubonic Vermin" = 2, "Gazelle the King of Mythical Beasts" = 2, "Battle Ox" = 3, "Neo the Magic Swordsman" = 2, "Darkfire Soldier #1" = 2, "Slate Warrior" = 1, "Skull Dice" = 2, "Graceful Dice" = 2, "Blind Destruction" = 1, "Rush Recklessly" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Pot of Greed" = 1, "Trap Hole" = 2, "Mirror Force" = 1}
+
+[[deck]]
+list = 7
+duelist = "Mako Tsunami"
+plan = "Everything swims: Umi makes the Water monsters larger and lets the Fisherman attack unseen."
+main = {"7 Colored Fish" = 3, "Giant Red Seasnake" = 3, "High Tide Gyojin" = 2, "The Legendary Fisherman" = 2, "Amphibian Beast" = 2, "Great White" = 2, "Mother Grizzly" = 2, "Aqua Spirit" = 1, "Star Boy" = 1, "Penguin Soldier" = 2, "Cure Mermaid" = 2, "Aqua Madoor" = 2, "Umi" = 3, "Tornado Wall" = 1, "Power of Kaishin" = 1, "Torrential Tribute" = 2, "Trap Hole" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Pot of Greed" = 1, "Heavy Storm" = 1, "Mirror Force" = 1}
+
+[[deck]]
+list = 8
+duelist = "Weevil Underwood"
+plan = "A swarm of Insects that feeds the Insect Queen, and parasites for the opponent."
+main = {"Insect Queen" = 1, "Jirai Gumo" = 2, "Girochin Kuwagata" = 3, "Giant Flea" = 3, "Flying Kamakiri #1" = 3, "Flying Kamakiri #2" = 2, "Empress Mantis" = 2, "Man-Eater Bug" = 3, "Parasite Paracide" = 2, "Needle Worm" = 2, "Steel Scorpion" = 1, "Forest" = 2, "Insect Armor with Laser Cannon" = 2, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Swords of Revealing Light" = 1, "Pot of Greed" = 1, "Torrential Tribute" = 1, "Mirror Force" = 1, "Trap Hole" = 2}
+
+[[deck]]
+list = 9
+duelist = "Mai Valentine"
+plan = "Harpies: Elegant Egotist turns one into three, and their dragon grows with each of them."
+main = {"Cyber Harpie" = 3, "Harpie Lady Sisters" = 3, "Harpie's Pet Dragon" = 1, "Harpie's Brother" = 3, "Blue-Winged Crown" = 3, "Skull Red Bird" = 3, "Faith Bird" = 2, "Gemini Elf" = 1, "Elegant Egotist" = 3, "Cyber Shield" = 1, "Rising Air Current" = 2, "Harpie's Feather Duster" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Swords of Revealing Light" = 1, "Pot of Greed" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1, "Bell of Destruction" = 1, "Trap Hole" = 2, "Aqua Chorus" = 1}
+
+[[deck]]
+list = 10
+duelist = "Bandit Keith"
+plan = "Machines and gambling: Barrel Dragon shoots, Limiter Removal ends the duel."
+main = {"Barrel Dragon" = 2, "Mechanicalchaser" = 3, "Machine King" = 2, "Cyber-Tech Alligator" = 2, "Overdrive" = 3, "Cannon Soldier" = 2, "Guardian of the Throne Room" = 3, "Launcher Spider" = 1, "Slot Machine" = 1, "Oni Tank T-34" = 1, "Zoa" = 1, "Blocker" = 1, "7 Completed" = 2, "Machine Conversion Factory" = 1, "Limiter Removal" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Pot of Greed" = 1, "Gamble" = 1, "Trap Hole" = 3, "Mirror Force" = 1, "Metalmorph" = 1, "Heavy Storm" = 1}
+
+[[deck]]
+list = 11
+duelist = "Joey Wheeler"
+plan = "Warriors who hit first and think later, with Red-Eyes as the last word. Fusions by Polymerization."
+main = {"Gearfried the Iron Knight" = 3, "Axe Raider" = 3, "Zombyra the Dark" = 2, "Goblin Attack Force" = 3, "Alligator's Sword" = 2, "Panther Warrior" = 1, "Swordstalker" = 1, "Baby Dragon" = 1, "Time Wizard" = 1, "Red-Eyes B. Dragon" = 2, "Summoned Skull" = 2, "Jinzo" = 1, "Polymerization" = 2, "Fusion Sage" = 1, "Graceful Charity" = 2, "Pot of Greed" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Swords of Revealing Light" = 1, "Axe of Despair" = 1, "Mirror Force" = 1, "Trap Hole" = 2, "Bell of Destruction" = 1}
+fusion = {"B. Skull Dragon" = 1, "Alligator's Sword Dragon" = 1}
+
+[[deck]]
+list = 12
+duelist = "Tea Gardner"
+plan = "Healing as a weapon: three Fire Princesses burn with every Life Point she gains."
+main = {"Fire Princess" = 3, "Marie the Fallen One" = 2, "The Forgiving Maiden" = 3, "Spirit of the Breeze" = 2, "Dancing Fairy" = 3, "Hysteric Fairy" = 2, "Nimble Momonga" = 3, "Shining Abyss" = 2, "Soul of Purity and Light" = 1, "Mysterious Puppeteer" = 1, "Dian Keto the Cure Master" = 3, "Polymerization" = 1, "Fusion Sage" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Swords of Revealing Light" = 1, "Gift of The Mystical Elf" = 2, "Numinous Healer" = 1, "Enchanted Javelin" = 1, "Mirror Force" = 1, "Bell of Destruction" = 1, "Trap Hole" = 1}
+fusion = {"St. Joan" = 1}
+
+[[deck]]
+list = 13
+duelist = "Rare Hunter"
+plan = "Exodia: draw, hide behind walls, draw again."
+main = {"Exodia the Forbidden One" = 1, "Left Arm of the Forbidden One" = 1, "Right Arm of the Forbidden One" = 1, "Left Leg of the Forbidden One" = 1, "Right Leg of the Forbidden One" = 1, "Skelengel" = 3, "Sangan" = 2, "Witch of the Black Forest" = 1, "Mystic Tomato" = 2, "Penguin Soldier" = 2, "Big Eye" = 1, "Mystical Elf" = 3, "Giant Soldier of Stone" = 3, "Magician of Faith" = 2, "Pot of Greed" = 1, "Graceful Charity" = 2, "Upstart Goblin" = 1, "Swords of Revealing Light" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Jar of Greed" = 3, "Backup Soldier" = 1, "Waboku" = 1, "Negate Attack" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1}
+
+[[deck]]
+list = 14
+duelist = "Arkana"
+smart = true
+plan = "The Dark Magician, whatever it costs: monsters that find him, cards that clear his way."
+main = {"Dark Magician" = 3, "Dark Magician Girl" = 1, "Gemini Elf" = 3, "Neo the Magic Swordsman" = 3, "Rogue Doll" = 2, "Cannon Soldier" = 2, "Masked Sorcerer" = 1, "Magician of Faith" = 1, "Witch of the Black Forest" = 1, "Sangan" = 1, "Mystic Tomato" = 2, "Dark Elf" = 2, "Yami" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Swords of Revealing Light" = 1, "Pot of Greed" = 1, "Mage Power" = 1, "Mystical Space Typhoon" = 1, "Heavy Storm" = 1, "Mirror Force" = 1, "Call Of The Haunted" = 1, "Bell of Destruction" = 1, "Negate Attack" = 1, "Magic Cylinder" = 1, "Graceful Charity" = 1}
+
+[[deck]]
+list = 15
+duelist = "Strings"
+smart = true
+plan = "Slime without end: Jam tokens as walls and Tributes for something large."
+main = {"Humanoid Slime" = 3, "Summoned Skull" = 2, "Vorse Raider" = 3, "Slate Warrior" = 1, "La Jinn the Mystical Genie of the Lamp" = 2, "7 Colored Fish" = 2, "Amphibian Beast" = 2, "Gemini Elf" = 2, "Aqua Spirit" = 1, "Magician of Faith" = 2, "Jam Breeding Machine" = 2, "Nightmare's Steelcage" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Swords of Revealing Light" = 1, "Pot of Greed" = 1, "Heavy Storm" = 1, "Graceful Charity" = 2, "Magic Cylinder" = 1, "Mirror Force" = 1, "Bell of Destruction" = 1, "Trap Hole" = 2, "Torrential Tribute" = 1}
+
+[[deck]]
+list = 16
+duelist = "Umbra & Lumis"
+smart = true
+plan = "Two duelists behind masks: Fiends, masks that weaken, and the ritual of The Masked Beast."
+main = {"The Masked Beast" = 1, "Curse of the Masked Beast" = 1, "Grand Tiki Elder" = 3, "Masked Sorcerer" = 2, "Mask of Darkness" = 1, "Melchid the Four-Face Beast" = 3, "Vorse Raider" = 3, "Slate Warrior" = 1, "La Jinn the Mystical Genie of the Lamp" = 2, "Summoned Skull" = 3, "Magician of Faith" = 1, "Yami" = 1, "Mask of Brutality" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Pot of Greed" = 1, "Heavy Storm" = 1, "Tribute to The Doomed" = 1, "Swords of Revealing Light" = 1, "Mask of Weakness" = 2, "Magic Cylinder" = 1, "Mirror Force" = 1, "Bell of Destruction" = 1, "Trap Hole" = 2, "Call Of The Haunted" = 1}
+
+[[deck]]
+list = 17
+duelist = "Odion"
+smart = true
+plan = "A field full of Traps that answer every summon, Spell and attack; a few strong monsters do the rest."
+main = {"Vorse Raider" = 3, "Slate Warrior" = 1, "Summoned Skull" = 2, "Gemini Elf" = 3, "Mechanicalchaser" = 1, "Cyber Jar" = 1, "Magician of Faith" = 1, "Mask of Darkness" = 2, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Pot of Greed" = 1, "Torrential Tribute" = 2, "Trap Hole" = 3, "Widespread Ruin" = 2, "Mirror Force" = 1, "Magic Cylinder" = 1, "Bell of Destruction" = 1, "Magic Jammer" = 2, "Seven Tools of the Bandit" = 1, "Solemn Judgment" = 2, "Magic Thorn" = 1, "Negate Attack" = 2, "Call Of The Haunted" = 1, "Enchanted Javelin" = 1, "Fairy Box" = 1}
+
+[[deck]]
+list = 18
+duelist = "Joey Wheeler"
+smart = true
+plan = "The gambler's luck: strong attackers in front, and burning Spells for the last points."
+main = {"Goblin Attack Force" = 3, "Vorse Raider" = 2, "Gearfried the Iron Knight" = 3, "Slate Warrior" = 1, "Zombyra the Dark" = 1, "Cannon Soldier" = 2, "Red-Eyes B. Dragon" = 1, "Summoned Skull" = 1, "Giant Germ" = 3, "Time Wizard" = 1, "Tremendous Fire" = 2, "Ookazi" = 2, "Final Flame" = 1, "Hinotama" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Swords of Revealing Light" = 1, "Restructer Revolution" = 1, "Black Pendant" = 1, "Attack and Receive" = 1, "Trap Hole" = 2, "Fairy Box" = 1, "Magic Cylinder" = 1, "Mirror Force" = 1, "Bell of Destruction" = 1, "Ceasefire" = 1}
+
+[[deck]]
+list = 19
+duelist = "Maximillion Pegasus"
+smart = true
+plan = "Toons out of Toon World, and Relinquished, who takes what he likes."
+main = {"Toon World" = 2, "Toon Mermaid" = 3, "Toon Summoned Skull" = 2, "Blue-Eyes Toon Dragon" = 1, "Relinquished" = 2, "Black Illusion Ritual" = 2, "Thousand-Eyes Idol" = 1, "Vorse Raider" = 2, "Slate Warrior" = 1, "Gemini Elf" = 3, "Nimble Momonga" = 2, "Sinister Serpent" = 1, "Cyber Jar" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Swords of Revealing Light" = 1, "Heavy Storm" = 1, "Mystical Space Typhoon" = 1, "Magic Cylinder" = 1, "Mirror Force" = 1, "Bell of Destruction" = 1, "Enchanted Javelin" = 1, "Mirror Wall" = 1, "Polymerization" = 1}
+fusion = {"Thousand-Eyes Restrict" = 1}
+
+[[deck]]
+list = 20
+duelist = "Marik Ishtar"
+smart = true
+plan = "Fiends and torture: the hand is torn away, the field emptied, then Summoned Skull walks through."
+main = {"Vorse Raider" = 3, "Slate Warrior" = 1, "La Jinn the Mystical Genie of the Lamp" = 3, "Summoned Skull" = 3, "The Bistro Butcher" = 1, "Man-Eater Bug" = 2, "Magician of Faith" = 2, "White Magical Hat" = 2, "Sangan" = 1, "Delinquent Duo" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Heavy Storm" = 1, "Mystical Space Typhoon" = 1, "Tribute to The Doomed" = 1, "Magic Thorn" = 1, "Magic Jammer" = 1, "Just Desserts" = 1, "Magic Cylinder" = 1, "Mirror Force" = 1, "Bell of Destruction" = 1, "Trap Hole" = 2, "Gemini Elf" = 2}
+
+[[deck]]
+list = 21
+duelist = "Bakura Ryou"
+smart = true
+plan = "The Destiny Board spells the end behind walls of Fiends; Dark Necrofear waits in the Graveyard."
+main = {"Destiny Board" = 1, 'Spirit Message "I"' = 1, 'Spirit Message "N"' = 1, 'Spirit Message "A"' = 1, 'Spirit Message "L"' = 1, "Dark Necrofear" = 1, "La Jinn the Mystical Genie of the Lamp" = 3, "Wall of Illusion" = 3, "Earthbound Spirit" = 3, "The Gross Ghost of Fled Dreams" = 2, "Slate Warrior" = 1, "Summoned Skull" = 2, "Sangan" = 2, "Witch of the Black Forest" = 1, "Magician of Faith" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Swords of Revealing Light" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Tribute to The Doomed" = 1, "Mystical Space Typhoon" = 1, "Magic Cylinder" = 1, "Mirror Force" = 1, "Bell of Destruction" = 1, "Trap Hole" = 2, "Waboku" = 1, "Negate Attack" = 1}
+
+[[deck]]
+list = 22
+duelist = "Ishizu Ishtar"
+smart = true
+plan = "Light Fairies in a holy glow; what the enemy sends to the Graveyard is banished."
+main = {"Dunames Dark Witch" = 3, "Hysteric Fairy" = 3, "Dancing Fairy" = 3, "Shining Abyss" = 2, "Soul of Purity and Light" = 2, "Wingweaver" = 1, "Marie the Fallen One" = 1, "The Forgiving Maiden" = 2, "Banisher of the Light" = 1, "Gemini Elf" = 1, "Magician of Faith" = 2, "Luminous Spark" = 2, "Polymerization" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Swords of Revealing Light" = 1, "Pot of Greed" = 1, "Heavy Storm" = 1, "Mystical Space Typhoon" = 1, "Magic Cylinder" = 1, "Mirror Force" = 1, "Bell of Destruction" = 1, "Torrential Tribute" = 1, "Solemn Judgment" = 1, "Trap Hole" = 1}
+fusion = {"St. Joan" = 1}
+
+[[deck]]
+list = 23
+duelist = "Kaiba Seto"
+smart = true
+plan = "Power and nothing else: three Blue-Eyes White Dragons, the strongest attackers, and Spells that clear the field."
+main = {"Blue-Eyes White Dragon" = 3, "Vorse Raider" = 3, "La Jinn the Mystical Genie of the Lamp" = 3, "Goblin Attack Force" = 2, "Slate Warrior" = 1, "Battle Ox" = 1, "Gadget Soldier" = 1, "Judge Man" = 1, "Cyber-Tech Alligator" = 2, "Jinzo" = 1, "Cyber-Stein" = 1, "Magician of Faith" = 1, "Polymerization" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Harpie's Feather Duster" = 1, "Heavy Storm" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Pot of Greed" = 1, "Graceful Charity" = 2, "Megamorph" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1, "Bell of Destruction" = 1, "Call Of The Haunted" = 1, "Magic Jammer" = 1, "Negate Attack" = 1, "Summoned Skull" = 1}
+fusion = {"Blue-Eyes Ultimate Dragon" = 2}
+
+[[deck]]
+list = 24
+duelist = "Marik Ishtar"
+smart = true
+plan = "The deck itself is the target: jars and Needle Worms grind it away behind Gravity Bind."
+main = {"Morphing Jar" = 1, "Morphing Jar #2" = 2, "Cyber Jar" = 1, "Needle Worm" = 3, "Muka Muka" = 2, "Man-Eater Bug" = 3, "Penguin Soldier" = 2, "Mask of Darkness" = 2, "Magician of Faith" = 2, "White Magical Hat" = 1, "Giant Soldier of Stone" = 2, "Gravity Bind" = 2, "Messenger of Peace" = 1, "Gravekeeper's Servant" = 1, "Card Destruction" = 1, "Delinquent Duo" = 1, "Infinite Cards" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Harpie's Feather Duster" = 1, "Monster Reborn" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Pot of Greed" = 1, "Swords of Revealing Light" = 1, "Torrential Tribute" = 2, "Magic Cylinder" = 1, "Mirror Force" = 1, "Bell of Destruction" = 1, "Waboku" = 1}
+
+[[deck]]
+list = 25
+duelist = "Shadi"
+smart = true
+plan = "The guardian of the Millennium Items: stone walls, old magic, and Valkyrion rising out of three magnets."
+main = {"Valkyrion the Magna Warrior" = 1, "Alpha The Magnet Warrior" = 2, "Beta The Magnet Warrior" = 3, "Gamma The Magnet Warrior" = 2, "Gemini Elf" = 3, "Dark Elf" = 1, "Dunames Dark Witch" = 3, "Cosmo Queen" = 1, "Summoned Skull" = 2, "Wall of Illusion" = 1, "Magician of Faith" = 2, "Raigeki" = 1, "Dark Hole" = 1, "Harpie's Feather Duster" = 1, "Heavy Storm" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Pot of Greed" = 1, "Swords of Revealing Light" = 1, "Graceful Charity" = 1, "Magic Cylinder" = 1, "Mirror Force" = 1, "Call Of The Haunted" = 1, "Solemn Judgment" = 1, "Magic Jammer" = 1, "Imperial Order" = 1, "Trap Hole" = 1, "Neo the Magic Swordsman" = 2}
+
+[[deck]]
+list = 26
+duelist = "Yugi Muto"
+smart = true
+plan = "The King of Games: the Dark Magician and his apprentice, the ritual of Black Chaos, magnets, and an answer to everything."
+main = {"Dark Magician" = 2, "Dark Magician Girl" = 2, "Magician of Black Chaos" = 1, "Dark Magic Ritual" = 1, "Summoned Skull" = 2, "Gemini Elf" = 3, "Slate Warrior" = 1, "Alpha The Magnet Warrior" = 1, "Beta The Magnet Warrior" = 3, "Gamma The Magnet Warrior" = 1, "Valkyrion the Magna Warrior" = 1, "Neo the Magic Swordsman" = 1, "Kuriboh" = 1, "Cyber Jar" = 1, "Magician of Faith" = 2, "Raigeki" = 1, "Dark Hole" = 1, "Harpie's Feather Duster" = 1, "Heavy Storm" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Pot of Greed" = 1, "Graceful Charity" = 2, "Swords of Revealing Light" = 1, "Magic Cylinder" = 1, "Mirror Force" = 1, "Call Of The Haunted" = 1, "Magic Jammer" = 1, "Mystical Space Typhoon" = 1}

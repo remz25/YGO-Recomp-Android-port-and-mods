@@ -86,7 +86,9 @@ check("23 duelists", len({n for v in used_by.values() for n in v}) == 23)
 
 if len(sys.argv) > 2:
     out = ["# Worldwide Edition: opponents' decks", "", "Built by the ROM's own routine (`0x0806909C`) in a CPU emulator [confirmed from ROM]. Lists with fewer than 40 cards are",
-           "filled when the duel starts, partly with cards against the player's own deck (`0x0806B260`).", ""]
+           "filled when the duel starts, partly with cards against the player's own deck (`0x0806B260`).",
+           "", "Then the game throws out every copy of a card there are more of than allowed (`0x08067B44`; two Premature Burials: none is left) and fills up to 40 with",
+           "monsters at random (`0x08068FB0`). What the lists set at `0x02015BEC` is the way of playing: 1 smarter, 0x100 burning, 0x200 Exodia.", ""]
     for k, (main, fusion) in decks.items():
         line = lambda l: ", ".join(f"{n}x {name(c)}" for c, n in collections.Counter(l).items())
         out += [f"## Deck {k}: {', '.join(used_by[k]) or 'no duelist found'} ({len(main)} cards)", "", line(main) + "."] + ([f"\n**Fusion Deck:** {line(fusion)}."] if fusion else []) + [""]

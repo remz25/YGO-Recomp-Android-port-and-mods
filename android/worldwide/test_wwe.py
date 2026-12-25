@@ -6,7 +6,7 @@
 The save must hold a campaign on its map with a deck of at least 40 cards; day and points are set by the tests, the file is not changed.
 Without a name everything is tested. Duels are ended by setting Life Points; what comes before and after is the game's own doing.
 """
-import ctypes as C, os, struct, sys, tomllib
+import collections, ctypes as C, os, struct, sys, tomllib
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -215,6 +215,10 @@ def t_bosses(which=None):
         started = g.overview() and g.item(2) and g.to_duel()
         z = SIDE(1) + 0x28 + 10 * 0x94
         check(f"{b['name']}: {b['field']} lies face-up before the first turn is played", started and g.u16(z) & 0x7FF == numbers[b["field"]] and g.u16(z + 6) & 2, hex(g.u16(z)))
+        piles = [x for at, n in ((0x684, 2), (0x7C4, 3), (0x904, 4), (0xA44, 5)) for x in struct.unpack("<%dI" % g.u8(SIDE(1) + n), g.read(SIDE(1) + at, 4 * g.u8(SIDE(1) + n)))]
+        has = collections.Counter(x & 0x7FF for x in piles + [g.u32(SIDE(1) + 0x28 + 0x94 * k) for k in range(11)] if x & 0x7FF)      # it may have begun
+        want = collections.Counter({numbers[c]: n for c, n in b["deck"].items()}) + collections.Counter(numbers[c] for c in b["fusion"] + [b["field"]])   # one more lies there from the start
+        check("  its deck is complete and nothing else is in it", has == want, ((has - want), (want - has)))
         g.shot()
         g.end("won"); g.until(lambda: g.page() == P_PACK); r = g.block(); first = r["card"]
         g.until(lambda: g.mode() == "day", "b", 60); g.map()

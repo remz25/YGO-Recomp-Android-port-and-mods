@@ -26,7 +26,10 @@ typedef struct {
     u8 strength[DUELISTS + 1];
     const char *const *speech;                                      // our dialogues, by number from SPEECH on
     u32 speeches;
+    const u16 *const *list;                                         // the ordinary opponents' decks, by the number of the game's list from 1 on: how to play, then card numbers, 0 ends
 } Data;
+#define LISTS 26
+#define STYLE (*(volatile u32 *)0x02015BEC)                                 // how the computer plays: 1 smarter, 0x180 burning, 0x200 Exodia, ... (audit/WE_OPPONENT_DECKS.md)
 #define data ((const Data *)0x08BD0000)
 static u32 card_id(u32 number) { return ((const u16 *)0x08C01170)[number]; }
 enum { TOON_KINGDOM = 1113, TOON_KINGDOM_ID = 0x71A, TOON_LOOK = 15 };     // the game's backgrounds: 0 to 14
@@ -229,9 +232,12 @@ u32 map_duel_over(void) {
 // ---- hooks inside the game's routines ----
 
 static u32 ours(void) { extern u32 mode(void); return MODE_NOW == ((u32)mode | 1); }
-void make_deck(u32 deck) {
-    if (!ours() || b_->playing != BOSS) { game_deck(deck); return; }
-    for (const u16 *c = data->boss[room->boss].cards; *c; c++) add_to_deck(1, card_id(*c));      // 40 or more, so the game adds nothing against the player
+void make_deck(u32 deck) {                                          // 40 cards or more, so the game adds nothing against the player's own deck
+    const u16 *c;
+    if (ours() && b_->playing == BOSS) { STYLE = 0xF; c = data->boss[room->boss].cards; }
+    else if (deck - 1 < LISTS) { c = data->list[deck]; STYLE = *c++; }
+    else { game_deck(deck); return; }
+    while (*c) add_to_deck(1, card_id(*c++));
 }
 void make_our_pack(u16 *to, u32 type) {
     if (!ours() || b_->reward_from != BOSS) { make_pack(to, type); return; }

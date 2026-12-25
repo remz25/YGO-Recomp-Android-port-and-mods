@@ -18,9 +18,10 @@ GBA ROM for emulators, a second game beside the 2004 one. The game's own cards, 
 | Toon Kingdom, a new Field Spell: all Toon monsters on the field gain 500 ATK and DEF. Pegasus' field and in his pack; the computer plays it | implemented, tested |
 | Added cards cannot be traded by link cable: the original game does not know them | implemented, its routine tested alone |
 | Animations with sound for 24 key cards, those of the 2004 version; B ends them | implemented, tested |
+| New decks for the 23 ordinary opponents (26 lists): 40 cards or more around each one's theme, stronger from Kaiba's little brother to Yugi | implemented, tested |
 | Further cards of 2004 | proposed |
 
-Data: [expanded.toml](../worldwide/expanded.toml) (bosses, Championship), [convergence.toml](../worldwide/convergence.toml) (added cards). Code: [worldwide/hack](../worldwide/hack). What was found out before: `worldwide/audit`.
+Data: [expanded.toml](../worldwide/expanded.toml) (bosses, Championship), [opponents.toml](../worldwide/opponents.toml) (the others' decks), [convergence.toml](../worldwide/convergence.toml) (added cards). Code: [worldwide/hack](../worldwide/hack). What was found out before: `worldwide/audit`.
 
 ## Tests
 
@@ -31,6 +32,8 @@ All in mGBA with the built ROM; the last build, except for the idle duels (an ea
 | `test_wwe.py`, 11 parts | overview, victories, defeats, all bosses and their packs, repeated victories, Championship won and lost, dates, damaged saves, switched off in the middle, old content | PASS |
 | `test_converge.py`, 11 parts | each of the 26 monsters, what must be refused, battles, activated effects, the computer, deck editor and save, trade, Toon Kingdom | PASS, 137 checks |
 | `test_pictures.py`, 10 parts | 16 and 17 different cards at once; a long duel against each of the 9 bosses: every face-up card shows its own picture | PASS |
+| `test_opponents.py` | all 26 lists: the deck in the duel is the one in the file, card by card; the computer plays it through against a player who only draws and has 30000 Life Points | PASS, 52 checks; it won all 26, in turn 5 to 27 |
+| Whether the new decks are as hard as intended for a person | | NOT TESTED |
 | Idle duels against all 9 bosses | hangs: none; 8 of 9 summoned a Convergence Monster, the Rare Hunter did not | PASS |
 | Speed with and without small pictures, two duels (earlier build) | frames without a new picture: 95 and 128 of 5800 with, 76 and 179 without | no difference to be seen |
 | Speed of duels before and after the animations came in, bosses 2 and 9 | 274 and 283 before, 257 and 285 after, of 12400 | no difference to be seen |
@@ -61,6 +64,14 @@ The work is done by [gba/faces.h](../gba/faces.h), the same code as in the 2004 
 ## How the computer decides on Field Spells
 
 It first plays its battle through in thought. Only if it cannot win it tries 53 Spells from a list at 0x08175194, in order; twelve Field Spells are among them. Toon Kingdom stands before them now.
+
+## Opponents' decks
+
+- The campaign's list number goes to 0x0806909C, which puts the cards in; `make_deck` takes its place. All duels against the computer get their decks there.
+- After that the game removes *every* copy of a card there are more of than allowed (0x08067B44), and fills up with random monsters. Its own opponents lose cards that way (Premature Burial). The bosses up to
+  build 0.4 lost Pot of Greed, Raigeki and Monster Reborn; now `make_wwe.py` refuses such a deck, and `test_wwe.py` compares each boss's deck card by card.
+- When Kycoo the Ghost Destroyer hits for the computer, the game asks the *player* which cards to remove. No opponent has it any more.
+- 0x02015BEC holds how the computer plays (bit 0 smarter, 0x100 burning, 0x200 Exodia). Bosses did not set it, so the last opponent's stayed; now they always play the smarter way.
 
 ## Found
 
