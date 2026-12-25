@@ -1,0 +1,473 @@
+// The Expanded Championship: weekly overview, Grand Championship and Shadow Encounters for Yu-Gi-Oh! Worldwide Edition.
+//
+// Everything new runs in one mode of the game's main loop, `mode` below. "Our duel" is not a flag: it is this mode, so nothing of it can
+// be left over in the game's own duels, and the hooks do the game's own work then. The game's save is used as it always was; what must
+// be remembered in addition is one block in the save chip's unused part, in two copies written in turn. make_wwe.py lays down `data`.
+#include "wwe.h"
+
+void *memcpy(void *to, const void *from, u32 n) { volatile u8 *t = to; const u8 *f = from; while (n--) *t++ = *f++; return to; }
+void *memset(void *to, int v, u32 n) { volatile u8 *t = to; while (n--) *t++ = v; return to; }
+u32 __aeabi_uidiv(u32 n, u32 d) { volatile u32 q = 0; while (n >= d) n -= d, q++; return q; }
+
+// ---- expanded.toml, laid down behind the code ----
+
+#define BOSSES 16
+#define DUELISTS 23
+typedef struct {
+    u8 there, duelist, deck, look; u16 field;                       // deck: whose music; look: of the pack; field: card number
+    u16 spare; const void *picture;                                 // picture: the duel field while that card lies there
+    const char *name, *title, *pack;
+    const u16 *cards, *theme, *convergence;                         // card numbers, from 1 on, 0 ends a list (IDs would not do: Blue-Eyes White Dragon's is 0)
+} Boss;
+typedef struct {
+    u32 mark; u8 wins, weeks, bosses, spare;
+    Boss boss[BOSSES];
+    const char *duelist[DUELISTS + 1];
+    u8 strength[DUELISTS + 1];
+    const char *const *speech;                                      // our dialogues, by number from SPEECH on
+    u32 speeches;
+} Data;
+#define data ((const Data *)0x08BD0000)
+static u32 card_id(u32 number) { return ((const u16 *)0x08833C80)[number]; }
+static u32 field_look(u32 id) { return ((u32 (*)(u32))0x08011831)(id); }    // the game's number for the background of a Field Spell
+
+// Our dialogues have numbers far beyond the game's. A number stands for six languages there, so for six numbers here.
+#define SPEECH 0x4000
+enum { S_CHAMPIONSHIP, S_LAST_DAY, S_MISSED, S_WELCOME, S_GROUPS_IN, S_GROUPS_OUT, S_FINAL, S_CHAMPION, S_SECOND, S_OUT, S_REWARD, S_GAVE_UP, S_BOSS };
+enum { INTRO, BEATEN, WINS, DRAW };                                 // of a boss, from S_BOSS on
+const char *speech(u32 number) {
+    if (number >= SPEECH) {
+        u32 n = __aeabi_uidiv(number - SPEECH, 6);
+        if (n < data->speeches) return data->speech[n];
+    }
+    return ((const char *const *)0x082293E8)[number];
+}
+
+// ---- the save block ----
+
+#define BLOCK_MARK 0x58455757                                       // "WWEX"
+#define BLOCK_VERSION 1
+#define BLOCK_AT(copy) (0x0E002200 + 0x100 * (copy))
+#define PACK 5
+enum { NOTHING, OWED, GIVING };                                     // reward
+enum { NOBODY, BOSS, CUP };                                         // reward_from, playing
+enum { CUP_NONE, CUP_OPEN, CUP_GROUPS, CUP_SEMI, CUP_FINAL, CUP_OVER, CUP_MISSED };
+enum { UNPLAYED, FIRST, SECOND, EVEN };                             // result of a match
+typedef struct {
+    u32 mark, counter;                                              // the higher one of the two copies counts
+    u8 version, wins, pending, called;                              // wins: ordinary ones since the last boss; pending: boss + 1; called: was announced
+    u16 beaten; u8 round, playing;                                  // beaten: one bit for each boss; playing: a duel that has begun
+    u8 rematch, reward, reward_from, first;
+    u16 card[PACK]; u16 warned;                                     // card: drawn with the victory; warned: day + 1 of the last warning
+    u32 owned;                                                      // cards owned before the reward was given
+    u8 times[BOSSES];                                               // victories over each boss
+    u16 cup_number; u8 cup, cup_round;                              // cup_number: the Grand Championship `cup` is about
+    u8 who[8], lot[8];                                              // who: duelists, 0 = the player, who is in group A; lot: decides what nothing else does
+    u8 result[2][3][2];
+    u8 semi[2], final[2], champion, titles, notice, final_draws;    // semi: places in `who`; final: duels won by [0] the player or the first
+    u8 finalist[2], reward_boss, spare[33];
+    u32 sum;
+} Block;
+_Static_assert(sizeof(Block) == 132, "size");
+
+typedef struct {
+    Block b;
+    u8 page, step, after, cursor, dirty, light, leave, items, item[4], placed, boss, opponent, answer, day_warned;
+} Room;
+#define room ((Room *)0x0202E000)                                   // the game uses up to 0x0202791F (pack screen) and from 0x02030000 on
+#define b_ (&room->b)
+#define SCREEN ((volatile u32 *)0x06000000)
+
+static u32 sum(const Block *b) {
+    const u8 *p = (const u8 *)b; u32 s = 0x1505;
+    for (u32 n = sizeof *b - 4; n--;) s = s * 33 + *p++;
+    return s;
+}
+static u32 good(const Block *b) { return b->mark == BLOCK_MARK && b->version == BLOCK_VERSION && sum(b) == b->sum; }
+static void read_save(u32 at, Block *b) { volatile u8 *f = (volatile u8 *)at, *t = (volatile u8 *)b; for (u32 i = 0; i < sizeof *b; i++) t[i] = f[i]; }
+static void store(void) {
+    Block *b = b_;
+    b->mark = BLOCK_MARK; b->version = BLOCK_VERSION; b->counter++;
+    b->sum = sum(b);
+    volatile u8 *t = (volatile u8 *)BLOCK_AT(b->counter & 1);
+    for (u32 i = 0; i < sizeof *b; i++) t[i] = ((u8 *)b)[i];
+}
+static void load(void) {
+    Block other;
+    read_save(BLOCK_AT(0), b_);
+    read_save(BLOCK_AT(1), &other);
+    u32 first = good(b_);
+    if (good(&other) && (!first || other.counter > b_->counter)) memcpy(b_, &other, sizeof other);
+    else if (!first) memset(b_, 0, sizeof *b_), store();
+}
+// The game begins from the start: so do we.
+void new_game(void) {
+    new_profile();
+    for (u32 i = 0; i < 0x200; i++) ((volatile u8 *)BLOCK_AT(0))[i] = 0;
+}
+
+static u32 owned(void) {
+    u32 n = 0;
+    for (u32 i = 1; i < 0x7FE; i++) { u32 t = TRUNK(i); n += (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3); }
+    return n;
+}
+static u32 random_of(u32 n) { return modulo(random() & 0x7FFF, n); }
+
+// ---- the calendar ----
+
+static u32 week(void) { return __aeabi_uidiv(TODAY, 7) + 1; }
+static u32 weekday(void) { return modulo(TODAY, 7); }
+static u32 old_cup(u32 w) { return !modulo(w, 13) ? 1 : !modulo(w, 24) ? 2 : 0; }                        // 1 Challenge Cup, 2 K.C. Cup
+// Week in which Grand Championship n (from 1) is held: every fourth one, or the next if another cup is held then.
+static u32 cup_week(u32 n) { u32 w = n * data->weeks; return old_cup(w) ? w + 1 : w; }
+static u32 cup_today(void) {                                        // its number, or 0
+    u32 w = week(), n = __aeabi_uidiv(w, data->weeks);
+    return n && cup_week(n) == w ? n : 0;
+}
+static u32 cup_running(void) { return b_->cup >= CUP_OPEN && b_->cup <= CUP_FINAL; }
+
+static void draw_groups(void) {
+    Block *b = b_;
+    memset(b->result, 0, sizeof b->result);
+    b->semi[0] = b->semi[1] = b->final[0] = b->final[1] = b->champion = b->cup_round = b->final_draws = 0;
+    b->who[0] = 0;
+    for (u32 i = 1; i < 8; i++)
+        for (;;) {
+            u32 k = random_of(DUELISTS) + 1, j = 1;
+            while (j < i && b->who[j] != k) j++;
+            if (j == i) { b->who[i] = k; break; }
+        }
+    for (u32 i = 0; i < 8; i++) b->lot[i] = i;
+    for (u32 i = 7; i; i--) { u32 j = random_of(i + 1), t = b->lot[i]; b->lot[i] = b->lot[j]; b->lot[j] = t; }
+}
+
+static void go(u32 page) {
+    extern u32 mode(void);
+    room->page = page; room->step = room->cursor = room->leave = room->light = 0;
+    new_mode((u32)mode | 1);
+}
+
+// What has become due since the last time. -> 1 if there is something to say.
+enum { P_WEEK, P_CUP, P_SAY, P_DUEL, P_PACK, P_WARNING, P_FIRST };  // pages
+enum { TO_MAP, TO_WEEK, TO_CUP, TO_DUEL, TO_PACK, TO_RESULT };      // after: where a dialogue leads
+static void say(u32 number, u32 after) { room->answer = number; room->after = after; go(P_SAY); }
+static void end_day(void);
+static void cup_lost_duel(void);
+
+static u32 something_new(void) {
+    Block *b = b_;
+    if (b->reward == GIVING) { b->reward = owned() > b->owned ? NOTHING : OWED; store(); }
+    if (b->playing == CUP) {                                        // switched off in a duel of the Grand Championship: that is giving up
+        b->playing = NOBODY;
+        cup_lost_duel(); store();
+        say(S_GAVE_UP, cup_running() ? TO_CUP : TO_MAP);
+        return 1;
+    }
+    if (b->playing) { b->playing = NOBODY; store(); }               // a boss simply waits on
+    if (b->reward == OWED) { say(S_REWARD, TO_PACK); return 1; }
+    u32 n = cup_today();
+    if (cup_running() && b->cup_number != n) {
+        b->cup = CUP_MISSED; store();
+        say(S_MISSED, TO_MAP);
+        return 1;
+    }
+    if (n && b->cup_number != n) {
+        b->cup_number = n; b->cup = CUP_OPEN;
+        draw_groups(); store();
+        say(S_CHAMPIONSHIP, TO_MAP);
+        return 1;
+    }
+    if (cup_running() && weekday() == 6 && b->notice != (n & 0xFF)) {
+        b->notice = n; store();
+        say(S_LAST_DAY, TO_MAP);
+        return 1;
+    }
+    if (b->pending && !b->called) {
+        b->called = 1; store();
+        say(S_BOSS + 4 * (b->pending - 1) + INTRO, TO_WEEK);
+        return 1;
+    }
+    return 0;
+}
+
+// ---- called from the day's list of the game ----
+
+// First step of a day, and when the map comes back.
+u32 day_begins(void) {
+    if ((P(0x215E, u16) & 0x180) != 0x100) { load(); if (something_new()) return 0; }
+    return day_starts();
+}
+// The map, while the player looks around. SELECT, which does nothing there, opens the overview.
+u32 map_step(void) {
+    if (KEYS_NEW & SELECT) { sound(1); load(); go(P_WEEK); return 0; }
+    return map_moves();
+}
+// A place was chosen. If that ends the day and a chance with it, ask first.
+#define MAP ((volatile u8 *)0x0201F8B0)
+u32 map_chosen(void) {
+    load();
+    u32 kind = MAP[0xABA + (area_now() & 0xFF) * 8 - 1 + (MAP[0xB29] & 7)], today = days_events(TODAY);
+    u32 loses = (cup_running() && weekday() == 6) || ((today & 0x738) && kind != 3);
+    if (kind && loses && b_->warned != TODAY + 1) { room->answer = (today & 0x738) != 0; go(P_WARNING); return 0; }
+    return map_choice();
+}
+// After an ordinary duel. Ghouls and other special encounters do not count for the bosses.
+u32 map_duel_over(void) {
+    u32 won = DUEL_DECK >> 6 == 1 && !(ENCOUNTER & 1);
+    u32 r = map_result();
+    load();
+    if (won && !b_->pending) {
+        if (++b_->wins >= data->wins) {
+            u32 n = 0;
+            while (n < data->bosses && b_->beaten >> n & 1) n++;    // first those never beaten, then in turn
+            if (n >= data->bosses) { n = b_->round; b_->round = n + 1 < data->bosses ? n + 1 : 0; }
+            b_->pending = n + 1; b_->called = 0;
+        }
+        store();
+    }
+    return r;
+}
+
+// ---- hooks inside the game's routines ----
+
+static u32 ours(void) { extern u32 mode(void); return MODE_NOW == ((u32)mode | 1); }
+void make_deck(u32 deck) {
+    if (!ours() || b_->playing != BOSS) { game_deck(deck); return; }
+    for (const u16 *c = data->boss[room->boss].cards; *c; c++) add_to_deck(1, card_id(*c));      // 40 or more, so the game adds nothing against the player
+}
+void make_our_pack(u16 *to, u32 type) {
+    if (!ours() || b_->reward_from != BOSS) { make_pack(to, type); return; }
+    for (u32 i = 0; i < PACK; i++) to[i] = card_id(b_->card[i]);
+}
+
+// The boss's Field Spell shows the boss's own field instead of the common one.
+const void *background(u32 n) {
+    if (n && ours() && b_->playing == BOSS && n == field_look(card_id(data->boss[room->boss].field))) return data->boss[room->boss].picture;
+    return ((const void *const *)0x081752AC)[n & 15];
+}
+
+// ---- rewards ----
+
+static u32 card_owned(u32 n) { return TRUNK(n) & 0xFFFF; }
+static u32 taken(u32 n, u32 count) { while (count--) if (b_->card[count] == n) return 1; return 0; }
+static u32 pick(const u16 *list, u32 count, u32 fresh) {            // one not drawn yet; those never owned first, if `fresh`. 0 = none
+    for (;; fresh = 0) {
+        u32 fit = 0, chosen = 0;
+        for (const u16 *c = list; *c; c++)
+            if (!taken(*c, count) && !(fresh && card_owned(*c)) && !random_of(++fit)) chosen = *c;
+        if (chosen || !fresh) return chosen;
+    }
+}
+static void draw_reward(u32 n, u32 first) {
+    const Boss *s = &data->boss[n];
+    Block *b = b_;
+    memset(b->card, 0, sizeof b->card);
+    u32 i = 0;
+    if (first || !random_of(3)) { b->card[0] = pick(s->convergence, 0, 1); if (b->card[0]) i = 1; }
+    for (; i < PACK; i++) b->card[i] = pick(s->theme, i, 0);
+    b->reward = OWED; b->reward_from = BOSS; b->reward_boss = n; b->first = first;
+}
+
+// ---- the Grand Championship ----
+
+static const u8 PAIR[3][2][2] = {{{0, 1}, {2, 3}}, {{0, 2}, {1, 3}}, {{0, 3}, {1, 2}}};         // places in a group, by round
+
+static u32 chance(u32 a, u32 b, u32 even) {                         // a match without the player: places in `who`
+    u32 x = data->strength[b_->who[a]], y = data->strength[b_->who[b]];
+    if (even && !random_of(12)) return EVEN;
+    return random_of(x + y) < x ? FIRST : SECOND;
+}
+static u32 half_points(u32 group, u32 place) {                      // 2 for a win, 1 for a draw
+    u32 n = 0;
+    for (u32 r = 0; r < 3; r++) for (u32 m = 0; m < 2; m++) for (u32 s = 0; s < 2; s++)
+        if (PAIR[r][m][s] == place) { u32 x = b_->result[group][r][m]; n += x == EVEN ? 1 : x == FIRST + s ? 2 : 0; }
+    return n;
+}
+static u32 beat(u32 group, u32 x, u32 y) {
+    for (u32 r = 0; r < 3; r++) for (u32 m = 0; m < 2; m++) for (u32 s = 0; s < 2; s++)
+        if (PAIR[r][m][s] == x && PAIR[r][m][!s] == y) return b_->result[group][r][m] == FIRST + s;
+    return 0;
+}
+// Places of a group from first to last: points; if just two are level, their own match; then the lot.
+static void table(u32 group, u8 *to) {
+    u8 p[4];
+    for (u32 i = 0; i < 4; i++) p[i] = half_points(group, i), to[i] = i;
+    for (u32 i = 0; i < 4; i++) for (u32 j = i + 1; j < 4; j++) {
+        u32 x = to[i], y = to[j], level = 0;
+        for (u32 k = 0; k < 4; k++) level += p[k] == p[x];
+        u32 behind = p[y] > p[x];
+        if (p[x] == p[y]) {
+            if (level == 2 && beat(group, x, y)) behind = 0;
+            else if (level == 2 && beat(group, y, x)) behind = 1;
+            else behind = b_->lot[4 * group + y] < b_->lot[4 * group + x];
+        }
+        if (behind) to[i] = y, to[j] = x;
+    }
+}
+static u32 cup_opponent(void) {                                     // place in `who` of the player's next one
+    if (b_->cup == CUP_SEMI) return b_->semi[0] ? b_->semi[0] : b_->semi[1];
+    if (b_->cup == CUP_FINAL) return b_->finalist[1];
+    return PAIR[b_->cup_round][0][1];
+}
+static u32 matches_left(u32 result) {                               // the group round's other matches, then the next round
+    Block *b = b_;
+    u32 r = b->cup_round;
+    b->result[0][r][0] = result;
+    b->result[0][r][1] = chance(PAIR[r][1][0], PAIR[r][1][1], 1);
+    for (u32 m = 0; m < 2; m++) b->result[1][r][m] = chance(4 + PAIR[r][m][0], 4 + PAIR[r][m][1], 1);
+    return ++b->cup_round == 3;
+}
+static void finish_without_player(u32 a, u32 x, u32 y) { b_->champion = chance(a, chance(x, y, 0) == FIRST ? x : y, 0) == FIRST ? a : x; }
+// One of the player's matches is decided: FIRST won, SECOND lost, EVEN. What is said next, or 0.
+static u32 cup_result(u32 how) {
+    Block *b = b_;
+    u8 t[2][4];
+    switch (b->cup) {
+    case CUP_GROUPS:
+        if (!matches_left(how)) return 0;
+        table(0, t[0]); table(1, t[1]);
+        if (t[0][0] == 0) b->semi[0] = 4 + t[1][1], b->semi[1] = 0, b->finalist[0] = 4 + t[1][0], b->finalist[1] = t[0][1];
+        else if (t[0][1] == 0) b->semi[0] = 4 + t[1][0], b->semi[1] = 0, b->finalist[0] = t[0][0], b->finalist[1] = 4 + t[1][1];
+        else {                                                      // out: the others go on by themselves
+            u32 one = chance(t[0][0], 4 + t[1][1], 0) == FIRST ? t[0][0] : 4 + t[1][1];
+            finish_without_player(one, 4 + t[1][0], t[0][1]);
+            b->cup = CUP_OVER;
+            return S_GROUPS_OUT;
+        }
+        b->cup = CUP_SEMI;                                          // finalist holds the other semi-final until it is played
+        return S_GROUPS_IN;
+    case CUP_SEMI:
+        if (how == EVEN) return 0;                                  // replayed
+        b->finalist[1] = chance(b->finalist[0], b->finalist[1], 0) == FIRST ? b->finalist[0] : b->finalist[1];
+        b->finalist[0] = 0;
+        if (how == FIRST) { b->cup = CUP_FINAL; return S_FINAL; }
+        b->champion = chance(b->semi[0], b->finalist[1], 0) == FIRST ? b->semi[0] : b->finalist[1];
+        b->cup = CUP_OVER;
+        return S_OUT;
+    case CUP_FINAL:
+        if (how == EVEN) return 0;
+        if (++b->final[how - FIRST] < 2) return 0;
+        b->cup = CUP_OVER;
+        b->champion = how == FIRST ? 0 : b->finalist[1];
+        if (how == SECOND) return S_SECOND;
+        if (b->titles < 99) b->titles++;
+        b->reward = OWED; b->reward_from = CUP; b->first = 0;
+        return S_CHAMPION;
+    }
+    return 0;
+}
+static void cup_lost_duel(void) { if (cup_running() && b_->cup != CUP_OPEN) { cup_result(SECOND); if (!cup_running()) end_day(), new_step(); } }
+
+// As the game counts a day on after a duel.
+static void end_day(void) {
+    TODAY = TODAY + 1;
+    DAILY = DAILY & ~0x10;
+    day_over_1(); day_over_2();
+    ENCOUNTER = ENCOUNTER & ~1;
+}
+
+#include "screen.c"
+
+// ---- the duel ----
+
+static void begin_duel(u32 what) {
+    Block *b = b_;
+    u32 duelist, deck;
+    if (what == BOSS) duelist = data->boss[room->boss].duelist, deck = data->boss[room->boss].deck;
+    else duelist = b->who[cup_opponent()], deck = deck_of(duelist, 0) & 0xFF;
+    room->opponent = duelist; room->placed = 0;
+    b->playing = what;
+    store();
+    DUEL_DECK = (deck & 31) << 1;
+    DUEL_MATCH = 5;
+    DUEL_INFO = duelist << 12;
+    ENCOUNTER = ENCOUNTER & ~1;
+}
+// The boss's Field Spell lies there once the hands are dealt, before anybody can act: face-down, then turned over by the game's own
+// commands, which draw it and its background. From then on it is a card like any other.
+static void field_spell(void) {
+    if (room->placed || b_->playing != BOSS || SEQUENCE != 2 || SIDE(0, HAND, u8) < 5 || SIDE(1, HAND, u8) < 5 || ORDERS) return;
+    room->placed = 1;
+    const Boss *s = &data->boss[room->boss];
+    if (!s->field) return;
+    volatile u16 *z = &FIELD_ZONE(1);
+    for (u32 i = 0; i < 0x94 / 2; i++) z[i] = 0;
+    z[0] = s->field | 0x1000; z[2] = 3; z[0x92 / 2] = 0x07C0;
+    order(0x807F, 10, 0, 0);
+    order(0x8011, field_look(card_id(s->field)), 1, 0);
+}
+static void duel_over(void) {
+    Block *b = b_;
+    u32 how = DUEL_DECK >> 6, what = b->playing, number = 0;
+    b->playing = NOBODY;
+    if (!how) how = 2;
+    if (what == BOSS) {
+        u32 n = room->boss;
+        number = S_BOSS + 4 * n + (how == 1 ? BEATEN : how == 2 ? WINS : DRAW);
+        if (how == 1) {
+            u32 first = !(b->beaten >> n & 1);
+            draw_reward(n, first);
+            b->beaten |= 1 << n;
+            if (b->times[n] < 255) b->times[n]++;
+            if (!b->rematch) b->pending = b->wins = 0;              // the next wins count for the next boss
+        }
+        end_day();
+        store();
+        song(how == 1 ? 0x18 : 0x19);
+        say(number, how == 1 ? TO_PACK : TO_MAP);
+        return;
+    }
+    room->answer = cup_result(how);
+    if (!cup_running()) end_day();
+    store();
+    song(how == 1 ? 0x18 : 0x19);
+    MESSAGE = line_of(room->opponent, how + 2);                     // their own words; then what it means for the Championship
+    u32 next = room->answer;
+    go(P_SAY);
+    room->answer = next; room->after = TO_RESULT; room->step = 1;
+    MESSAGE = line_of(room->opponent, how + 2);
+}
+
+static void after(void) {
+    Block *b = b_;
+    switch (room->after) {
+    case TO_MAP: new_mode(MAP_NEW_DAY); break;
+    case TO_WEEK: go(P_WEEK); break;
+    case TO_CUP: go(P_CUP); break;
+    case TO_DUEL: go(P_DUEL); break;
+    case TO_PACK: go(P_PACK); break;
+    case TO_RESULT:
+        if (room->answer) say(room->answer, b->reward == OWED ? TO_PACK : cup_running() ? TO_CUP : TO_MAP);
+        else go(cup_running() ? P_CUP : P_WEEK);
+        break;
+    }
+}
+
+u32 mode(void) {
+    switch (room->page) {
+    case P_SAY:
+        if (!room->step) { MESSAGE = SPEECH + 6 * room->answer; room->step = 1; }
+        if (dialogue()) after();
+        break;
+    case P_DUEL:
+        field_spell();
+        if (duel_step()) { new_step(); duel_over(); }
+        break;
+    case P_PACK:
+        if (!room->step) {
+            Block *b = b_;
+            b->owned = owned(); b->reward = GIVING; store();
+            PACK_TYPE = b->reward_from == BOSS ? data->boss[b->reward_boss].look : 0;
+            room->step = 1;
+        }
+        if (pack_step()) {
+            new_step();                                             // the cards are in the game's save now
+            b_->reward = NOTHING; store();
+            new_mode(MAP_NEW_DAY);
+        }
+        break;
+    default:
+        screen();
+    }
+    return 0;
+}

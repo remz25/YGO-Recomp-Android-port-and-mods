@@ -1,0 +1,162 @@
+# Worldwide Edition, Expanded Championship: when bosses come, who they are, their decks, Field Spells and packs; how strong the
+# duelists are in the Grand Championship. make_wwe.py checks it and puts it into the ROM.
+#
+# Card names are those the game shows. A boss's place in this file is what the save remembers: add new ones only at the end.
+
+wins = 4                    # ordinary campaign wins until the next boss waits
+weeks = 4                   # a Grand Championship every so many weeks
+
+# By duelist, 1 to 23, as in audit/WE_CALENDAR_AND_EVENT_FLOW.md. Decides the matches the player does not play.
+[strength]
+"Kaiba Mokuba" = 2
+"Tea Gardner" = 3
+"Trusdale" = 3
+"Rex Raptor" = 4
+"Espa Roba" = 5
+"Mako Tsunami" = 5
+"Weevil Underwood" = 5
+"Mai Valentine" = 7
+"Joey Wheeler" = 7
+"Bandit Keith" = 7
+"Duke Devlin" = 6
+"Rare Hunter" = 7
+"Arkana" = 6
+"Strings" = 6
+"Umbra & Lumis" = 6
+"Odion" = 8
+"Bakura Ryou" = 8
+"Kaiba Seto" = 10
+"Yugi Muto" = 10
+"Shadi" = 9
+"Maximillion Pegasus" = 9
+"Marik Ishtar" = 9
+"Ishizu Ishtar" = 9
+
+# deck: 40 to 60 cards; only cards the computer can play. field: lies face-up on the boss's side when the duel begins.
+# theme: the cards of the boss's pack.
+
+[[boss]]
+duelist = "Rex Raptor"
+name = "Rex Raptor"
+title = "Dinosaur Tyrant"
+pack = "Primal Dominion"
+field = "Wasteland"
+look = "fossils"
+intro = "Feel the ground shake? I dug up something BIG for you! In my wasteland the Dinosaurs rule again, and you're lunch!!!"
+beaten = "No way! My Dinosaurs... extinct again?! Fine, take this pack. You earned it!"
+wins = "Ha ha ha! Stomped flat! I'll be right here if you want to be stomped again!"
+draw = "A draw? Dinosaurs don't do draws! We'll settle this another time!"
+deck = {"Two-Headed King Rex" = 3, "Crawling Dragon #2" = 3, "Uraby" = 3, "Mad Sword Beast" = 3, "Gilasaurus" = 3, "Bracchio-raidus" = 2, "Polymerization" = 2, "Megazowler" = 2, "Vorse Raider" = 1, "Sword Arm of Dragon" = 1, "Giant Soldier of Stone" = 2, "Wasteland" = 1, "Pot of Greed" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Heavy Storm" = 1, "Change of Heart" = 1, "Rush Recklessly" = 2, "Axe of Despair" = 1, "Fissure" = 1, "Mirror Force" = 1, "Trap Hole" = 2, "Call Of The Haunted" = 1, "Torrential Tribute" = 1}
+theme = ["Two-Headed King Rex", "Crawling Dragon #2", "Uraby", "Mad Sword Beast", "Gilasaurus", "Pragtical", "Bracchio-raidus", "Megazowler", "Sword Arm of Dragon", "Giant Soldier of Stone", "Mystical Sand", "Stone D.", "Wasteland", "Gaia Power", "Rush Recklessly", "Axe of Despair", "Trap Hole", "Ground Collapse"]
+
+[[boss]]
+duelist = "Weevil Underwood"
+name = "Weevil Underwood"
+title = "Insect Overlord"
+pack = "Insect Dominion"
+field = "Forest"
+look = "insects"
+intro = "Hyo hyo hyo! Hear them hum? My swarm has grown, and in this forest it never stops growing! You're already in my web!"
+beaten = "My beautiful swarm! Squashed! Hyoo... take the pack and leave me alone!"
+wins = "Hyo hyo hyo! Another fly caught! Come back when you want to be bitten again!"
+draw = "Hyoo?! Nobody wins? My Insects will be back for you!"
+deck = {"Empress Mantis" = 2, "Jirai Gumo" = 3, "Girochin Kuwagata" = 3, "Giant Flea" = 3, "Flying Kamakiri #1" = 3, "Flying Kamakiri #2" = 3, "Hunter Spider" = 1, "Dungeon Worm" = 1, "4-Starred Ladybug of Doom" = 1, "Man-Eater Bug" = 3, "Needle Worm" = 1, "Sangan" = 1, "Forest" = 1, "Laser Cannon Armor" = 2, "Insect Armor with Laser Cannon" = 2, "Pot of Greed" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Swords of Revealing Light" = 1, "Mirror Force" = 1, "Trap Hole" = 2, "Call Of The Haunted" = 1}
+theme = ["Empress Mantis", "Jirai Gumo", "Girochin Kuwagata", "Giant Flea", "Flying Kamakiri #1", "Flying Kamakiri #2", "Hunter Spider", "Dungeon Worm", "Hercules Beetle", "4-Starred Ladybug of Doom", "Man-Eater Bug", "Needle Worm", "Great Moth", "Perfectly Ultimate Great Moth", "Cocoon of Evolution", "Petit Moth", "Larvae Moth", "Parasite Paracide", "Insect Queen", "Insect Barrier", "Insect Imitation", "Laser Cannon Armor", "Forest"]
+
+[[boss]]
+duelist = "Mako Tsunami"
+name = "Mako Tsunami"
+title = "Emperor of the Deep"
+pack = "Tidal Sovereignty"
+field = "Umi"
+look = "sunken"
+intro = "The tide has come in, my friend! The whole arena is ocean now, and the greatest creatures of the sea answer my call!"
+beaten = "What a wave you ride! The sea bows to you today. Take this, a gift from the deep!"
+wins = "The sea swallows all! Learn to swim, then come and face me again!"
+draw = "Neither of us sinks, neither swims! The ocean will wait for another duel!"
+deck = {"7 Colored Fish" = 3, "Giant Red Seasnake" = 3, "Great White" = 2, "High Tide Gyojin" = 2, "Aqua Spirit" = 1, "Mother Grizzly" = 3, "Amphibian Beast" = 2, "Kairyu-Shin" = 2, "Crazy Fish" = 1, "Star Boy" = 2, "Penguin Soldier" = 2, "Cure Mermaid" = 1, "The Legendary Fisherman" = 2, "Umi" = 1, "Pot of Greed" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Swords of Revealing Light" = 1, "Premature Burial" = 1, "Power of Kaishin" = 1, "Tornado Wall" = 2, "Torrential Tribute" = 1, "Mirror Force" = 1, "Trap Hole" = 1, "Call Of The Haunted" = 1}
+theme = ["The Legendary Fisherman", "7 Colored Fish", "Giant Red Seasnake", "Great White", "Kairyu-Shin", "Octoberser", "Spike Seadra", "Amphibian Beast", "Sea King Dragon", "Aqua Dragon", "Fortress Whale", "Crab Turtle", "Boulder Tortoise", "Turtle Bird", "Mother Grizzly", "Star Boy", "Penguin Soldier", "Cure Mermaid", "Crazy Fish", "High Tide Gyojin", "Fairy of the Fountain", "Suijin", "Umi", "Umiiruka", "Power of Kaishin", "Tornado Wall"]
+
+[[boss]]
+duelist = "Kaiba Seto"
+name = "Seto Kaiba"
+title = "Ultimate Dragon Emperor"
+pack = "Dragon Emperor"
+field = "Mountain"
+look = "dragons"
+intro = "I'm done with small duels. I brought every Dragon I own to this mountain, and I won't stop at one Blue-Eyes. Try not to bore me."
+beaten = "Hmph. You were lucky. Take the pack. I have better Dragons where those came from."
+wins = "As expected. You were never on my level. Come back when you own a real deck."
+draw = "A draw?! I don't accept draws. This isn't over!"
+deck = {"Blue-Eyes White Dragon" = 3, "Seiyaryu" = 1, "Red-Eyes B. Dragon" = 1, "Curse of Dragon" = 2, "Parrot Dragon" = 1, "Koumori Dragon" = 3, "Lesser Dragon" = 1, "Blackland Fire Dragon" = 2, "Winged Dragon,Guardian of the Fortress #1" = 1, "La Jinn the Mystical Genie of the Lamp" = 3, "Slate Warrior" = 1, "Vorse Raider" = 2, "Mountain" = 1, "Polymerization" = 2, "Pot of Greed" = 1, "Graceful Charity" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Harpie's Feather Duster" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Megamorph" = 1, "Dragon Treasure" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1, "Negate Attack" = 2, "Trap Hole" = 1, "Call Of The Haunted" = 1, "Blue-Eyes Ultimate Dragon" = 2}
+theme = ["Blue-Eyes White Dragon", "Red-Eyes B. Dragon", "Seiyaryu", "Curse of Dragon", "Tri-Horned Dragon", "Serpent Night Dragon", "Mikazukinoyaiba", "Hyozanryu", "Sky Dragon", "B. Dragon Jungle King", "Parrot Dragon", "Yamadron", "Ryu-Ran", "Koumori Dragon", "Darkfire Dragon", "Blue-Eyes Ultimate Dragon", "Kaiser Dragon", "Polymerization", "Dragon Treasure", "Dragonic Attack", "Sword of Dragon's Soul", "Mountain"]
+
+[[boss]]
+duelist = "Maximillion Pegasus"
+name = "Maximillion Pegasus"
+title = "Master of Illusions"
+pack = "Illusionist's Dominion"
+field = "Yami"
+look = "toon"
+intro = "Welcome, my dear duelist! I opened my favorite book, and look, everything climbed out! How do you fight a joke that never stays down?"
+beaten = "Oh, fabulous! You tore the last page right out of my story! Do take a souvenir!"
+wins = "That's all, folks! Do visit again. My Toons get so lonely without someone to flatten!"
+draw = "What a silly ending! Neither of us laughs last. We simply must do a sequel!"
+deck = {"Toon World" = 3, "Toon Summoned Skull" = 2, "Manga Ryu-Ran" = 1, "Toon Mermaid" = 2, "Blue-Eyes Toon Dragon" = 1, "Gemini Elf" = 3, "Dark Elf" = 2, "Slate Warrior" = 1, "Summoned Skull" = 2, "Illusionist Faceless Mage" = 2, "Kycoo the Ghost Destroyer" = 1, "Magician of Faith" = 1, "Sangan" = 1, "Witch of the Black Forest" = 1, "Yami" = 1, "Pot of Greed" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Snatch Steal" = 1, "Change of Heart" = 1, "Harpie's Feather Duster" = 1, "Mage Power" = 1, "Black Pendant" = 1, "Magic Cylinder" = 1, "Mirror Force" = 1, "Magic Jammer" = 2, "Trap Hole" = 1, "Call Of The Haunted" = 1}
+theme = ["Toon World", "Blue-Eyes Toon Dragon", "Toon Summoned Skull", "Manga Ryu-Ran", "Toon Mermaid", "Toon Alligator", "Ryu-Ran", "Relinquished", "Thousand-Eyes Idol", "Thousand-Eyes Restrict", "Black Illusion Ritual", "Senju of the Thousand Hands", "Sonic Bird", "Illusionist Faceless Mage", "Gemini Elf", "Dark Elf", "Magician of Faith", "Time Wizard", "Jowgen the Spiritualist", "Ill Witch", "LaMoon", "Mage Power", "Snatch Steal", "Change of Heart", "Magic Cylinder", "Mirror Wall"]
+
+[[boss]]
+duelist = "Rare Hunter"
+name = "Rare Hunter"
+title = "Keeper of Forbidden Cards"
+pack = "Forbidden Relics"
+field = "Chorus of Sanctuary"
+look = "puzzle"
+intro = "You should not be in this archive. Here lie five cards nobody may bring together. I need only time, and you will give it to me!"
+beaten = "The seal... broken by YOU? Then take what you came for. It will bring you no luck!"
+wins = "Another deck for the archive! Nobody leaves here with a rare card!"
+draw = "The pieces are still incomplete... You will return, and so will I!"
+deck = {"Exodia the Forbidden One" = 1, "Left Arm of the Forbidden One" = 1, "Left Leg of the Forbidden One" = 1, "Right Arm of the Forbidden One" = 1, "Right Leg of the Forbidden One" = 1, "Sangan" = 1, "Witch of the Black Forest" = 1, "Mystical Elf" = 3, "Magician of Faith" = 1, "Giant Soldier of Stone" = 3, "Aqua Madoor" = 3, "Mystic Tomato" = 3, "Wall of Illusion" = 2, "Skelengel" = 3, "Pot of Greed" = 1, "Graceful Charity" = 1, "Upstart Goblin" = 1, "Swords of Revealing Light" = 1, "Messenger of Peace" = 1, "Dark Hole" = 1, "Gravity Bind" = 1, "Waboku" = 3, "Jar of Greed" = 3, "Mirror Force" = 1, "Backup Soldier" = 1}
+theme = ["Summoned Skull", "Dark Magician", "Cosmo Queen", "La Jinn the Mystical Genie of the Lamp", "Slate Warrior", "Gemini Elf", "Dark Elf", "Kycoo the Ghost Destroyer", "Magician of Faith", "Mask of Darkness", "Sangan", "Witch of the Black Forest", "Dark Necrofear", "Illusionist Faceless Mage", "Mage Power", "Black Pendant", "Yami", "Mystic Plasma Zone", "Gravity Bind", "Messenger of Peace", "Jar of Greed", "Backup Soldier", "Chorus of Sanctuary"]
+
+[[boss]]
+duelist = "Bandit Keith"
+name = "Bandit Keith"
+title = "Machine Despot"
+pack = "Iron Despotism"
+field = "Mystic Plasma Zone"
+look = "machines"
+intro = "Heh, look around, punk! Scrap as far as you can see, and every piece of it runs on my orders! In America we call this a massacre!"
+beaten = "You gotta be kidding me! My machines, junked! Take the stinkin' pack and scram!"
+wins = "And that's how you win in America! Go cry to your mama, then come get some more!"
+draw = "A tie?! There's no ties in my book, punk! Next time you're scrap!"
+deck = {"Mechanicalchaser" = 3, "Cannon Soldier" = 3, "Cyber Soldier of Darkworld" = 2, "Barrel Dragon" = 2, "Jinzo" = 1, "Machine King" = 1, "Slot Machine" = 1, "Pendulum Machine" = 1, "Spikebot" = 1, "La Jinn the Mystical Genie of the Lamp" = 3, "Slate Warrior" = 1, "Mystic Tomato" = 2, "Mystic Plasma Zone" = 1, "Limiter Removal" = 1, "Machine Conversion Factory" = 2, "7 Completed" = 1, "Pot of Greed" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Heavy Storm" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Snatch Steal" = 1, "Change of Heart" = 1, "Mirror Force" = 1, "Metalmorph" = 1, "Trap Hole" = 2, "Magic Cylinder" = 1, "Call Of The Haunted" = 1}
+theme = ["Mechanicalchaser", "Cannon Soldier", "Cyber Soldier of Darkworld", "Barrel Dragon", "Jinzo", "Machine King", "Slot Machine", "Pendulum Machine", "Launcher Spider", "Cyber-Tech Alligator", "Labyrinth Tank", "Metalzoa", "Zoa", "Red-Eyes Black Metal Dragon", "Royal Guard", "Overdrive", "Gadget Soldier", "Patrol Robo", "Blast Juggler", "UFO Turtle", "Cyber-Stein", "Limiter Removal", "Machine Conversion Factory", "7 Completed", "Metalmorph", "Mystic Plasma Zone"]
+
+[[boss]]
+duelist = "Bakura Ryou"
+name = "Yami Bakura"
+title = "King of the Occult"
+pack = "Occult Dominion"
+field = "Yami"
+look = "shadow"
+intro = "Little Bakura is asleep. I have opened the graves, and what lies in them hungers. Play your cards well. Your soul is the stake."
+beaten = "Impossible... You step out of the dark alive? Keep these cards. They will whisper of me."
+wins = "The dead welcome you! Return, if you dare, and lose the rest of your soul!"
+draw = "The spirits are undecided... How amusing. We shall ask them again."
+deck = {"Dark Necrofear" = 1, "Summoned Skull" = 2, "The Earl of Demise" = 1, "La Jinn the Mystical Genie of the Lamp" = 3, "Slate Warrior" = 1, "Neck Hunter" = 1, "Ghoul with an Appetite" = 2, "Dragon Zombie" = 2, "Headless Knight" = 1, "Melchid the Four-Face Beast" = 2, "Sangan" = 1, "Witch of the Black Forest" = 1, "Man-Eater Bug" = 2, "Morphing Jar" = 1, "Kycoo the Ghost Destroyer" = 2, "Yami" = 1, "Pot of Greed" = 1, "Delinquent Duo" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Heavy Storm" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Snatch Steal" = 1, "Change of Heart" = 1, "Tribute to The Doomed" = 1, "Nobleman of Crossout" = 1, "Mirror Force" = 1, "Just Desserts" = 1, "Trap Hole" = 1, "Torrential Tribute" = 1, "Call Of The Haunted" = 1}
+theme = ["Dark Necrofear", "Summoned Skull", "The Earl of Demise", "Headless Knight", "Ghoul with an Appetite", "Dragon Zombie", "Great Mammoth of Goldfine", "Pumpking the King of Ghosts", "Dokurorider", "Skelgon", "Shadow Ghoul", "Red-Moon Baby", "Melchid the Four-Face Beast", "The Masked Beast", "Morphing Jar", "Man-Eater Bug", "Change of Heart", "Destiny Board", "Dark Spirit of the Silent", "Tribute to The Doomed", "Offerings to the Doomed", "Call Of The Haunted", "Premature Burial", "Yami"]
+
+[[boss]]
+duelist = "Marik Ishtar"
+name = "Yami Marik"
+title = "Shadow Incarnate"
+pack = "Shadow Sovereign"
+field = "Mystic Plasma Zone"
+look = "temple"
+intro = "The lights go out. In the dark I wait, and I feed on pain. Every turn you live here will cost you. Scream for me!"
+beaten = "You... drove back the shadows?! They will remember you. Take this, and sleep badly."
+wins = "Delicious... Your pain was delicious! Come back into the dark!"
+draw = "Neither of us falls? Then your suffering simply goes on. How wonderful!"
+deck = {"Summoned Skull" = 2, "Vorse Raider" = 3, "La Jinn the Mystical Genie of the Lamp" = 3, "Slate Warrior" = 1, "Kycoo the Ghost Destroyer" = 2, "Mystic Tomato" = 3, "Cannon Soldier" = 1, "Giant Germ" = 3, "Sangan" = 1, "Witch of the Black Forest" = 1, "Mystic Plasma Zone" = 1, "Pot of Greed" = 1, "Delinquent Duo" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Snatch Steal" = 1, "Tremendous Fire" = 2, "Ookazi" = 2, "Mystical Space Typhoon" = 1, "Just Desserts" = 2, "Magic Cylinder" = 1, "Mirror Force" = 1, "Trap Hole" = 1, "Torrential Tribute" = 1, "Imperial Order" = 1}
+theme = ["Summoned Skull", "Vorse Raider", "La Jinn the Mystical Genie of the Lamp", "Slate Warrior", "Kycoo the Ghost Destroyer", "Mystic Tomato", "Giant Germ", "The Earl of Demise", "Zoa", "Nuvia the Wicked", "Dragon Zombie", "Dark Necrofear", "Mystic Plasma Zone", "Yami", "Delinquent Duo", "Ookazi", "Tremendous Fire", "Just Desserts", "Skull Invitation", "Imperial Order", "Torrential Tribute", "Magic Cylinder"]

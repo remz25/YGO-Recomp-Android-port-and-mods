@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Puts the Expanded Championship into your own ROM of Yu-Gi-Oh! Worldwide Edition (USA).
+
+    python3 worldwide/make_wwe.py worldwide_edition.gba expanded.gba
+
+Needs hack/wwe.bin (hack/build.sh) and expanded.toml. The ROM is yours to supply; neither it nor the result may be passed on.
+"""
+import hashlib, os, re, struct, sys, textwrap, tomllib
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CODE, DATA, END = 0xBC0000, 0xBD0000, 0xBE0000
+IDS, NUMBERS, STATS, NAMES, CARDS = 0x833C80, 0x8355FC, 0x832B84, 0x385524, 1086
+# The person who speaks, as the game's own dialogues number the pictures.
+ACTOR = {"Kaiba Seto": 1, "Bandit Keith": 7, "Maximillion Pegasus": 8, "Rare Hunter": 13, "Weevil Underwood": 17, "Rex Raptor": 19, "Mako Tsunami": 21,
+         "Bakura Ryou": 24, "Marik Ishtar": 28, "Ishizu Ishtar": 34, "announcer": 35}
+SPEECHES = [  # in the order of the enum in wwe.c
+    "Attention, duelists! The Grand Championship begins this week! Eight duelists, two groups and one final. Open the Weekly Overview with SELECT and take part by Saturday!",
+    "Attention, duelists! Today is the last day of the Grand Championship! Whatever is not played today is lost. Press SELECT on the map to go there!",
+    "The Grand Championship is over. You did not play all your matches in time, so another duelist took the title. The next one begins in a few weeks!",
+    "Welcome to the Grand Championship!",
+    "The group matches are over, and you go on to the semi-finals! From now on, whoever loses is out!",
+    "The group matches are over. This time you did not finish among the first two of your group. Come back to the next Grand Championship!",
+    "What a semi-final! You are in the final of the Grand Championship! There, the first to win two duels takes it all!",
+    "We have a new Grand Champion, and it is YOU! Congratulations! Choose one of the packs open to you as your prize!",
+    "The final is over. Second place in the Grand Championship is an honor, too! Come back and take the title next time!",
+    "You are out in the semi-final. Third place among eight strong duelists! Come back to the next Grand Championship!",
+    "You still have a pack coming to you! Here it is.",
+    "You left your last duel of the Grand Championship before it was over. The rules count that as a loss.",
+]
+
+
+def patch(rom):
+    u16 = lambda a: struct.unpack_from("<H", rom, a)[0]
+    u32 = lambda a: struct.unpack_from("<I", rom, a)[0]
+    text = lambda a: rom[a & 0xFFFFFF:rom.index(b"\0", a & 0xFFFFFF)].decode("latin1").strip()
+    if hashlib.sha1(rom).hexdigest() != "53d4ae06d1b605f8925c53d6c585478d73ff55c0": sys.exit("This is not the USA ROM of Worldwide Edition, or it was changed.")
+    rom = bytearray(rom)
+    if bytes(rom[CODE:END]).strip(b"\0\xff"): sys.exit("The space for the code is not free.")
+    number = {}
+    for n in range(CARDS, 0, -1): number[text(NAMES + 64 * n)] = n
+    duelists = [text(u32(0x22FD04 + 24 * k + 4)) for k in range(24)]
+    config = tomllib.load(open(os.path.join(HERE, "expanded.toml"), "rb"))
+
+    # ---- data, laid out as `Data` in wwe.c ----
+    blob, fixes = bytearray(), []
+    pool = bytearray()
+    HEAD = 8 + 16 * 36 + 4 * 24 + 24 + 8
+
+    def put(b):                                                     # -> address
+        while len(pool) % 4: pool.append(0)
+        at = len(pool); pool.extend(b)
+        return 0x8000000 + DATA + HEAD + at
+    string = lambda s: put(s.encode("latin1") + b"\0")
+
+    def card(name):
+        if name not in number: sys.exit(f"No card is called {name!r}.")
+        return number[name]
+
+    def speech(actor, words):                                       # 36 letters a line, 3 lines a window
+        lines = textwrap.wrap(words, 34)
+        t = f"$y(0,52)$b(10)$a(1,{ACTOR[actor]})$g(1,{'R' if actor == 'announcer' else 'L'},1)$fib$i$g(1,c,{35 if actor == 'announcer' else 25})$o(1)$t1"
+        for i, line in enumerate(lines): t += ("$c$p  " if i and i % 3 == 0 else "") + line + " " + ("$n" if i % 3 != 2 and i + 1 < len(lines) else "")
+        return string(t + "$c$fot")
+
+    def field(name):                                                # the game's own picture 0 with our 32x32 pixels and colours
+        from PIL import Image
+        for d in ("fields", "../cards/shadow/fields"):
+            f = os.path.join(HERE, d, name + ".png")
+            if os.path.exists(f): break
+        image = Image.open(f).convert("RGB")
+        if image.size != (32, 32) or len(image.getcolors()) > 15: sys.exit(f"{name}: 32x32 pixels in 15 colours at most.")
+        colours = sorted({c for _, c in image.getcolors()})
+        p = bytearray(rom[0x9B4164:0x9B43DC])
+        struct.pack_into("<16H", p, 8, *([0] + [r >> 3 | g >> 3 << 5 | bl_ >> 3 << 10 for r, g, bl_ in colours] + [0] * 15)[:16])
+        for i in range(1024):
+            x, y = i % 32, i // 32
+            at = 0x30 + 32 * (y // 8 * 4 + x // 8) + y % 8 * 4 + x % 8 // 2
+            v = colours.index(image.getpixel((x, y))) + 1
+            p[at] = p[at] & (0x0F if x & 1 else 0xF0) | (v << 4 if x & 1 else v)
+        return put(bytes(p))
+
+    speeches = [speech("announcer", s) for s in SPEECHES]
+    bosses = b""
+    if len(config["boss"]) > 16: sys.exit("16 bosses at most.")
+    for b in config["boss"]:
+        k = duelists.index(b["duelist"])
+        cards = [card(c) for c, n in b["deck"].items() for _ in range(n)]
+        fusion = [c for c in b["deck"] if u32(STATS + 4 * number[c]) >> 18 & 3 == 2 and u32(STATS + 4 * number[c]) >> 20 & 31 < 21]
+        main = len(cards) - sum(b["deck"][c] for c in fusion)
+        if not 40 <= main <= 60 or any(n > 3 for n in b["deck"].values()): sys.exit(f"{b['name']}: {main} cards in the deck; 40 to 60 are needed, 3 of a kind at most. Fusion Monsters: {fusion}")
+        ids = lambda l: put(struct.pack(f"<{len(l) + 1}H", *l, 0))
+        bosses += struct.pack("<4BHxx7I", 1, k, u8_deck(rom, k), 0x6B, number[b["field"]], field(b["look"]), string(b["name"]), string(b["title"]), string(b["pack"]),
+                              ids(cards), ids([card(c) for c in b["theme"]]), ids([card(c) for c in b.get("convergence", [])]))
+        speeches += [speech(b["duelist"], b[w]) for w in ("intro", "beaten", "wins", "draw")]
+    table = put(struct.pack(f"<{len(speeches)}I", *speeches))
+    names = [string(n) for n in duelists]
+    head = struct.pack("<I4B", 0x44455857, config["wins"], config["weeks"], len(config["boss"]), 0) + bosses.ljust(16 * 36, b"\0")
+    head += struct.pack("<24I", *names) + bytes([0] + [config["strength"][n] for n in duelists[1:]]) + struct.pack("<2I", table, len(speeches))
+    assert len(head) == HEAD
+    blob = head + bytes(pool)
+    if DATA + len(blob) > END: sys.exit("Too much data.")
+    rom[DATA:DATA + len(blob)] = blob
+
+    # ---- code and the jumps to it ----
+    code = open(os.path.join(HERE, "hack", "wwe.bin"), "rb").read()
+    rom[CODE:CODE + len(code)] = code
+    day_begins, map_step, map_chosen, map_duel_over, make_deck, make_our_pack, new_game, speech_, background = struct.unpack_from("<9I", code)
+
+    def pointer(at, old, new):
+        assert u32(at) == old, hex(at)
+        struct.pack_into("<I", rom, at, new)
+    pointer(0x230430, 0x800A34D, day_begins)
+    pointer(0x230470, 0x800A34D, day_begins)
+    pointer(0x23043C, 0x800A8D9, map_step)
+    pointer(0x230494, 0x800BCCD, map_chosen)
+    pointer(0x2303C4, 0x800C3B1, map_duel_over)
+
+    stubs = [0x87408]                                               # a routine nothing calls: room for jumps that reach far
+    end = 0x87408 + 488
+
+    def far(to):
+        at = stubs[0]; stubs[0] += 8
+        assert stubs[0] <= end
+        struct.pack_into("<HHI", rom, at, 0x4B00, 0x4718, to)       # ldr r3, [pc]; bx r3
+        return at
+
+    def bl(at, to): d = to - at - 4; return struct.pack("<HH", 0xF000 | d >> 12 & 0x7FF, 0xF800 | d >> 1 & 0x7FF)
+
+    def call(at, old, to):
+        assert bytes(rom[at:at + 4]) == bl(at, old), hex(at)
+        rom[at:at + 4] = bl(at, to)
+    call(0x6B2A0, 0x6909C, far(make_deck))
+    ours = far(make_our_pack)
+    call(0x75E94, 0x75944, ours); call(0x75F0E, 0x75944, ours)
+    begin = far(new_game)
+    call(0x771E0, 0x8AB24, begin); call(0x872EA, 0x8AB24, begin)
+    # ldr r1, =texts; ldrh r4, [r4]; lsls r0, r4, #2; adds r0, r0, r1; ldr r2, [r0]  ->  the text's address from our routine
+    assert u16(0x3E2C) == 0x8824 and u16(0x3E2E) == 0x00A0 and u16(0x3E32) == 0x6802, "texts"
+    rom[0x3E2A:0x3E34] = struct.pack("<H", 0x8820) + bl(0x3E2C, far(speech_)) + struct.pack("<HH", 0x1C02, 0x46C0)
+    # ldr r1, =pictures; lsls r0, r4, #2; adds r0, r0, r1; ldr r3, [r0]  ->  the duel field's picture from our routine
+    assert u16(0x731B0) == 0x00A0 and u16(0x731B4) == 0x6803, "fields"
+    rom[0x731AE:0x731B6] = struct.pack("<H", 0x1C20) + bl(0x731B0, far(background)) + struct.pack("<H", 0x1C03)
+    return bytes(rom)
+
+
+def u8_deck(rom, k): return rom[0x174316 + rom[0x1742E8 + 2 * k - 2]]   # the duelist's usual deck, which also chooses the music
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3: sys.exit(__doc__)
+    out = patch(open(sys.argv[1], "rb").read())
+    open(sys.argv[2], "wb").write(out)
+    print("written:", sys.argv[2])
