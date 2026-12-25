@@ -148,6 +148,19 @@ static void give_way(void) {
     }
 }
 
+// The small backs of the cards have 16 colours of their own, on the field and in the hand. Other colours, if the player chose some: only where the
+// game's own still lie, so nothing else can be painted over. The choice is in our block of the save (Block in wwe.c), which lies at 0x0202E000.
+static void colour_backs(void) {
+    const u32 back = *(volatile u8 *)0x0202E06F;
+    if (*(volatile u32 *)0x0202E000 != 0x58455757 || !back || back > 5) return;
+    const u16 *own = (const u16 *)0x089AEE94;
+    for (u32 i = 1; i < 12; i++) {
+        const u32 c = own[i] & 0x7FFF, r = c & 31, g = c >> 5 & 31, b = c >> 10, l = (r * 2 + g * 3 + b) / 6 + r / 4;
+        const u32 n = back == 1 ? b | g << 5 | r << 10 : back == 2 ? g | r << 5 | b << 10 : back == 3 ? (r * 3 / 4) | b << 5 | r << 10 : back == 4 ? l | l << 5 | l << 10 : r | (g / 4) << 5 | (g / 3) << 10;
+        for (u32 at = 0x05000020; at <= 0x05000200; at += 0x1E0) { volatile u16 *p = (volatile u16 *)at + i; if ((*p & 0x7FFF) == c) *p = n; }
+    }
+}
+
 void every_frame(void) {                                        // before the game sends sprites and layers to the screen
     if (S.magic != MAGIC) clear();
     ++S.frame;
@@ -160,5 +173,5 @@ void every_frame(void) {                                        // before the ga
         else fx_light();
     }
     if (was && !S.on_duel) give_back();
-    if (S.on_duel) { give_way(); colour_sprites(); }
+    if (S.on_duel) { give_way(); colour_sprites(); colour_backs(); }
 }

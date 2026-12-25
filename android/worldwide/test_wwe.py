@@ -19,8 +19,9 @@ CONFIG = tomllib.load(open(os.path.join(HERE, "expanded.toml"), "rb"))
 FIELDS = dict(counter=(4, "I"), wins=(9, "B"), pending=(10, "B"), called=(11, "B"), beaten=(12, "H"), round=(14, "B"), playing=(15, "B"), rematch=(16, "B"),
               reward=(17, "B"), reward_from=(18, "B"), first=(19, "B"), card=(20, "5H"), warned=(30, "H"), owned=(32, "I"), times=(36, "16B"), cup_number=(52, "H"),
               cup=(54, "B"), cup_round=(55, "B"), who=(56, "8B"), lot=(64, "8B"), result=(72, "12B"), semi=(84, "2B"), final=(86, "2B"), champion=(88, "B"),
-              titles=(89, "B"), notice=(90, "B"), finalist=(92, "2B"), reward_boss=(94, "B"))
-P_WEEK, P_CUP, P_SAY, P_DUEL, P_PACK, P_WARNING, P_BOSSES = range(7)
+              titles=(89, "B"), notice=(90, "B"), finalist=(92, "2B"), reward_boss=(94, "B"), ladder=(95, "B"), points=(96, "H"), money=(98, "H"),
+              victories=(100, "H"), challenges=(102, "H"), sets=(104, "H"), crowns=(106, "B"), mat=(107, "B"), rank=(108, "B"), challenge=(109, "B"), back=(111, "B"))
+P_WEEK, P_CUP, P_SAY, P_DUEL, P_PACK, P_WARNING, P_BOSSES, P_CITY, P_GOALS, P_CHALLENGES, P_LADDER, P_SHOP, P_SETS, P_MAT, P_BACK = range(15)
 NONE, OPEN, GROUPS, SEMI, FINAL, OVER, MISSED = range(7)
 
 
@@ -116,7 +117,7 @@ class Game:
     def day(self): return self.u16(SAVE + 0x2150)
     def cards(self):
         n = 0
-        for (t,) in struct.iter_unpack("<I", self.read(SAVE + 8, 4 * 1129)[4:]): n += (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3)
+        for (t,) in struct.iter_unpack("<I", self.read(SAVE + 8, 4 * 1145)[4:]): n += (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3)
         return n
     def block(self, chip=None):
         """What the save chip holds: the newer good copy."""
@@ -129,7 +130,7 @@ class Game:
         for i in range(times):
             if f(): return True
             if snap and i % snap == 0: self.shot()
-            stay = self.page() in (P_WEEK, P_CUP, P_WARNING, P_BOSSES)      # A opens a card in a list of cards, B leaves it
+            stay = self.page() in (P_WEEK, P_CUP, P_WARNING) or (self.page() or 0) >= P_BOSSES      # A opens a card in a list of cards, B leaves it
             self.press("b" if key == "a" and i % 7 > 3 and not stay else key, wait)
         return bool(f())
     def map(self): return self.until(lambda: self.mode() in ("day", "map") and self.u8(0x030048B8) == 3 and not self.run(30))

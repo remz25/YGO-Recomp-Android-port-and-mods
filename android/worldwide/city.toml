@@ -1,0 +1,250 @@
+# The Battle City screen (in the Weekly Overview): what a victory is worth, challenges, the ladder, the shop, the collections.
+# make_wwe.py checks it and puts it into the ROM. The save remembers challenges and collections by their place here: add new ones only at the end, 16 of each at most.
+
+# Points for the rank (never lost) and at the same time Battle Points to spend in the shop.
+[points]
+win = 2                     # an ordinary duel on the map
+boss_first = 10
+boss_again = 4
+challenge_first = 15
+challenge_again = 3
+match = 3                   # won in the Grand Championship
+title = 30                  # the Grand Championship itself
+ladder = 6                  # one step
+ladder_done = 50
+friend = 10                 # the fifth victory over one boss
+collection = 15
+
+[[rank]]
+name = "Rookie Duelist"
+from = 0
+[[rank]]
+name = "Street Duelist"
+from = 30
+says = "Attention, duelist! Word gets around about your victories. From today on you are ranked as a STREET DUELIST!"
+[[rank]]
+name = "Locator Duelist"
+from = 80
+says = "Your locator lights up! With your record you are now ranked as a LOCATOR DUELIST. Stronger duelists are watching you!"
+[[rank]]
+name = "City Elite"
+from = 180
+says = "Impressive! Only a few duelists get this far. You now belong to the CITY ELITE!"
+[[rank]]
+name = "Shadow Breaker"
+from = 320
+says = "You duel where others run away! From today on they call you the SHADOW BREAKER!"
+[[rank]]
+name = "Battle City Star"
+from = 500
+says = "Everybody in town knows your name! You are now a BATTLE CITY STAR!"
+[[rank]]
+name = "Duel Legend"
+from = 750
+says = "They will still tell stories about your duels in many years. You are a DUEL LEGEND!"
+[[rank]]
+name = "King of Games"
+from = 1100
+says = "There is no higher rank than this one. Bow, duelists, to the new KING OF GAMES!"
+
+# rule: what the player's deck must keep to: "no Spells", "no Traps", "low Levels" (nothing above Level 4 in the main deck, so no Tributes), "no Fusion Deck",
+#       or a Type or an Attribute that all its monsters must have.
+# list: which of the game's 26 lists the opponent plays (opponents.toml). you, foe: Life Points. start: a monster that waits on the opponent's side.
+# prize: a card that is certain with the first victory; the other four come from the shop's pack named by `pack`.
+[[challenge]]
+name = "Silent Magic"
+text = "No Spell Cards in your deck."
+duelist = "Arkana"
+rule = "no Spells"
+prize = "Dark Magician"
+pack = "Grimoire"
+[[challenge]]
+name = "Open Cards"
+text = "No Trap Cards in your deck."
+duelist = "Odion"
+rule = "no Traps"
+prize = "Mirror Force"
+pack = "Hidden Snares"
+[[challenge]]
+name = "Small Army"
+text = "No monsters above Level 4, so no Tributes."
+duelist = "Mai Valentine"
+rule = "low Levels"
+prize = "Harpie's Pet Dragon"
+pack = "Wild Wings"
+[[challenge]]
+name = "Without Fusion"
+text = "Your Fusion Deck must be empty."
+duelist = "Bakura Ryou"
+rule = "no Fusion Deck"
+prize = "Dark Necrofear"
+pack = "Night Parade"
+[[challenge]]
+name = "Dragon Tamer"
+text = "All your monsters must be Dragons."
+duelist = "Kaiba Seto"
+rule = "Dragon"
+prize = "Red-Eyes Black Metal Dragon"
+pack = "Dragon's Nest"
+[[challenge]]
+name = "Steel Heart"
+text = "All your monsters must be Machines."
+duelist = "Bandit Keith"
+rule = "Machine"
+prize = "Metalzoa"
+pack = "Gear Works"
+[[challenge]]
+name = "Deep Water"
+text = "All your monsters must be WATER."
+duelist = "Mako Tsunami"
+rule = "WATER"
+prize = "Suijin"
+pack = "Tide Pool"
+[[challenge]]
+name = "Solid Ground"
+text = "All your monsters must be EARTH."
+duelist = "Rex Raptor"
+rule = "EARTH"
+prize = "Goblin Attack Force"
+pack = "Battle Lines"
+[[challenge]]
+name = "Half a Life"
+text = "You begin with 4000 Life Points."
+duelist = "Joey Wheeler"
+you = 4000
+prize = "Riryoku"
+pack = "Battle Lines"
+[[challenge]]
+name = "Legend: Magician"
+text = "Dark Magician waits on the other side."
+duelist = "Yugi Muto"
+start = "Dark Magician"
+prize = "Dark-Eyes Illusionist"
+pack = "Grimoire"
+[[challenge]]
+name = "Legend: Great Moth"
+text = "Perfectly Ultimate Great Moth waits."
+duelist = "Weevil Underwood"
+start = "Perfectly Ultimate Great Moth"
+prize = "Perfectly Ultimate Great Moth"
+pack = "Swarm"
+[[challenge]]
+name = "Legend: Skull Dragon"
+text = "B. Skull Dragon waits on the other side."
+duelist = "Joey Wheeler"
+start = "B. Skull Dragon"
+prize = "Red-Eyes Black Metal Dragon"
+pack = "Dragon's Nest"
+[[challenge]]
+name = "Legend: Gate Guardian"
+text = "Gate Guardian waits on the other side."
+duelist = "Shadi"
+start = "Gate Guardian"
+prize = "Gate Guardian"
+pack = "Battle Lines"
+[[challenge]]
+name = "Legend: Ultimate"
+text = "Blue-Eyes Ultimate Dragon waits. Good luck."
+duelist = "Kaiba Seto"
+start = "Blue-Eyes Ultimate Dragon"
+prize = "Blue-Eyes White Dragon"
+pack = "Dragon's Nest"
+
+# Open once every boss was beaten. All of them in this order; each step takes a day, a defeat costs nothing but the day.
+[ladder]
+order = ["Rex Raptor", "Weevil Underwood", "Mako Tsunami", "Bandit Keith", "Rare Hunter", "Maximillion Pegasus", "Kaiba Seto", "Bakura Ryou", "Marik Ishtar"]
+points = [9000, 9000, 9000, 10000, 10000, 10000, 12000, 12000, 12000]       # the boss's Life Points
+step = "One step higher on the Champion's Ladder! The next boss is already waiting for you."
+done = "Nobody is left above you! You climbed the whole Champion's Ladder! Your name goes on the wall, and the Ladder begins again for whoever dares!"
+
+# Packs of 5 for Battle Points. types, attribute, kind: which of the cards that the game's own packs hold are in it: never a card that no pack has,
+# never a Convergence Monster. The packs of the bosses follow by themselves, each once its boss was beaten.
+[shop]
+price = 10
+boss_price = 15
+[[pack]]
+name = "Dragon's Nest"
+types = ["Dragon"]
+[[pack]]
+name = "Grimoire"
+types = ["Spellcaster"]
+[[pack]]
+name = "Battle Lines"
+types = ["Warrior", "Beast-Warrior", "Rock"]
+[[pack]]
+name = "Gear Works"
+types = ["Machine", "Thunder"]
+[[pack]]
+name = "Night Parade"
+types = ["Fiend", "Zombie"]
+[[pack]]
+name = "Tide Pool"
+types = ["Aqua", "Fish", "Sea Serpent"]
+[[pack]]
+name = "Swarm"
+types = ["Insect", "Plant", "Reptile"]
+[[pack]]
+name = "Wild Wings"
+types = ["Winged Beast", "Beast", "Dinosaur"]
+[[pack]]
+name = "Fire and Light"
+types = ["Pyro", "Fairy"]
+[[pack]]
+name = "Spell Archive"
+kind = "Spell"
+price = 15
+[[pack]]
+name = "Hidden Snares"
+kind = "Trap"
+price = 15
+
+# Own one copy of each card: type, attribute, level (from), rare (the rarest ranks of the game's packs), new, or cards by name.
+# Fusion and Ritual Monsters do not count for types, attributes and levels.
+[[collection]]
+name = "Skull Servant's Family"
+cards = ["Skull Servant", "Bone Mouse", "Clown Zombie", "Lord of the Skull Servants"]
+[[collection]]
+name = "Magnet Warriors"
+cards = ["Alpha The Magnet Warrior", "Beta The Magnet Warrior", "Gamma The Magnet Warrior", "Valkyrion the Magna Warrior"]
+[[collection]]
+name = "Forbidden One"
+cards = ["Exodia the Forbidden One", "Left Leg of the Forbidden One", "Left Arm of the Forbidden One", "Right Leg of the Forbidden One", "Right Arm of the Forbidden One"]
+[[collection]]
+name = "Harpie Sisters"
+cards = ["Harpie Lady", "Harpie Lady Sisters", "Cyber Harpie", "Harpie's Pet Dragon", "Harpie's Brother", "Elegant Egotist", "Harpie's Feather Duster"]
+[[collection]]
+name = "Toon Kingdom"
+cards = ["Toon World", "Toon Kingdom", "Toon Alligator", "Toon Mermaid", "Toon Summoned Skull", "Blue-Eyes Toon Dragon", "Manga Ryu-Ran"]
+[[collection]]
+name = "Gate Guardians"
+cards = ["Sanga of the Thunder", "Kazejin", "Suijin", "Gate Guardian"]
+[[collection]]
+name = "All Dinosaurs"
+type = "Dinosaur"
+[[collection]]
+name = "All Dragons"
+type = "Dragon"
+[[collection]]
+name = "All Zombies"
+type = "Zombie"
+[[collection]]
+name = "All Insects"
+type = "Insect"
+[[collection]]
+name = "All Machines"
+type = "Machine"
+[[collection]]
+name = "All of FIRE"
+attribute = "FIRE"
+[[collection]]
+name = "Level 8 and higher"
+level = 8
+[[collection]]
+name = "Rare cards"
+rare = 3
+[[collection]]
+name = "Convergence Monsters"
+convergence = true
+[[collection]]
+name = "New cards"
+others = true

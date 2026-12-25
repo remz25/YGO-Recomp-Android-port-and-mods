@@ -27,6 +27,7 @@ typedef struct {
     const char *const *speech;                                      // our dialogues, by number from SPEECH on
     u32 speeches;
     const u16 *const *list;                                         // the ordinary opponents' decks, by the number of the game's list from 1 on: how to play, then card numbers, 0 ends
+    const struct City *city;                                        // city.c
     const u16 *starter[3];                                          // the decks a new game offers, by box: card numbers, 0 ends
 } Data;
 #define LISTS 26
@@ -38,8 +39,8 @@ u32 look_of(u32 id) { return id == TOON_KINGDOM_ID ? TOON_LOOK : ((u32 (*)(u32))
 
 // Our dialogues have numbers far beyond the game's. A number stands for six languages there, so for six numbers here.
 #define SPEECH 0x4000
-enum { S_CHAMPIONSHIP, S_LAST_DAY, S_MISSED, S_WELCOME, S_GROUPS_IN, S_GROUPS_OUT, S_FINAL, S_CHAMPION, S_SECOND, S_OUT, S_REWARD, S_INTERRUPTED, S_BOSS };
-enum { INTRO, BEATEN, WINS, DRAW };                                 // of a boss, from S_BOSS on
+enum { S_CHAMPIONSHIP, S_LAST_DAY, S_MISSED, S_WELCOME, S_GROUPS_IN, S_GROUPS_OUT, S_FINAL, S_CHAMPION, S_SECOND, S_OUT, S_REWARD, S_INTERRUPTED, S_STEP, S_LADDER, S_RANK, S_BOSS = S_RANK + 8 };
+enum { INTRO, BEATEN, WINS, DRAW, AGAIN, FRIEND, LINES };                                 // of a boss, from S_BOSS on
 const char *speech(u32 number) {
     if (number >= SPEECH) {
         u32 n = __aeabi_uidiv(number - SPEECH, 6);
@@ -55,7 +56,7 @@ const char *speech(u32 number) {
 #define BLOCK_AT(copy) (0x0E002200 + 0x100 * (copy))
 #define PACK 5
 enum { NOTHING, OWED, GIVING };                                     // reward
-enum { NOBODY, BOSS, CUP };                                         // reward_from, playing
+enum { NOBODY, BOSS, CUP, CHALLENGE, SHOP };                                         // reward_from, playing
 enum { CUP_NONE, CUP_OPEN, CUP_GROUPS, CUP_SEMI, CUP_FINAL, CUP_OVER, CUP_MISSED };
 enum { UNPLAYED, FIRST, SECOND, EVEN };                             // result of a match
 typedef struct {
@@ -70,7 +71,9 @@ typedef struct {
     u8 who[8], lot[8];                                              // who: duelists, 0 = the player, who is in group A; lot: decides what nothing else does
     u8 result[2][3][2];
     u8 semi[2], final[2], champion, titles, notice, final_draws;    // semi: places in `who`; final: duels won by [0] the player or the first
-    u8 finalist[2], reward_boss, spare[33];
+    u8 finalist[2], reward_boss, ladder;                            // ladder: steps done of the Champion's Ladder
+    u16 points, money, victories, challenges, sets;                 // challenges, sets: one bit for each
+    u8 crowns, mat, rank, challenge, reward_look, back, spare[16];  // mat: boss + 1; back: colour of the cards' backs, for pictures.c; rank: the one last announced; challenge: being played
     u32 sum;
 } Block;
 _Static_assert(sizeof(Block) == 132, "size");
@@ -78,11 +81,13 @@ _Static_assert(sizeof(Block) == 132, "size");
 typedef struct {
     Block b;
     u8 page, step, after, cursor, dirty, light, leave, items, item[4], placed, boss, opponent, answer, day_warned;
+    u16 different;                                                  // cards the player owns, counted once for a screen
 } Room;
 #define room ((Room *)0x0202E000)                                   // the game uses up to 0x0202791F (pack screen) and from 0x02030000 on
 #define b_ (&room->b)
 #define SCREEN ((volatile u32 *)0x06000000)
 
+_Static_assert(__builtin_offsetof(Block, back) == 0x6F, "pictures.c knows it");
 static u32 sum(const Block *b) {
     const u8 *p = (const u8 *)b; u32 s = 0x1505;
     for (u32 n = sizeof *b - 4; n--;) s = s * 33 + *p++;
@@ -162,6 +167,11 @@ enum { P_WEEK, P_CUP, P_SAY, P_DUEL, P_PACK, P_WARNING, P_FIRST };  // pages
 enum { TO_MAP, TO_WEEK, TO_CUP, TO_DUEL, TO_PACK, TO_RESULT };      // after: where a dialogue leads
 static void say(u32 number, u32 after) { room->answer = number; room->after = after; go(P_SAY); }
 
+static u32 rank(void);
+static void earn(u32 n);
+static u32 win_worth(void);
+static u32 city_title(void);
+struct City;
 static u32 something_new(void) {
     Block *b = b_;
     if (b->reward == GIVING) { b->reward = owned() > b->owned ? NOTHING : OWED; store(); }
@@ -189,9 +199,14 @@ static u32 something_new(void) {
         say(S_LAST_DAY, TO_MAP);
         return 1;
     }
+    if (rank() > b->rank) {
+        b->rank = rank(); store();
+        say(S_RANK + b->rank, TO_MAP);
+        return 1;
+    }
     if (b->pending && !b->called) {
         b->called = 1; store();
-        say(S_BOSS + 4 * (b->pending - 1) + INTRO, TO_WEEK);
+        say(S_BOSS + LINES * (b->pending - 1) + INTRO, TO_WEEK);
         return 1;
     }
     return 0;
@@ -223,6 +238,7 @@ u32 map_duel_over(void) {
     u32 won = DUEL_DECK >> 6 == 1 && !(ENCOUNTER & 1);
     u32 r = map_result();
     load();
+    if (won) { earn(win_worth()); if (b_->victories < 9999) b_->victories++; if (b_->pending) store(); }
     if (won && !b_->pending) {
         if (++b_->wins >= data->wins) {
             u32 n = 0;
@@ -246,12 +262,13 @@ void make_deck(u32 deck) {                                          // 40 cards 
     while (*c) add_to_deck(1, card_id(*c++));
 }
 void make_our_pack(u16 *to, u32 type) {
-    if (!ours() || b_->reward_from != BOSS) { make_pack(to, type); return; }
+    if (!ours() || b_->reward_from == CUP || !b_->card[0]) { make_pack(to, type); return; }
     for (u32 i = 0; i < PACK; i++) to[i] = card_id(b_->card[i]);
 }
 
 // The boss's Field Spell shows the boss's own field instead of the common one.
 const void *background(u32 n) {
+    if (!n && b_->mark == BLOCK_MARK && b_->mat && b_->mat <= data->bosses) return data->boss[b_->mat - 1].picture;       // the mat the player chose
     if (n && ours() && b_->playing == BOSS && n == look_of(card_id(data->boss[room->boss].field))) return data->boss[room->boss].picture;
     if (n == TOON_LOOK)
         for (u32 i = 0; i < BOSSES; i++) if (data->boss[i].field == TOON_KINGDOM) return data->boss[i].picture;
@@ -366,6 +383,7 @@ static u32 cup_result(u32 how) {
         b->champion = how == FIRST ? 0 : b->finalist[1];
         if (how == SECOND) return S_SECOND;
         if (b->titles < 99) b->titles++;
+        earn(city_title());
         b->reward = OWED; b->reward_from = CUP; b->first = 0;
         return S_CHAMPION;
     }
@@ -382,6 +400,8 @@ static void end_day(void) {
 
 #include "screen.c"
 #include "converge.c"
+static u32 win_worth(void) { return city->win; }
+static u32 city_title(void) { return city->title; }
 
 // ---- the duel ----
 
@@ -389,6 +409,7 @@ static void begin_duel(u32 what) {
     Block *b = b_;
     u32 duelist, deck;
     if (what == BOSS) duelist = data->boss[room->boss].duelist, deck = data->boss[room->boss].deck;
+    else if (what == CHALLENGE) duelist = city->challenge[b->challenge].duelist, deck = city->challenge[b->challenge].deck;
     else duelist = b->who[cup_opponent()], deck = deck_of(duelist, 0) & 0xFF;
     room->opponent = duelist; room->placed = 0;
     b->playing = what;
@@ -400,9 +421,21 @@ static void begin_duel(u32 what) {
 }
 // The boss's Field Spell lies there once the hands are dealt, before anybody can act: face-down, then turned over by the game's own
 // commands, which draw it and its background. From then on it is a card like any other.
+static void begin_with_points(u32 p, u32 n) {                       // by the game's own commands: they draw the number too
+    u32 now = SIDE(p, 0, u16);
+    if (n > now) gain(p, n - now); else if (n && n < now) damage(p, now - n);
+}
 static void field_spell(void) {
-    if (room->placed || b_->playing != BOSS || SEQUENCE != 2 || SIDE(0, HAND, u8) < 5 || SIDE(1, HAND, u8) < 5 || ORDERS) return;
+    if (room->placed || b_->playing == CUP || SEQUENCE != 2 || SIDE(0, HAND, u8) < 5 || SIDE(1, HAND, u8) < 5 || ORDERS) return;
     room->placed = 1;
+    if (b_->playing == CHALLENGE) {
+        const Challenge *c = &city->challenge[b_->challenge];
+        begin_with_points(0, c->you);
+        begin_with_points(1, c->foe);
+        if (c->start) { u32 card = c->start | 0x1000; special_summon(1, &card, 1, 0); }
+        return;
+    }
+    if (b_->rematch == 2) begin_with_points(1, city->ladder_points[b_->ladder]);
     const Boss *s = &data->boss[room->boss];
     if (!s->field) return;
     volatile u16 *z = &FIELD_ZONE(1);
@@ -418,12 +451,19 @@ static void duel_over(void) {
     if (!how) how = 2;
     if (what == BOSS) {
         u32 n = room->boss;
-        number = S_BOSS + 4 * n + (how == 1 ? BEATEN : how == 2 ? WINS : DRAW);
+        number = S_BOSS + LINES * n + (how == 1 ? BEATEN : how == 2 ? WINS : DRAW);
         if (how == 1) {
             u32 first = !(b->beaten >> n & 1);
             draw_reward(n, first);
             b->beaten |= 1 << n;
             if (b->times[n] < 255) b->times[n]++;
+            earn(first ? city->boss_first : city->boss_again);
+            if (b->times[n] == 5) { number = S_BOSS + LINES * n + FRIEND; earn(city->friend_); }
+            if (b->rematch == 2) {
+                earn(city->ladder);
+                number = S_STEP;
+                if (++b->ladder >= city->steps) { b->ladder = 0; if (b->crowns < 99) b->crowns++; earn(city->ladder_done); number = S_LADDER; }
+            }
             if (!b->rematch) b->pending = b->wins = 0;              // the next wins count for the next boss
         }
         end_day();
@@ -432,6 +472,24 @@ static void duel_over(void) {
         say(number, how == 1 ? TO_PACK : TO_MAP);
         return;
     }
+    if (what == CHALLENGE) {
+        u32 i = b->challenge;
+        const Challenge *c = &city->challenge[i];
+        if (how == 1) {
+            u32 first = !(b->challenges >> i & 1);
+            earn(first ? city->challenge_first : city->challenge_again);
+            if (first) draw_pack(city->shop[c->pack].cards, c->prize, city->shop[c->pack].look, CHALLENGE);
+            b->challenges |= 1 << i;
+        }
+        end_day();
+        store();
+        song(how == 1 ? 0x18 : 0x19);
+        go(P_SAY);
+        room->after = b->reward == OWED ? TO_PACK : TO_MAP; room->step = 1;
+        MESSAGE = line_of(room->opponent, how + 2);
+        return;
+    }
+    if (how == 1) earn(city->match);
     room->answer = cup_result(how);
     if (!cup_running()) end_day();
     store();
@@ -472,7 +530,7 @@ u32 mode(void) {
         if (!room->step) {
             Block *b = b_;
             b->owned = owned(); b->reward = GIVING; store();
-            PACK_TYPE = b->reward_from == BOSS ? data->boss[b->reward_boss].look : 0;
+            PACK_TYPE = b->reward_from == BOSS ? data->boss[b->reward_boss].look : b->reward_from == CUP ? 0 : b->reward_look;
             room->step = 1;
         }
         if (pack_step()) {

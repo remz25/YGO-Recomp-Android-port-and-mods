@@ -88,6 +88,9 @@ static u32 marked(u32 y, u32 what) {                                // colour of
     if (here) text(8, y, YELLOW, ">");
     return here ? YELLOW : WHITE;
 }
+#define P_BOSSES P_FIRST
+#include "city.c"
+
 static void draw_week(void) {
     Block *b = b_;
     u32 w = week(), today = weekday(), c;
@@ -125,7 +128,8 @@ static void draw_week(void) {
     text(18, 120, c, "Beaten bosses");
     u32 n = 0; for (u32 i = 0; i < data->bosses; i++) n += b->beaten >> i & 1;
     { u32 x = number(140, 120, GREY, n); x = text(x, 120, GREY, "/"); number(x, 120, GREY, data->bosses); }
-    text(18, 133, GREY, "Championship titles"); number(140, 133, GREY, b->titles);
+    c = marked(132, DO_CITY);
+    text(18, 132, c, "Battle City"); text(140, 132, GREY, city->rank[rank()].name);
     help(room->items ? "A Choose     B Map" : "B Map");
 }
 
@@ -204,7 +208,6 @@ static void draw_warning(void) {
     text(32, 92, WHITE, "Go on anyway?");
     help("A Go on     B Back to the map");
 }
-#define P_BOSSES P_FIRST
 
 static void draw(void) {
     fill(0, 0, 240, 160, NONE);
@@ -213,16 +216,28 @@ static void draw(void) {
     case P_CUP: draw_cup(); break;
     case P_BOSSES: draw_bosses(); break;
     case P_WARNING: draw_warning(); break;
+    default: draw_city();
     }
 }
 
 static void begin_duel(u32 what);
+static void begin_with(u32 what, u32 words) {                       // a duel, after what the opponent has to say
+    begin_duel(what);
+    u32 deck = DUEL_DECK, info = DUEL_INFO, match = DUEL_MATCH;
+    if (words) { room->after = TO_DUEL; go(P_SAY); room->step = 1; MESSAGE = words; } else go(P_DUEL);
+    DUEL_DECK = deck; DUEL_INFO = info; DUEL_MATCH = match;
+}
 static void leave(void) {
     Block *b = b_;
     switch (room->leave) {
-    case DO_BACK: if (room->page == P_BOSSES || room->page == P_CUP) go(P_WEEK); else new_mode(MAP_NEW_DAY); break;
+    case DO_BACK: if (room->page > P_CITY) { u32 c = room->page - P_CITY - 1; go(P_CITY); room->cursor = c; } else if (room->page == P_BOSSES || room->page == P_CITY || room->page == P_CUP) go(P_WEEK); else new_mode(MAP_NEW_DAY); break;
     case DO_CUP: go(P_CUP); break;
     case DO_AGAIN: go(P_BOSSES); break;
+    case DO_CITY: go(P_CITY); break;
+    case DO_PAGE: go(P_CITY + 1 + room->cursor); break;
+    case DO_BUY: buy(); go(P_PACK); break;
+    case DO_CHALLENGE: b->challenge = room->cursor; begin_with(CHALLENGE, greeting_of(city->challenge[b->challenge].duelist, 1)); break;
+    case DO_LADDER: b->rematch = 2; room->boss = city->order[b->ladder]; begin_with(BOSS, SPEECH + 6 * (S_BOSS + LINES * room->boss + AGAIN)); break;
     case DO_BOSS: b->rematch = 0; room->boss = b->pending - 1; go(P_DUEL); begin_duel(BOSS); break;
     case DO_DUEL:
         if (room->page == P_WARNING) {                              // on with what was chosen
@@ -232,13 +247,10 @@ static void leave(void) {
             G(0x486C, u32) = keep; EVENT = 0x19; EVENT_STEP = 0;
             break;
         }
-        if (room->page == P_BOSSES) { b->rematch = 1; room->boss = room->cursor; go(P_DUEL); begin_duel(BOSS); break; }
+        if (room->page == P_BOSSES) { b->rematch = 1; room->boss = room->cursor; begin_with(BOSS, SPEECH + 6 * (S_BOSS + LINES * room->boss + AGAIN)); break; }
         if (b->cup == CUP_OPEN) { b->cup = CUP_GROUPS; b->cup_round = 0; }
         { u32 greeting = b->cup == CUP_FINAL && (b->final[0] | b->final[1]) ? 0 : greeting_of(b->who[cup_opponent()], 1);
-          begin_duel(CUP);
-          u32 deck = DUEL_DECK, info = DUEL_INFO;
-          if (greeting) { room->after = TO_DUEL; go(P_SAY); room->step = 1; MESSAGE = greeting; } else go(P_DUEL);
-          DUEL_DECK = deck; DUEL_INFO = info; }
+          begin_with(CUP, greeting); }
         break;
     }
 }
@@ -247,7 +259,7 @@ static void keys(void) {
     u32 k = KEYS_NEW, old = room->cursor;
     if (!k) return;
     if (k & B || (room->page == P_WEEK && k & SELECT)) { sound(2); room->leave = DO_BACK; return; }
-    u32 last = room->page == P_WEEK ? room->items : room->page == P_BOSSES ? data->bosses : 0;
+    u32 last = room->page == P_WEEK ? room->items : room->page == P_BOSSES ? data->bosses : rows();
     if (last) {
         if (k & UP) room->cursor = old ? old - 1 : last - 1;
         if (k & DOWN) room->cursor = old + 1 < last ? old + 1 : 0;
@@ -255,6 +267,14 @@ static void keys(void) {
     }
     if (!(k & A)) return;
     u32 want = DO_DUEL;
+    if (room->page >= P_CITY) {
+        if (room->page == P_GOALS) return;
+        want = city_choice();
+        if (!want) { sound(3); return; }
+        sound(1);
+        if (want == 99) room->dirty = 1; else room->leave = want;
+        return;
+    }
     if (room->page == P_WEEK) { if (!room->items) return; want = room->item[room->cursor]; }
     if (room->page == P_CUP && !cup_running()) return;
     if (room->page == P_BOSSES && !(b->beaten >> room->cursor & 1)) { sound(3); return; }
@@ -271,7 +291,9 @@ static void screen(void) {
             if (cup_running() || (b_->cup == CUP_OVER && b_->cup_number == cup_today())) add(DO_CUP);
             if (b_->pending) add(DO_BOSS);
             if (b_->beaten) add(DO_AGAIN);
+            add(DO_CITY);
         }
+        if (room->page >= P_CITY) room->different = different();
         draw();
         REG(0) = 0x0100;
         room->light = 16; room->step = 1;

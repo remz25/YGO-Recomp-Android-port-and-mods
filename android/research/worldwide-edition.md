@@ -23,9 +23,16 @@ GBA ROM for emulators, a second game beside the 2004 one. The game's own cards, 
 | Added cards cannot be traded by link cable: the original game does not know them | implemented, its routine tested alone |
 | Animations with sound for 24 key cards, those of the 2004 version; B ends them | implemented, tested |
 | New decks for the 23 ordinary opponents (26 lists): 40 cards or more around each one's theme, stronger from Kaiba's little brother to Yugi | implemented, tested |
-| Further cards of 2004 | proposed |
+| Battle City, a screen in the overview: rank with 8 titles, 14 achievements, points from every victory | implemented, tested |
+| 14 challenges: no Spells, no Traps, Level 4 at most, no Fusion Deck, one Type or Attribute, 4000 Life Points, and five "Legends" that wait on the other side (Dark Magician, Perfectly Ultimate Great Moth, B. Skull Dragon, Gate Guardian, Blue-Eyes Ultimate Dragon) | implemented, tested |
+| Champion's Ladder: once all bosses were beaten, all of them again in a row with 9000 to 12000 Life Points | implemented, tested |
+| Booster Shop: 11 packs by Type, Spell and Trap for Battle Points, and the packs of beaten bosses. Never a Convergence Monster, never a card no pack of the game has | implemented, tested |
+| 16 collections (Types, Attribute, Level, rarity, groups) worth points once complete | implemented, tested |
+| Duel mats (the fields of beaten bosses) and card backs in 6 colours, one more with each rank | implemented, tested |
+| Rivals: words of their own before a duel you ask for, and after the fifth victory | implemented, tested |
+| Egyptian God Cards | not in this game: neither the cards nor their names are in the ROM. They would have to be made as new cards |
 
-Data: [expanded.toml](../worldwide/expanded.toml) (bosses, Championship), [opponents.toml](../worldwide/opponents.toml) (the others' decks), [convergence.toml](../worldwide/convergence.toml) (added cards). Code: [worldwide/hack](../worldwide/hack). What was found out before: `worldwide/audit`.
+Data: [expanded.toml](../worldwide/expanded.toml) (bosses, Championship), [opponents.toml](../worldwide/opponents.toml) (the others' decks), [convergence.toml](../worldwide/convergence.toml) (added cards), [starter_decks.toml](../worldwide/starter_decks.toml), [city.toml](../worldwide/city.toml) (Battle City). Code: [worldwide/hack](../worldwide/hack). What was found out before: `worldwide/audit`.
 
 ## Tests
 
@@ -37,6 +44,7 @@ All in mGBA with the built ROM; the last build, except for the idle duels (an ea
 | `test_converge.py`, `collection_1` to `3` and `aegis` | each of the 15 of the Two-Material Collection summoned by the player and by the computer, every effect; Radiant Aegis Knight against the computer's attacks and the player's | PASS, 68 checks |
 | `test_others.py`, 7 parts | the 16 other cards, Bone Mouse and Clown Zombie: effect, what must not happen, what the computer does with them | PASS, 55 checks |
 | `test_starters.py` | each box: exact cards, saved, first duel | PASS, 9 checks |
+| `test_city.py`, 14 parts | every page; points, ranks, shop (also switched off after buying), collections, mats, backs; each kind of rule with a wrong and a right deck; all 14 challenges and the ladder won, lost, drawn, interrupted | PASS part by part; the run of all programs on the final build is still going on |
 | `test_converge.py`, the other 11 parts | each of the 26 monsters, what must be refused, battles, activated effects, the computer, deck editor and save, trade, Toon Kingdom | PASS, 137 checks |
 | `test_pictures.py`, 10 parts | 16 and 17 different cards at once; a long duel against each of the 9 bosses: every face-up card shows its own picture | PASS |
 | `test_opponents.py` | all 26 lists: the deck in the duel is the one in the file, card by card; the computer plays it through against a player who only draws and has 30000 Life Points | PASS, 52 checks; it won all 26, in turn 5 to 27 |
@@ -70,6 +78,14 @@ attacks the knight if that monster is stronger, else not with this monster. The 
 | orders 0xD0, 0xD2, 0xD3 | a card of the Graveyard to the top of the Deck, to the hand, away for a Special Summon; 0xC2 out of the hand, 0x65 out of the Deck |
 | 0x6B6DC | the computer tries a Spell Card by its ID; 0x6BE6E is the first try, Pot of Greed |
 | 0xE4C8, 0xE3FC | the deck of a new game, by box; one card into the deck |
+
+## Battle City
+
+Its state lies in bytes of our save block that were always 0 before, so a save of build 0.4 goes on with 0 points. A purchase is paid and drawn in one and the same store; the cards then come the way
+a boss's pack does, so switching off neither loses nor doubles them. The rules look at the deck before the duel; nothing is forbidden during it. Life Points other than 8000 are given by the game's own
+commands for damage and gain (0x22F18, 0x23038), the only ones that draw the number. A mat takes the place of the game's background 0, so a Field Spell still shows its own. The backs' 16 colours are
+at 0x9AEE94, on the screen in palette 1 of the field and palette 0 of the sprites; `pictures.c` changes them there, and only where the game's own lie. The packs' cards: 0x23D298, 32 packs with 8 lists each, the
+rarest first.
 
 ## Small pictures
 
