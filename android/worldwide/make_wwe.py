@@ -385,22 +385,72 @@ def quest_data(rom, config, duelists, card, ids, string, put, speech, first, lim
                                   say(s["speaker"], s["lost"]) if deck else 0, 0, string(s["who"]), *map(string, s["goal"]), ids([card(c) for c, n in deck.items() for _ in range(n)]) if deck else 0)
         if new.get(q["card"], 0) < 1145: sys.exit(f"{q['name']}: the reward must be a God.")
         out += struct.pack("<2I4H4B", string(q["name"]), put(stages), q["wins"], card(q["card"]), say(q["speaker"], q["opens"]), say(q["speaker"], q["ever"]), len(q["stage"]), 0, 0, 0)
-    return struct.pack("<2I", put(out), len(quests)) + progress_data(rom, string, put), said
+    return struct.pack("<2I", put(out), len(quests)) + progress_data(rom, string, put, card, ids, number, new), said
 
 
-def progress_data(rom, string, put):
+def progress_data(rom, string, put, card, ids, number, new):
     """progress.toml as `Progression` in hack/progress.h"""
     t = tomllib.load(open(os.path.join(HERE, "progress.toml"), "rb"))
-    what = ["spells", "traps", "summons", "tributes", "fusions", "attacks", "duels"]
-    out = b""
+    counts = ["spells", "traps", "summons", "tributes", "fusions", "attacks", "duels"]
+    TYPES, ATTRIBUTES = added_cards.TYPES[:20], {k: v for k, v in added_cards.ATTRIBUTES.items() if v < 7}
+    stat = lambda n: struct.unpack_from("<I", rom, added_cards.NEW + 4 * n)[0]
+    kind, monster = lambda n: stat(n) >> 20 & 31, lambda n: 1 <= stat(n) >> 20 & 31 <= 20
+    last, rare = max(new.values()), {n: k for n, k in in_packs(rom).items() if 0 < n <= CARDS}
+    pool = sorted(set(rare) | {n for n in new.values() if n <= 1144})           # what can be won: in the game's packs, or ours; without the Gods
+    bitmap = lambda l: put(bytes(sum(1 << n % 8 for n in l if n // 8 == k) for k in range(last // 8 + 1)))
+    def fits(line, wide, what=""):
+        if width(rom, line) > wide: sys.exit(f"progress.toml: too wide{what}: {line}")
+        return string(line)
+    # exclusive packs
+    packs, out = {}, b""
+    def pack(name, l):
+        nonlocal out
+        if len(l) < 10 or 0 in l: sys.exit(f"{name}: too few cards.")
+        packs[name] = len(packs) + 1; out += struct.pack("<2I4B", fits(name, 130), ids(l), 0x6B, 0, 0, 0)
+    for p in t["pack"]:
+        kinds = [{"Trap": 21, "Spell": 22}[k] for k in p.get("kinds", [])]
+        pack(p["name"], [n for n in sorted(rare) if rare[n] <= p["rare"] and (not kinds or kind(n) in kinds)])
+    of = {}
+    for a, v in ATTRIBUTES.items(): of[a] = [n for n in pool if monster(n) and stat(n) >> 29 == v]; pack(t["attributes"]["packs"][a], of[a])
+    for i, k in enumerate(TYPES):
+        of[k] = [n for n in pool if kind(n) == i + 1]
+        if len(of[k]) >= 10: pack(t["types"]["packs"].get(k, f"{k} Legacy"), of[k])
+    # tracks
+    tracks = b""; count = 0
+    def track(name, steps, how, what=0, cards=0):
+        nonlocal tracks, count
+        if any(a[0] >= b[0] for a, b in zip(steps, steps[1:])) or len(steps) > 40 or steps[0][0] < 1: sys.exit(f"{name}: the steps must rise, 40 at most.")
+        tracks += struct.pack("<3I4B", fits(name, 108), put(b"".join(struct.pack("<3H", s[0], s[1], s[2] if len(s) > 2 else 0) for s in steps)), cards, len(steps), how, what, 0); count += 1
+    given = lambda q: [[*s[:2], packs[q["pack"]]] if len(s) > 2 else s for s in q["steps"]]
     for l in t["ladder"]:
-        if l["count"] not in what: sys.exit(f"{l['name']}: nothing like that is counted: {l['count']}")
-        if any(a[0] >= b[0] for a, b in zip(l["steps"], l["steps"][1:])) or len(l["steps"]) > 40 or l["steps"][0][0] < 1: sys.exit(f"{l['name']}: the steps must rise, 40 at most.")
-        if width(rom, l["name"]) > 108: sys.exit(f"{l['name']}: too wide for the page.")
-        out += struct.pack("<2I2B2x", string(l["name"]), put(b"".join(struct.pack("<2H", *s) for s in l["steps"])), len(l["steps"]), what.index(l["count"]))
-    if len(t["ladder"]) > 7: sys.exit("progress.toml: the page has room for 7 ladders.")
-    return struct.pack("<I", put(struct.pack("<IBxH", put(out), len(t["ladder"]), t["duel"])))
-
+        if l["count"] not in counts: sys.exit(f"{l['name']}: nothing like that is counted: {l['count']}")
+        track(l["name"], l["steps"], 0, counts.index(l["count"]))
+    if count > 7: sys.exit("progress.toml: the page has room for 7 ladders.")
+    track("Duelist Level", given(t["level"]), 1)
+    if len(pool) < t["unique"]["steps"][-1][0]: sys.exit(f"Only {len(pool)} different cards can be won.")
+    track(t["unique"]["name"], given(t["unique"]), 2)
+    already = {c.get("type", c.get("attribute")) for c in tomllib.load(open(os.path.join(HERE, "city.toml"), "rb"))["collection"]}
+    quarters = lambda name, dp, p: [[-(-len(of[name]) * q // 4), 0 if q == 4 and name in already else dp[q - 1], p if q == 2 else 0] for q in (1, 2, 3, 4)]
+    for a, v in ATTRIBUTES.items(): track(f"{a} monsters", quarters(a, t["attributes"]["dp"], packs[t["attributes"]["packs"][a]]), 3, v)
+    for i, k in enumerate(TYPES): track(k, quarters(k, t["types"]["large" if len(of[k]) >= 40 else "dp"], packs.get(t["types"]["packs"].get(k, f"{k} Legacy"), 0)), 4, i + 1)
+    for q in t["set"]:
+        l = [card(c) for c in q["cards"]]
+        if set(l) - set(pool): sys.exit(f"{q['name']}: cannot be won: {[c for c in q['cards'] if card(c) not in pool]}")
+        track(q["name"], [[len(l), q["dp"], packs[q["pack"]]]], 5, 0, ids(l))
+    if count > 64: sys.exit("64 tracks at most.")
+    feats = b"".join(struct.pack("<2IH2B", fits(f["name"], 131), fits(f["text"], 220), f["dp"], 3 if f.get("hidden") else ["Bronze", "Silver", "Gold"].index(f["tier"]), packs[f["pack"]] if "pack" in f else 0) for f in t["feat"])
+    if [f["name"] for f in t["feat"]][16:18] != ["One Tribe", "The Impossible Comeback"] or len(t["feat"]) != 24: sys.exit("feats: the order is that of hack/progress.c.")
+    ways = ["level", None, "champion", "tournaments", "dragons", "bosses", "pharaoh", "unique", "attributes", "types"]
+    titles = b""
+    for q in t["title"]:
+        by = next(k for k in q if k in ways or k in counts)
+        titles += struct.pack("<2IH2B", fits(q["name"], 140), fits(q["text"], 220), q[by], ways.index(by) if by in ways else 1, 0 if by in ways else counts.index(by))
+    if len(t["title"]) > 32: sys.exit("32 titles at most.")
+    x = t["xp"]
+    PROGRESS.update(pool=pool, of=of, packs=packs, rare=rare)
+    return struct.pack("<I", put(struct.pack("<6I6BH8H2H", put(tracks), put(feats), put(titles), put(out), bitmap(pool), bitmap([n for n in rare if rare[n] >= t["common"]]), count, len(t["ladder"]), len(t["feat"]), len(t["title"]),
+                                           len(packs), x["strength"], t["duel"], *(x[k] for k in ("duel", "win", "strong", "challenge", "major", "tournament", "boss", "quest")), t["level"]["first"], t["level"]["more"])))
+PROGRESS = {}                                                       # for the tests
 
 def city_data(rom, city, config, number, new, duelists, card, ids, string, put, field):
     """city.toml as `City` in hack/city.c"""

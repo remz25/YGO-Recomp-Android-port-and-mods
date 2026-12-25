@@ -377,6 +377,7 @@ u32 may_act(u32 card, u32 p, u32 z) {
 }
 // Serpent King counts the opponent's monsters destroyed this turn.
 static void monster_destroyed(u32 p) {
+    if (p) count(C_DESTROYED);
     for (u32 z = 0; z < 5; z++)
         if (face_up(!p, z) && boss_of(word_at(!p, z)) == REPTILE && !switched_off(!p, z) && cv->bites[!p][z] < 9) cv->bites[!p][z]++;
 }
@@ -687,7 +688,7 @@ u32 run_effect(Entry *e, u32 x, u32 (*effect)(Entry *, u32)) {
     cv->acting = 0;
     return r;
 }
-void ritual_summon(u32 p, const u32 *c, u32 a, u32 b) { cv->ritual = 1 + p; special_summon(p, c, a, b); }
+void ritual_summon(u32 p, const u32 *c, u32 a, u32 b) { cv->ritual = 1 + p; if (!p) count(C_RITUALS); special_summon(p, c, a, b); }
 
 // Arcane Suppression: may this card be activated? Not a Spell Card of its opponent, unless it lies face-up already.
 static u32 suppressed(Entry *e) {

@@ -28,14 +28,14 @@ static void owe(u32 n) {
     b->owed_day = TODAY; b->money += n; store();
 }
 static void arrived_today(void) {                                   // the first step of a day, and when the map comes back
-    settle_owed();
+    settle_owed(); progress_today();
     room->toast = 200; room->shown = 0xFFFF;
 }
 static u32 worth(void) { return economy->dp[ENCOUNTER & 1 ? DP_GHOUL : economy->kind[DUEL_INFO >> 12 & 31]]; }
 u32 tournament_over(void) {                                         // Saturday, Challenge Cup, K.C. Cup: what the announcer will say tells how it ended
     u32 kind = DUEL_INFO >> 2 & 7, r = ((u32 (*)(void))0x0800CA69)(), said = MESSAGE;
     load();
-    counting_ends(DUEL_DECK >> 6 == 1, 0, DUEL_INFO >> 12);
+    counting_ends(0, said == 432, DUEL_INFO >> 12);
     if (said == 432) owe(economy->dp[DP_MATCH] + economy->dp[kind == 1 ? DP_SATURDAY : DP_CUP]);
     else if (said == 420 || said == 426) owe(economy->dp[DP_MATCH]);
     return r;
@@ -43,14 +43,14 @@ u32 tournament_over(void) {                                         // Saturday,
 u32 test_over(void) {
     u32 won = DUEL_DECK >> 6 == 1, r = ((u32 (*)(void))0x0800A031)();
     load();
-    counting_ends(won, 0, DUEL_INFO >> 12);
+    counting_ends(0, 0, DUEL_INFO >> 12);
     if (won) owe(economy->dp[DP_TEST]);
     return r;
 }
 u32 raid_over(void) {                                               // of several duels, each on a day of its own; five of them end it
     u32 won = DUEL_DECK >> 6 == 1, last = (P(0x215A, u8) & 15) == 5, r = ((u32 (*)(void))0x0800DE89)();
     load();
-    counting_ends(won, 0, DUEL_INFO >> 12);
+    counting_ends(0, 0, DUEL_INFO >> 12);
     if (won) owe(economy->dp[DP_GHOUL] + (last ? economy->dp[DP_RAID] : 0));
     return r;
 }
@@ -328,7 +328,7 @@ static void sprite(u32 i, u32 x, u32 y, u32 wide, u32 tile) {
 static void map_notes(void) {                                       // once a picture, while the map waits for the player
     settle_owed();                                                  // from a raid the game comes back to the map without beginning the day
     u32 who = here(area_now() & 0xFF), q = quest_here(area_now() & 0xFF), id = room->toast && room->gained ? 100 : q ? 200 + q : who ? who : room->toast && !weekday() && week() > 1 ? 101 : 0;
-    if (room->toast) { if (!--room->toast) room->gained = 0; }
+    if (room->toast) { if (!--room->toast) room->gained = room->level = 0; }
     volatile u16 *colour = (volatile u16 *)0x050003E0;
     if (colour[YELLOW] != COLOUR[YELLOW]) for (u32 i = 1; i < sizeof COLOUR / 2; i++) colour[i] = COLOUR[i];
     volatile u32 *mine = NOTE + 6;                                  // a line of the first mark: no other picture has it by chance
@@ -352,7 +352,7 @@ static void map_notes(void) {                                       // once a pi
         }
         if (id) {
             for (u32 y = 0; y < 16; y++) for (u32 x = 0; x < 128; x++) pixel(x, y, DARK);
-            if (id == 100) { u32 x = text(4, 0, WHITE, "YOU RECEIVE"); x = text(x + 5, 0, GREEN, "+"); dp_text(x, 0, GREEN, room->gained); x = text(4, 8, GREY, "Balance"); dp_text(x + 4, 8, WHITE, b_->dp); }
+            if (id == 100) { u32 x = text(4, 0, WHITE, "YOU RECEIVE"); x = text(x + 5, 0, GREEN, "+"); dp_text(x, 0, GREEN, room->gained); x = text(4, 8, GREY, "Balance"); x = dp_text(x + 4, 8, WHITE, b_->dp); if (room->level) { x = text(x + 6, 8, YELLOW, "Level"); number(x + 3, 8, YELLOW, room->level); } }
             else if (id == 101) text(4, 4, WHITE, "The merchants moved!");
             else { u32 x = text(4, 4, YELLOW, "L"); text(x + 4, 4, WHITE, id > 200 ? stage_of(id - 201)->who : economy->merchant[id - 1].name); }
         }

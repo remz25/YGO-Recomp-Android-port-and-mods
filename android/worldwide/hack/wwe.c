@@ -82,7 +82,7 @@ typedef struct {
                                                                     // money: today DP of a duel of the game's own days, which count once the game has saved that owed_day has come
     u16 owed_day;                                                   // mat: boss + 1; back: colour of the cards' backs, for pictures.c; rank: the one last announced; challenge: being played
     u8 quest[3], told;                                              // quests.c: stages done of each; one bit for each that was announced
-    u32 taken; u8 later[4];                                         // taken: DP of the second block (progress.h) that were handed over; later: 0
+    u32 taken; u16 packs_taken; u8 later[2];                                         // taken, packs_taken: DP and packs of the second block (progress.h) that were handed over; later: 0
     u32 sum;
 } Block;
 _Static_assert(sizeof(Block) == 144 && __builtin_offsetof(Block, quest) == OLD_SIZE, "size");
@@ -92,7 +92,7 @@ typedef struct {
     u8 page, step, after, cursor, dirty, light, leave, items, item[4], placed, boss, opponent, answer, day_warned;
     u16 different;                                                  // cards the player owns, counted once for a screen
     u8 merchant, ware, how, target;                                 // of the pages of economy.c; target: where pixel() draws
-    u16 gained, toast, shown, spare; u32 there;                     // the note on the map
+    u16 gained, toast, shown, level; u32 there;                     // the note on the map; level: just reached
 } Room;
 #define room ((Room *)0x0202E000)                                   // the game uses up to 0x0202791F (pack screen) and from 0x02030000 on
 #define b_ (&room->b)
@@ -198,7 +198,8 @@ static u32 city_title(void);
 static u32 quest_news(void);
 static u32 untold(void);
 static void counting_starts(void);
-static void counting_ends(u32 won, u32 ours, u32 duelist);
+static void counting_ends(u32 ours, u32 tournament, u32 duelist);
+static u32 pack_waits(void);
 #define P_NEWS 23                                                   // city.c
 struct City;
 static u32 something_new(void) {
@@ -244,6 +245,7 @@ static u32 something_new(void) {
     }
     if (quest_news()) return 1;
     if (untold()) { room->after = TO_MAP; go(P_NEWS); return 1; }
+    if (pack_waits()) { say(S_REWARD, TO_PACK); return 1; }
     return 0;
 }
 
@@ -282,7 +284,7 @@ u32 map_duel_over(void) {
     u32 any = DUEL_DECK >> 6 == 1, won = any && !(ENCOUNTER & 1), dp = worth();
     u32 r = map_result();
     load();
-    counting_ends(any, 0, DUEL_INFO >> 12);
+    counting_ends(0, 0, DUEL_INFO >> 12);
     if (any) owe(dp);
     if (won) { earn(win_worth()); if (b_->victories < 9999) b_->victories++; if (b_->pending) store(); }
     if (won && !b_->pending) {
@@ -584,7 +586,7 @@ u32 mode(void) {
         break;
     case P_DUEL:
         field_spell();
-        if (duel_step()) { u32 won = DUEL_DECK >> 6 == 1; new_step(); duel_over(); counting_ends(won, 1, room->opponent); }
+        if (duel_step()) { new_step(); duel_over(); counting_ends(1, 0, room->opponent); }
         break;
     case P_PACK:
         if (!room->step) {

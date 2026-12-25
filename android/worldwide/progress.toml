@@ -1,6 +1,7 @@
 # Lifetime milestones of the player: what is counted, at which totals DP are paid, and how many. make_wwe.py checks it and puts it into the ROM.
 # The save remembers how many steps of each ladder were paid: keep the ladders' order, change no step that was given out, add new ones only at the end of a ladder.
 
+common = 7                  # a card is common from this place on in the game's packs: 0 the rarest ... 7
 duel = 20                   # DP for every duel played to its end, won, lost or drawn; not after giving up
 
 # count: spells, traps, summons (Normal, Tribute, Flip and Special Summons), tributes (Tribute Summons, also counted as summons), fusions (Fusion Summons, also counted as summons),
@@ -39,3 +40,245 @@ steps = [[10, 50], [25, 100], [50, 200], [100, 350], [250, 800], [500, 1200]]
 name = "Experienced Duelist"
 count = "duels"
 steps = [[5, 50], [10, 75], [25, 150], [50, 300], [100, 600], [250, 1100], [500, 1800]]
+
+# ---------------------------------------------------------------- experience, levels
+
+[xp]                        # duel: every one played to its end; win, strong: more for a victory, and for one over a strong opponent (bosses, and `strength` 8 and more in expanded.toml)
+duel = 10
+win = 10
+strong = 15
+challenge = 25              # Battle City challenge won the first time; Bronze and Silver feats
+major = 50                  # Gold and hidden feats
+tournament = 100            # won, Grand Championship too
+boss = 100                  # beaten for the first time
+quest = 75
+strength = 8
+
+[level]                     # from level n to n + 1: first + more x n XP, up to 100. Rewards: level, DP, "pack"
+first = 20
+more = 2
+pack = "Champion's Collection"
+steps = [[5, 100], [10, 200, "pack"], [15, 250], [20, 300], [25, 400, "pack"], [30, 400], [35, 450], [40, 500], [45, 550], [50, 750, "pack"], [60, 800], [70, 900], [75, 1000, "pack"], [80, 1000], [90, 1200], [100, 2500, "pack"]]
+
+# ---------------------------------------------------------------- collection
+# Counted are different cards in the game's save. Attributes and Types: of the monsters that can be won (in the game's packs, or added by us), a quarter, half, three quarters, all.
+# The last step of a set that Battle City's Collections pay already brings no DP a second time.
+
+[unique]
+name = "Different cards"
+pack = "Museum Treasures"
+steps = [[50, 250], [100, 500], [150, 600], [200, 750], [300, 1000], [400, 1250], [500, 1500, "pack"], [750, 2000], [1000, 3000, "pack"]]
+
+[attributes]
+dp = [100, 200, 300, 600]
+packs = { LIGHT = "Radiant Light", DARK = "Dark Dominion", WATER = "Deep Waters", FIRE = "Raging Flames", EARTH = "Solid Earth", WIND = "Howling Winds" }
+
+[types]                     # large: 40 monsters or more. The pack comes with the second step, for Types of 10 and more
+dp = [50, 100, 150, 300]
+large = [100, 150, 250, 500]
+packs = { Dragon = "Dragon's Legacy", Spellcaster = "Dark Arts", Machine = "Machine Revolution" }      # the others: "<Type> Legacy"
+
+[[set]]
+name = "Legendary Monsters"
+cards = ["Blue-Eyes White Dragon", "Red-Eyes B. Dragon", "Dark Magician", "Summoned Skull", "Black Luster Soldier"]
+dp = 500
+pack = "Champion's Collection"
+
+[[pack]]                    # exclusive packs that are no Attribute's and no Type's; rare: 0 the rarest cards of the game's packs ... 7
+name = "Champion's Collection"
+rare = 3
+[[pack]]
+name = "Museum Treasures"
+rare = 1
+[[pack]]
+name = "Shadow Relics"
+rare = 4
+kinds = ["Spell", "Trap"]
+
+# ---------------------------------------------------------------- feats: each pays once, in a duel that is won, whoever the opponent is
+# The order is what the save remembers (1 bit each): never change it, add at the end, 32 at most. What each one means is in feats_of() in hack/progress.c.
+
+[[feat]]
+name = "Last Stand"
+tier = "Silver"
+text = "Win with 1,000 Life Points or less left."
+dp = 300
+[[feat]]
+name = "Untouchable"
+tier = "Silver"
+text = "Win without losing a single Life Point."
+dp = 400
+[[feat]]
+name = "Comeback King"
+tier = "Silver"
+text = "Fall below 1,000 LP during a duel, then win."
+dp = 400
+[[feat]]
+name = "Heavy Hitter"
+tier = "Bronze"
+text = "Win with 4,000 battle damage in the duel."
+dp = 300
+[[feat]]
+name = "Monster Breaker"
+tier = "Bronze"
+text = "Destroy 5 of their monsters and win."
+dp = 300
+[[feat]]
+name = "Fusion Frenzy"
+tier = "Gold"
+text = "Fusion Summon 3 times in a duel and win."
+dp = 500
+[[feat]]
+name = "Tribute Master"
+tier = "Silver"
+text = "Tribute Summon 3 times in a duel and win."
+dp = 400
+[[feat]]
+name = "Special Delivery"
+tier = "Silver"
+text = "Special Summon 5 monsters and win."
+dp = 400
+[[feat]]
+name = "One-Monster Victory"
+tier = "Gold"
+text = "Win; only one monster dealt battle damage."
+dp = 500
+[[feat]]
+name = "Spellbound"
+tier = "Silver"
+text = "Win without a Normal or Tribute Summon."
+dp = 400
+[[feat]]
+name = "Trap Tactician"
+tier = "Bronze"
+text = "Activate 3 Traps in a duel and win."
+dp = 300
+[[feat]]
+name = "Empty Hand"
+tier = "Gold"
+text = "Win with no card in your hand."
+dp = 500
+[[feat]]
+name = "Pure Monsters"
+tier = "Gold"
+text = "Win; no Spells or Traps in your deck."
+dp = 600
+[[feat]]
+name = "Monster Horde"
+tier = "Bronze"
+text = "Win with 30 monsters or more in the deck."
+dp = 250
+[[feat]]
+name = "Common Ground"
+tier = "Silver"
+text = "Win with nothing but common cards."
+dp = 400
+[[feat]]
+name = "One Element"
+tier = "Bronze"
+text = "Win; all your monsters share an Attribute."
+dp = 300
+[[feat]]
+name = "One Tribe"
+tier = "Silver"
+text = "Win; all your monsters share a Type."
+dp = 400
+[[feat]]
+name = "The Impossible Comeback"
+hidden = true
+text = "Won after being down to 100 LP or less."
+dp = 750
+[[feat]]
+name = "No Magic Needed"
+hidden = true
+text = "Won without activating a Spell Card."
+dp = 400
+[[feat]]
+name = "No Traps Needed"
+hidden = true
+text = "Won without activating a Trap Card."
+dp = 400
+[[feat]]
+name = "The Long Game"
+hidden = true
+text = "Won a duel of 30 turns or more."
+dp = 400
+[[feat]]
+name = "Perfect Summoner"
+hidden = true
+text = "Normal, Tribute, Flip, Special: all in a win."
+dp = 500
+[[feat]]
+name = "The Last Card"
+hidden = true
+text = "Won with at most one card left to draw."
+dp = 750
+[[feat]]
+name = "The Collector's Eye"
+hidden = true
+text = "Completed a themed set of cards."
+pack = "Shadow Relics"
+dp = 0
+
+# ---------------------------------------------------------------- titles: one can be worn; none can be bought. Order: as with the feats.
+
+[[title]]
+name = "The Beginner"
+text = "Reach Duelist Level 5."
+level = 5
+[[title]]
+name = "Veteran Duelist"
+text = "Reach Duelist Level 15."
+level = 15
+[[title]]
+name = "Duel Master"
+text = "Reach Duelist Level 30."
+level = 30
+[[title]]
+name = "Legendary Duelist"
+text = "Reach Duelist Level 50."
+level = 50
+[[title]]
+name = "Grand Champion"
+text = "Win the Grand Championship."
+champion = 1
+[[title]]
+name = "Tournament Veteran"
+text = "Win 5 tournaments of any kind."
+tournaments = 5
+[[title]]
+name = "Spell Specialist"
+text = "Activate 100 Spell Cards."
+spells = 100
+[[title]]
+name = "Trap Specialist"
+text = "Activate 100 Trap Cards."
+traps = 100
+[[title]]
+name = "Monster Master"
+text = "Summon 500 monsters."
+summons = 500
+[[title]]
+name = "Dragon Master"
+text = "Own every Dragon that can be won."
+dragons = 1
+[[title]]
+name = "Shadow Slayer"
+text = "Beat every Shadow Encounter boss."
+bosses = 1
+[[title]]
+name = "Pharaoh's Chosen"
+text = "Pass the Pharaoh's Challenge."
+pharaoh = 1
+[[title]]
+name = "Collector"
+text = "Own 500 different cards."
+unique = 500
+[[title]]
+name = "Attribute Master"
+text = "Complete all six Attributes."
+attributes = 6
+[[title]]
+name = "Type Collector"
+text = "Complete five monster Types."
+types = 5

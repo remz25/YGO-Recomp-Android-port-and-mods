@@ -23,8 +23,8 @@ FIELDS = dict(counter=(4, "I"), wins=(9, "B"), pending=(10, "B"), called=(11, "B
               cup=(54, "B"), cup_round=(55, "B"), who=(56, "8B"), lot=(64, "8B"), result=(72, "12B"), semi=(84, "2B"), final=(86, "2B"), champion=(88, "B"),
               titles=(89, "B"), notice=(90, "B"), finalist=(92, "2B"), reward_boss=(94, "B"), ladder=(95, "B"), points=(96, "H"), money=(98, "H"),
               victories=(100, "H"), challenges=(102, "H"), sets=(104, "H"), crowns=(106, "B"), mat=(107, "B"), rank=(108, "B"), challenge=(109, "B"), back=(111, "B"), dp=(112, "I"), stock_week=(116, "H"), bought=(118, "H"),
-              economy=(120, "B"), wager=(121, "B"), under=(122, "3B"), hidden=(125, "B"), owed_day=(126, "H"), quest=(128, "3B"), told=(131, "B"), taken=(132, "I"))
-P_WEEK, P_CUP, P_SAY, P_DUEL, P_PACK, P_WARNING, P_BOSSES, P_CITY, P_GOALS, P_CHALLENGES, P_LADDER, P_PLACES, P_SETS, P_MAT, P_BACK, P_QUESTS, P_MERCHANT, P_UNDER, P_ASK, P_DONE, P_GOT, P_QUEST, P_RECORDS, P_NEWS = range(24)
+              economy=(120, "B"), wager=(121, "B"), under=(122, "3B"), hidden=(125, "B"), owed_day=(126, "H"), quest=(128, "3B"), told=(131, "B"), taken=(132, "I"), packs_taken=(136, "H"))
+P_WEEK, P_CUP, P_SAY, P_DUEL, P_PACK, P_WARNING, P_BOSSES, P_CITY, P_GOALS, P_CHALLENGES, P_LADDER, P_PLACES, P_SETS, P_MAT, P_BACK, P_QUESTS, P_MERCHANT, P_UNDER, P_ASK, P_DONE, P_GOT, P_QUEST, P_RECORDS, P_NEWS, P_PROFILE, P_TITLES, P_FEATS, P_TRACKS = range(28)
 NONE, OPEN, GROUPS, SEMI, FINAL, OVER, MISSED = range(7)
 
 
@@ -49,16 +49,35 @@ def block(version=2, **values):                                     # version 1:
     return bytes(q)
 
 
+# our second block (Progress in hack/progress.h)
+PROGRESS_AT, MORE = 0x2400, dict(counter=(4, "I"), day=(10, "H"), promised=(12, "16H"), promised_feats=(44, "I"), total=(48, "16I"), earned=(112, "I"), milestones=(116, "I"), met=(120, "I"),
+    xp=(124, "I"), feats=(128, "I"), feats_told=(132, "I"), titles=(136, "I"), titles_told=(140, "I"), paid=(144, "64B"), told=(208, "64B"), packs=(272, "H"), title=(274, "B"), bosses=(275, "B"),
+    champion=(276, "B"), quests=(277, "B"), challenges=(278, "B"), quiet=(279, "B"), queue=(280, "64B"))
+ALL = 0xFFFFFFFF
+NET = True
+NOTHING_LEFT = dict(paid=(255,) * 64, told=(255,) * 64, feats=ALL, feats_told=ALL, titles=ALL, titles_told=ALL, xp=999999, bosses=255, champion=255, quests=255, challenges=255)
+def hashed(b):
+    h = 0x1505
+    for c in b: h = h * 33 + c & 0xFFFFFFFF
+    return h
+def record(**values):
+    """That block with these values; nothing_left: no level, title, feat or milestone is open, so only a duel's own DP come."""
+    c = bytearray(512); struct.pack_into("<IIH", c, 0, 0x47504757, 1, 1)
+    for k, v in values.items(): struct.pack_into("<" + MORE[k][1], c, MORE[k][0], *(v if isinstance(v, (tuple, list)) else (v,)))
+    struct.pack_into("<I", c, 508, hashed(c[:508])); return bytes(c)
+
+
 class Game:
     live, pictures = None, []                                       # pictures: of the whole test
 
-    def __init__(self, day=0, points=0, blk=None, chip=None, change=None):
+    def __init__(self, day=0, points=0, blk=None, chip=None, change=None, more=None):
         """Switched on with a save: a day of the campaign and our block, or a whole save chip."""
         if chip is None:
             x = bytearray(BASE)
             struct.pack_into("<H", x, 0x2150, day); struct.pack_into("<H", x, 0x215C, points)
             if change: change(x)
             chip = bytes(seal(x)[:0x21E0]).ljust(0x2300, b"\0") + (block(**blk) if blk is not None else b"")
+            chip = chip.ljust(PROGRESS_AT, b"\0") + (record(**NOTHING_LEFT) if more is None else more)
         if Game.live: Game.live.core.retro_unload_game(); Game.live.core.retro_deinit()
         Game.live = self
         self.core = l = C.CDLL(CORE); self.keys = set(); self.memory = {}; self.format = 0; T = C.CFUNCTYPE
@@ -123,13 +142,20 @@ class Game:
         n = 0
         for (t,) in struct.iter_unpack("<I", self.read(SAVE + 8, 4 * 1147)[4:]): n += (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3)
         return n
+    def progress(self, chip=None):
+        """The same of the second block. -> None if there is none"""
+        q = chip or self.chip(); c = [q[PROGRESS_AT + 512 * i:PROGRESS_AT + 512 * (i + 1)] for i in (0, 1)]
+        c = max((x for x in c if struct.unpack_from("<I", x)[0] == 0x47504757 and struct.unpack_from("<I", x, 508)[0] == hashed(x[:508])), key=lambda x: struct.unpack_from("<I", x, 4)[0], default=None)
+        if c: return {k: v[0] if len(v) == 1 else v for k, v in ((k, struct.unpack_from("<" + f, c, o)) for k, (o, f) in MORE.items())}
     def block(self, chip=None):
         """What the save chip holds: the newer good copy."""
         q = chip or self.chip()
         c = [q[0x2200 + 0x100 * i:0x2290 + 0x100 * i] for i in (0, 1)]
         c = max((x for x in c if struct.unpack_from("<I", x)[0] == MARK), key=lambda x: struct.unpack_from("<I", x, 4)[0], default=bytes(144))
         r = {k: struct.unpack_from("<" + f, c, o) for k, (o, f) in FIELDS.items()}
-        return {k: v[0] if len(v) == 1 else v for k, v in r.items()}
+        r = {k: v[0] if len(v) == 1 else v for k, v in r.items()}
+        if NET: r["dp"] -= r["taken"]                               # without what the second block brought, 20 DP for each duel: test_progress.py looks at that
+        return r
     def until(self, f, key="a", times=120, wait=26, snap=0):
         for i in range(times):
             if f(): return True
