@@ -42,8 +42,8 @@ class Player:
         g = self.g; tried = closed = 0
         for i in range(160):
             if self.over(): return
-            if message(g): self.tick("b" if g.u8(MESSAGE) & 12 == 8 else "a")        # "Do you wish to activate a card?": No
-            elif resolving(g) and g.u8(STEP) == 0x7E: g.press("right", 12); self.tick("a", 24)
+            if message(g): self.tick("b" if g.u8(MESSAGE) & 0x2C == 8 else "a")        # "Do you wish to activate a card?": No
+            elif self.list_(): pass
             elif g.u8(MENU) & 3 or g.u8(STEP) and resolving(g):
                 tried += 1
                 if target and tried % 3 == 1: to(g, *target)
@@ -54,6 +54,15 @@ class Player:
                 closed = 1; self.tick("b", 30)
                 if message(g): closed = not g.u8(MESSAGE) & 8 or 2; self.tick("b", 20)
             else: self.tick()
+    def list_(self):                                                # a card out of a list: A opens its menu, there Card View comes first
+        g = self.g
+        if g.u8(MENU) >> 2 == 6 and not g.u8(STEP) and not commands(g): g.press("right", 14); self.tick("a", 40); return True
+        if not resolving(g) or g.u8(STEP) not in (0x7D, 0x7E): return False
+        self.picked = getattr(self, "picked", 0) + 1; g.press("a", 30)
+        if message(g): return True
+        g.shot(); g.press("right", 14); self.tick("a", 40)
+        if self.picked % 3 == 0: g.press("b", 30); g.press("b", 30)
+        return True
     def pick(self):                                                 # something to choose: the opponent's strongest, or one's own weakest monster
         g = self.g; l = [(self.value(1, z), z) for z in range(5) if on_field(g, 1)[z]]
         return (1, 0, max(l)[1]) if l else (0, 0, self.weakest())
@@ -102,12 +111,16 @@ class Player:
         if not any(on_field(g, 0)[:5]): return
         g.press("b", 40); g.press("a", 60)
         if not g.until(lambda: phase(g)[1] == 3, "", 12, 10): self.escape(); return
+        g.run(90)
         for z in sorted(range(5), key=lambda z: -atk(on_field(g, 0)[z]) if on_field(g, 0)[z] else 9999):
             c = on_field(g, 0)[z]
             if not c or phase(g) != (0, 3) or self.over(): continue
             b = g.u8(zone(0, z) + 6); his = [(self.value(1, k), k) for k in range(5) if on_field(g, 1)[k]]; can = [x for x in his if x[0] < atk(c)]
             if b & 1 or not b & 2 or his and not can: continue
-            if not self.menu(0, z, SUMMON): continue
+            to(g, 0, 0, z); g.press("a", 40)
+            if g.u8(MENU) & 3 != 1: self.escape(); continue
+            if not (g.u32(MENU) >> 10 & 0xFFFF) & ~1: self.escape(); continue
+            g.press("right", 16); g.press("a", 40)
             if his: to(g, 1, 0, max(can)[1]); g.press("a", 40)
             g.run(120); self.settle((1, 0, max(can)[1]) if his else None)
         self.escape()
@@ -142,11 +155,15 @@ class Player:
             if stuck in (60, 61): g.shot()
             if stuck > 200: self.why = f"stuck {phase(g)} {g.read(MESSAGE, 4).hex()} {g.u8(MENU):x} {g.u8(STEP):x} {g.u8(CHAIN):x} {commands(g)}"; g.shot(); return 0
             if phase(g)[0] == 1:
-                if message(g): self.tick("b" if g.u8(MESSAGE) & 12 == 8 else "a"); self.no = 0
-                elif resolving(g) and g.u8(STEP) == 0x7E: g.press("right", 12); self.tick("a", 24)
+                if message(g): self.tick("b" if g.u8(MESSAGE) & 0x2C == 8 else "a"); self.no = 0
+                elif self.list_(): pass
                 elif stuck > 5 and not commands(g) and stuck < 14: self.tick("b", 20) if self.no else self.answer()
                 elif stuck > 13 and not commands(g): to(g, 0, 11 if stuck % 24 < 12 else 0, 0) if stuck % 2 else to(g, *self.pick()); self.tick("a", 20)      # something to choose
                 else: self.tick()
+            elif stuck > 1 and self.list_(): pass
+            elif stuck > 3 and not message(g):                      # a list or an open menu
+                if stuck % 8 < 5: g.press("a", 30); g.press("right", 14); self.tick("a", 40)
+                else: g.press("b", 30); self.tick("b", 30)
             elif phase(g)[1] == 2 and quiet(g): self.turn()
             elif message(g) or phase(g)[1] != 0: self.tick("a", 20)
             else: to(g, 0, 13); self.tick("a", 20)
@@ -161,7 +178,7 @@ def deck_of(which):
 
 def main(who, duels=4, which="0"):
     result = [0, 0, 0, 0]; turns = []; notes = []
-    for k in range(int(duels)):
+    for k in range(int(os.environ.get("FROM", 0)), int(duels)):
         if who.startswith("map:"):
             g = T.Game(1); give(g, deck_of(which)); g.map(); g.run(37 * k); chosen = int(who[4:])
             assert g.until(lambda: g.u8(0x030048B8) == 0x1C, "a", 80, 20); g.write(0x030048B0, [g.u8(0x030048B0) & 0xC1 | chosen << 1])
