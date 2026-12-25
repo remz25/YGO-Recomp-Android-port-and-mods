@@ -64,7 +64,7 @@ sprites and 192 tiles, with one colour row for light (added to the picture) and 
 - Simpler than in the app: 30 drawings a second, 15 colours a row; pieces fly from every monster zone in Dark Hole, also empty ones; Magic Cylinder's ball does not start at the attacker and
   Change of Heart does not mark the monster.
 
-Found on the way: the wind's filter in `native/card_effects.cpp` ran away for moments (a harsh crackle in Heavy Storm and Mystical Space Typhoon, in the app as well). Corrected there; the app has it from its next version on.
+Found on the way: the wind's filter in `native/card_effects.cpp` ran away for moments (a harsh crackle in Heavy Storm and Mystical Space Typhoon, in the app as well). Corrected in both; the app has it from 0.21.1.
 
 Save states: the mixer in work memory holds the address 0x08DC0100. It stays there, so states made from this version on can be loaded in later ones; states of the first ROM with music, and of the one with Raigeki alone, should not be used. The game's own save fits all of them.
 
