@@ -90,6 +90,40 @@ fi
 # The card patch and the settings of this version. Other patches a player put there stay.
 cp -r --no-preserve=mode "$HERE/payload/mods/." mods/ && cp --no-preserve=mode "$HERE/payload/game.toml" variants/wct2004/game.toml || { say "No space left in $FOLDER."; exit 1; }
 
+# In Desktop Mode: offers once to add the game to Steam, by its name and with pictures (steam.py). Steam gets a copy of this file that stays in one
+# place; a newer version takes the copy's place when it is started once. Pictures the player chose are never replaced.
+APP="$FOLDER/WCT2004.AppImage"
+VERSION=$(cat "$HERE/payload/version")
+install_app() {
+    [ -n "$APPIMAGE" ] && [ "$(readlink -f "$APPIMAGE")" != "$(readlink -f "$APP")" ] || return 0
+    local old; old=$(cat .app-version 2> /dev/null)
+    [ -e "$APP" ] && [ "$(printf '%s\n' "$old" "$VERSION" | sort -V | tail -1)" != "$VERSION" ] && return 0
+    cmp -s "$APPIMAGE" "$APP" || { cp -- "$APPIMAGE" "$APP.new" && chmod +x "$APP.new" && mv -- "$APP.new" "$APP"; } && echo "$VERSION" > .app-version
+}
+steam() { host python3 -I "$HERE/steam.py" "$@"; }
+add_to_steam() {
+    local entry="$HOME/.local/share/applications/wct2004.desktop"
+    mkdir -p "${entry%/*}" && cp --no-preserve=mode "$HERE/payload/art/icon.png" icon.png || return 1
+    printf '%s\n' "[Desktop Entry]" "Type=Application" "Name=Yu-Gi-Oh! World Championship Tournament 2004" "Exec=\"$APP\"" "Icon=$FOLDER/icon.png" "Categories=Game;" "Terminal=false" > "$entry"
+    chmod +x "$entry"
+    host steamos-add-to-steam "$entry" || return 1
+    for _ in $(seq 20); do sleep 1; steam listed "$APP" && return 0; done
+    return 1
+}
+if have python3; then
+    [ -e "$APP" ] && install_app
+    if [ ! -e .steam-asked ] && [ -n "$APPIMAGE" ] && [ -z "$SteamAppId$SteamGameId$SteamGamepadUI" ] && [ "$XDG_CURRENT_DESKTOP" != gamescope ] && have steamos-add-to-steam && ! steam listed "$APP"; then
+        if ask "Add the game to Steam, with its pictures?
+
+You then find it in Gaming Mode under Non-Steam."; then
+            install_app
+            if add_to_steam; then touch .steam-asked; say "Done. The pictures show after Steam has been restarted, for one by going back to Gaming Mode."
+            else say "Steam did not take the game. Please start Steam and try again, or right-click $APP and choose Add to Steam."; fi
+        else touch .steam-asked; fi
+    fi
+    steam pictures "$HERE/payload/art"
+fi
+
 export WCT2004_FOLDER="$FOLDER" GBARECOMP_SELFHEAL_RECOMPILE=0
 "$HERE/bin/wct2004" --config "$FOLDER/variants/wct2004/game.toml" --no-launcher --fullscreen "$@" &
 game=$!

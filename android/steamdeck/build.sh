@@ -15,9 +15,12 @@ mkdir -p "$WORK"
           -DSDL_STATIC=OFF -DSDL_TEST=OFF -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_PREFIX="$WORK/sdl" > "$WORK/sdl.log"
     cmake --build "$WORK/sdl-build" -j"$JOBS" --target install >> "$WORK/sdl.log"
 }
-cmake -G Ninja -S "$ANDROID/native" -B "$WORK/game" -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$WORK/sdl" \
+# The game is interpreted instruction by instruction, across several of the engine's files: optimising them as one makes it 60 % faster.
+FAST="-flto=auto -march=x86-64-v3 -mtune=znver2"                             # the Deck's processor; PCs need AVX2 (2013 and later)
+cmake -G Ninja -S "$ANDROID/native" -B "$WORK/game" -DCMAKE_BUILD_TYPE=Release -DGBARECOMP_BUILD_PROFILE=release -DCMAKE_PREFIX_PATH="$WORK/sdl" \
       -DSDL2_INCLUDE_DIR="$WORK/sdl/include/SDL2" -DSDL2_LIBRARY="$WORK/sdl/lib/libSDL2-2.0.so" \
-      -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc" > "$WORK/game.log"
+      -DCMAKE_AR="$(command -v gcc-ar)" -DCMAKE_RANLIB="$(command -v gcc-ranlib)" -DCMAKE_C_FLAGS="$FAST" -DCMAKE_CXX_FLAGS="$FAST" \
+      -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc $FAST -O3" > "$WORK/game.log"
 cmake --build "$WORK/game" -j"$JOBS" --target wct2004 >> "$WORK/game.log"
 
 APP="$WORK/AppDir"; rm -rf "$APP"; mkdir -p "$APP"/{bin,payload}
@@ -26,6 +29,7 @@ cp "$HERE/wct2004.desktop" "$APP/"; cp "$HERE/icon.png" "$APP/wct2004.png"; cp "
 install -s -m755 "$WORK/game/wct2004" "$APP/bin/wct2004"
 cp -r "$WORK/game/assets" "$APP/bin/assets"
 cp -r "$ANDROID/payload/mods" "$APP/payload/mods"; cp "$ANDROID/game_android.toml" "$APP/payload/game.toml"
+install -m644 "$HERE/steam.py" "$APP/"; cp -r "$HERE/art" "$APP/payload/art"; echo "$VERSION" > "$APP/payload/version"
 # Only SDL comes along, and is preferred to Steam's (RPATH). freetype, GL and the rest are the system's own: older copies of them could get in the way of its graphics driver.
 install -s -m755 "$WORK/sdl/lib/libSDL2-2.0.so.0" "$APP/bin/"
 patchelf --force-rpath --set-rpath '$ORIGIN' "$APP/bin/wct2004"

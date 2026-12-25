@@ -2,6 +2,7 @@
 #include "card_art.h"
 #include "card_effects.h"
 #include "duel_effects.h"
+#include "emulator_keys.h"
 #include "game_entry.h"
 #include "game_speed.h"
 #include "mod_runtime.h"
@@ -40,6 +41,7 @@ std::uint32_t frame_wait_pc = 0;
 int interpret_guest_code(std::uint32_t pc, int) {
     game_speed::on_instruction();
     boss_music::on_instruction();
+    emulator_keys::on_instruction();
     if (pc == frame_wait_pc && pc) {
         if (!game_speed::on_frame_wait()) runtime_idle_backedge(pc);
     }
@@ -154,6 +156,7 @@ void draw_effects(gbarecomp::HostOverlay* overlay) {
 #endif
     duel_effects::draw(overlay);
     card_effects::draw(overlay);
+    emulator_keys::draw(overlay);
 }
 
 void configure(gbarecomp::RunOptions& opts, bool mobile) {
@@ -175,6 +178,7 @@ void configure(gbarecomp::RunOptions& opts, bool mobile) {
         opts.ui_touch_friendly = true;                          // a menu that can be read on 7 inches, and touched
     }
 #endif
+    emulator_keys::configure(opts, deck_folder && !mobile);
     if (mobile || deck_folder) {
         opts.resume_suspend_state_on_launch = true;
         // Crash guard: after a crash, a forced stop or an empty battery the next launch goes on

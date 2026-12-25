@@ -40,7 +40,7 @@ const Setting kSettings[] = {
      kMusic, static_cast<int>(std::size(kMusic)), "boss_music.txt", boss_music::choice, boss_music::set_choice},
 };
 constexpr std::size_t kCount = std::size(kSettings);
-RecompRuntimeUiItem items[kCount + 1];
+RecompRuntimeUiItem items[kCount + 2];
 
 const Setting* find(const char* key) {
     for (const Setting& s : kSettings)
@@ -79,14 +79,14 @@ int action(const char* key) {
 
 void add_quit(gbarecomp::RunOptions& opts, void (*quit)()) {
     quit_game = quit;
-    RecompRuntimeUiItem& item = items[kCount];
+    RecompRuntimeUiItem& item = items[opts.ui_extra_item_count];
     item = {};
     item.key = kQuit;
     item.section = "Game";
     item.label = "Quit game";
     item.description = "Select twice within 3 seconds to quit. The next start then begins at the title screen.";
     item.type = RECOMP_RUNTIME_UI_ACTION;
-    opts.ui_extra_item_count = kCount + 1;
+    ++opts.ui_extra_item_count;
     opts.ui_action = action;
 }
 
@@ -107,8 +107,16 @@ void configure(gbarecomp::RunOptions& opts) {
         item.choices = s.names;
         item.choice_count = s.choices;
     }
+    RecompRuntimeUiItem& buttons = items[kCount];
+    buttons = {};
+    buttons.key = "wct2004.buttons";
+    buttons.section = "Game";
+    buttons.label = "Controller buttons";
+    buttons.description = "R2: fast forward while held. Y: fast forward on or off. L2: rewind (Steam Deck). Select + R1: save state. Select + L1: load state. "
+                          "The speed of fast forward is under Assist Tools.";
+    buttons.type = RECOMP_RUNTIME_UI_ACTION;
     opts.ui_extra_items = items;
-    opts.ui_extra_item_count = kCount;
+    opts.ui_extra_item_count = kCount + 1;
     opts.ui_get = get;
     opts.ui_set = set;
 }

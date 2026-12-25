@@ -9,6 +9,9 @@ inline constexpr const char* kNames[] = {"Original", "1.25x", "1.5x", "2x"};
 int choice();
 void set_choice(int value);
 
+// Steps the game took so far, for measuring; while it runs fast, every frame that can takes two.
+unsigned long long steps();
+
 // Called before every guest instruction, to know when each frame began.
 void on_instruction();
 
