@@ -55,6 +55,12 @@ PROGRESS_AT, MORE = 0x2400, dict(counter=(4, "I"), day=(10, "H"), promised=(12, 
     xp=(124, "I"), feats=(128, "I"), feats_told=(132, "I"), titles=(136, "I"), titles_told=(140, "I"), paid=(144, "64B"), told=(208, "64B"), packs=(272, "H"), title=(274, "B"), bosses=(275, "B"),
     champion=(276, "B"), quests=(277, "B"), challenges=(278, "B"), quiet=(279, "B"), queue=(280, "64B"))
 ALL = 0xFFFFFFFF
+# behind each copy of the first block (More in hack/events.h)
+BEHIND = dict(counter=(4, "I"), challenges=(8, "I"), trials=(12, "I"), week=(16, "H"), stage=(18, "B"), state=(19, "B"), once=(20, "B"), told=(21, "B"), once_stage=(22, "8B"), cleared=(30, "H"), week_told=(32, "B"), week_was_told=(33, "B"))
+def behind(**values):                                               # as a rule every event was announced: no speech in between
+    c = bytearray(112); struct.pack_into("<2I", c, 0, 0x524F4D57, 1)
+    for k, v in {**dict(told=255, week_told=1, week_was_told=1), **values}.items(): struct.pack_into("<" + BEHIND[k][1], c, BEHIND[k][0], *(v if isinstance(v, (tuple, list)) else (v,)))
+    struct.pack_into("<I", c, 108, hashed(c[:108])); return bytes(c)
 NET = True
 NOTHING_LEFT = dict(paid=(255,) * 64, told=(255,) * 64, feats=ALL, feats_told=ALL, titles=ALL, titles_told=ALL, xp=999999, bosses=255, champion=255, quests=255, challenges=255)
 def hashed(b):
@@ -71,13 +77,13 @@ def record(**values):
 class Game:
     live, pictures = None, []                                       # pictures: of the whole test
 
-    def __init__(self, day=0, points=0, blk=None, chip=None, change=None, more=None):
+    def __init__(self, day=0, points=0, blk=None, chip=None, change=None, more=None, events=None):
         """Switched on with a save: a day of the campaign and our block, or a whole save chip."""
         if chip is None:
             x = bytearray(BASE)
             struct.pack_into("<H", x, 0x2150, day); struct.pack_into("<H", x, 0x215C, points)
             if change: change(x)
-            chip = bytes(seal(x)[:0x21E0]).ljust(0x2300, b"\0") + (block(**blk) if blk is not None else b"")
+            chip = bytes(seal(x)[:0x21E0]).ljust(0x2300, b"\0") + ((q := block(**blk)) + (behind(**(events or {})) if len(q) == 144 and events != "none" else b"") if blk is not None else b"")
             chip = chip.ljust(PROGRESS_AT, b"\0") + (record(**NOTHING_LEFT) if more is None else more)
         if Game.live: Game.live.core.retro_unload_game(); Game.live.core.retro_deinit()
         Game.live = self
@@ -158,6 +164,11 @@ class Game:
         r["invited"], r["themed_told"] = r["told"] >> 7, r["told"] >> 3 & 15; r["told"] &= 7
         if NET: r["dp"] -= r["taken"]                               # without what the second block brought, 20 DP for each duel: test_progress.py looks at that
         return r
+    def behind(self, chip=None):
+        """What lies behind the newer good copy of the block. -> None if it does not belong to it"""
+        q = chip or self.chip(); i = max((0, 1), key=lambda i: struct.unpack_from("<2I", q, 0x2200 + 256 * i)[1] if struct.unpack_from("<I", q, 0x2200 + 256 * i)[0] == MARK else 0); c = q[0x2290 + 256 * i:][:112]
+        if struct.unpack_from("<I", c)[0] != 0x524F4D57 or struct.unpack_from("<I", c, 108)[0] != hashed(c[:108]) or c[4:8] != q[0x2204 + 256 * i:][:4]: return None
+        return {k: v[0] if len(v) == 1 else v for k, v in ((k, struct.unpack_from("<" + f, c, o)) for k, (o, f) in BEHIND.items())}
     def until(self, f, key="a", times=120, wait=26, snap=0):
         for i in range(times):
             if f(): return True

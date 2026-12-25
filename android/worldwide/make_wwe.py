@@ -121,13 +121,14 @@ def patch(rom):
         speeches += [speech(b["duelist"], b[w]) for w in ("intro", "beaten", "wins", "draw", "again", "friend")]
     quests, more = quest_data(rom, config, duelists, card, ids, string, put, speech, len(speeches), limit, number, new, lambda k: u8_deck(rom, k)); speeches += more
     duels, more = duel_data(rom, config, duelists, card, ids, string, put, speech, len(speeches), limit, number, new, lambda k: u8_deck(rom, k)); speeches += more
+    happenings, more = events_data(rom, city, config, duelists, card, ids, string, put, speech, len(speeches), new, lambda k: u8_deck(rom, k)); speeches += more
     table = put(struct.pack(f"<{len(speeches)}I", *speeches))
     names = [string(n) for n in duelists]
     lists = [0] + [put(struct.pack(f"<{len(c) + 2}H", play, *c, 0)) for _, (c, play) in sorted(opponents.read(rom, number, config["boss"]).items())]
     for i, b in enumerate(config["boss"]): sources.note("boss", i, [card(c) for c in b["convergence"]])
     head = struct.pack("<I4B", 0x44455857, config["wins"], config["weeks"], len(config["boss"]), config["first_wins"]) + bosses.ljust(16 * 36, b"\0")
     head += struct.pack("<24I", *names) + bytes([0] + [config["strength"][n] for n in duelists[1:]]) + struct.pack("<3I", table, len(speeches), put(struct.pack(f"<{len(lists)}I", *lists)))
-    whole = city_data(rom, city, config, number, new, duelists, card, ids, string, put, lambda n: field(n)) + quests + duels + bytes(4)
+    whole = city_data(rom, city, config, number, new, duelists, card, ids, string, put, lambda n: field(n)) + quests + duels + struct.pack("<I", put(happenings)) + bytes(4)
     head_city, city_size = put(whole), len(whole)
     head += struct.pack("<I", head_city)
     starters = tomllib.load(open(os.path.join(HERE, "starter_decks.toml"), "rb"))["deck"]
@@ -497,7 +498,7 @@ def progress_data(rom, string, put, card, ids, number, new):
         track(q["name"], [[len(l), q["dp"], packs[q["pack"]]]], 5, 0, ids(l))
     if count > 64: sys.exit("64 tracks at most.")
     feats = b"".join(struct.pack("<2IH2B", fits(f["name"], 131), fits(f["text"], 220), f["dp"], 3 if f.get("hidden") else ["Bronze", "Silver", "Gold"].index(f["tier"]), packs[f["pack"]] if "pack" in f else 0) for f in t["feat"])
-    if [f["name"] for f in t["feat"]][16:18] != ["One Tribe", "The Impossible Comeback"] or len(t["feat"]) != 24: sys.exit("feats: the order is that of hack/progress.c.")
+    if [f["name"] for f in t["feat"]][16:18] != ["One Tribe", "The Impossible Comeback"] or len(t["feat"]) != 32: sys.exit("feats: the order is that of hack/progress.c.")
     ways = ["level", None, "champion", "tournaments", "dragons", "bosses", "pharaoh", "unique", "attributes", "types"]
     titles = b""
     for q in t["title"]:
@@ -509,6 +510,48 @@ def progress_data(rom, string, put, card, ids, number, new):
     return struct.pack("<I", put(struct.pack("<6I6BH8H2H", put(tracks), put(feats), put(titles), put(out), bitmap(pool), bitmap([n for n in rare if rare[n] >= t["common"]]), count, len(t["ladder"]), len(t["feat"]), len(t["title"]),
                                            len(packs), x["strength"], t["duel"], *(x[k] for k in ("duel", "win", "strong", "challenge", "major", "tournament", "boss", "quest")), t["level"]["first"], t["level"]["more"])))
 PROGRESS = {}                                                       # for the tests
+
+def rule_of(q):
+    """What a deck must keep to: a rule of hack/city.c, and the Type or Attribute it is about."""
+    rule, plainly = q.get("rule", ""), {"": 0, "no Spells": 1, "no Traps": 2, "low Levels": 3, "no Fusion Deck": 4, "no card twice": 7, "one Attribute": 8, "one Type": 9, "weak monsters": 10, "common cards": 11}
+    if rule in plainly: return plainly[rule], 0
+    if rule in added_cards.TYPES: return 5, added_cards.TYPES.index(rule) + 1
+    if rule in added_cards.ATTRIBUTES: return 6, added_cards.ATTRIBUTES[rule]
+    sys.exit(f"{q.get('name', q.get('boss'))}: no such rule: {rule}")
+
+
+def events_data(rom, city, config, duelists, card, ids, string, put, speech, first, new, music):
+    """events.toml as `Events` in hack/events.h. -> bytes, dialogues"""
+    t = tomllib.load(open(os.path.join(HERE, "events.toml"), "rb")); read = lambda f: tomllib.load(open(os.path.join(HERE, f), "rb"))
+    lists = {d["list"]: d["duelist"] for d in read("opponents.toml")["deck"]}; themed = {d["name"]: d for d in read("themed.toml")["duel"]}
+    packs, bosses = [p["name"] for p in city["pack"]], [b["name"] for b in config["boss"]]
+    def fits(line, wide):
+        if width(rom, line) > wide: sys.exit(f"events.toml: too wide: {line}")
+        return string(line)
+    weekly, once = [q for q in t["event"] if "weekly" in q], [q for q in t["event"] if "weekly" not in q]
+    if [q["name"] for q in t["event"]] != [q["name"] for q in weekly + once] or {q["weekly"] for q in weekly} != {0, 1, 2, 3} or len(once) > 8 or [q["wins"] for q in once] != sorted(q["wins"] for q in once): sys.exit("events.toml: first the weekly ones, at least one for each of the four weeks; then 8 at most, in the order in which they open.")
+    out = b""
+    for i, q in enumerate(t["event"]):
+        bouts = b""
+        for d in q["duel"]:
+            k = duelists.index(d["duelist"])
+            if "list" in d and lists[d["list"]] != d["duelist"]: sys.exit(f"{q['name']}: list {d['list']} is {lists[d['list']]}'s.")
+            deck = ids([card(c) for c, n in themed[d["themed"]]["deck"].items() for _ in range(n)]) if "themed" in d else 0
+            bouts += struct.pack("<2B3HI", k, d.get("list", music(k)), d.get("you", 0), d.get("foe", 0), card(d["start"]) if "start" in d else 0, deck)
+        prize = [card(c) for c in ([q["prize"]] if isinstance(q["prize"], str) else q["prize"])]
+        if set(prize) & set(new.values()): sys.exit(f"{q['name']}: the prize must be a card of the game.")       # neither a God nor a Convergence Monster
+        if not 1 <= len(q["duel"]) <= 3 or ("weekly" not in q and (len(prize) != 1 or "knockout" in q)): sys.exit(f"{q['name']}: one to three duels; one prize and no knockout for what comes only once.")
+        r, what = rule_of(q); n = i if "weekly" in q else i - len(weekly)
+        sources.note("event" if "weekly" in q else "once", n, prize)
+        out += struct.pack("<4I2H8B", fits(q["name"], 120), fits(q["text"], 220), put(bouts), ids(prize), q["wins"], q["dp"], len(q["duel"]), q.get("weekly", -1) + 1, q.get("knockout", False), r, what,
+                           packs.index(q["pack"]), bosses.index(q["field"]) + 1 if "field" in q else 0, 0 if "weekly" in q else n)
+    if [q["boss"] for q in t["trial"]] != bosses: sys.exit("events.toml: one trial for each boss, in their order.")
+    trials = b"".join(struct.pack("<I3H2B", fits(q["text"], 220), q.get("you", 0), q.get("foe", 0), q["dp"], *rule_of(q)) for q in t["trial"])
+    COUNTS = ["spells", "traps", "summons", "tributes", "fusions", "attacks", "duels", "wins", "specials", "rituals", "flips", None, "strong", "tournaments", "destroyed"]           # hack/progress.h
+    if {q["part"] for q in t["task"]} != {0, 1, 2}: sys.exit("events.toml: tasks for each of the three parts.")
+    tasks = b"".join(struct.pack("<I2H4B", fits(q["text"], 170), q["need"], q["dp"], COUNTS.index(q["count"]), q["part"], 0, 0) for q in t["task"])
+    return struct.pack("<3I4B2H", put(out), put(trials), put(tasks), len(t["event"]), len(weekly), len(once), len(t["task"]), first, 0), [speech("announcer", t["begins"])]
+
 
 def city_data(rom, city, config, number, new, duelists, card, ids, string, put, field):
     """city.toml as `City` in hack/city.c"""
@@ -536,12 +579,7 @@ def city_data(rom, city, config, number, new, duelists, card, ids, string, put, 
     for i, b in enumerate(config["boss"]): shop += struct.pack("<2I2BH", string(b["pack"]), ids([card(c) for c in b["theme"]]), 0x6B, i + 1, 0)
     challenges = b""
     for q in city["challenge"]:
-        rule, what = q.get("rule", ""), 0
-        plainly = ["", "no Spells", "no Traps", "low Levels", "no Fusion Deck"]
-        if rule in plainly: r = plainly.index(rule)
-        elif rule in TYPES: r, what = 5, TYPES.index(rule) + 1
-        elif rule in ATTRIBUTES: r, what = 6, ATTRIBUTES[rule]
-        else: sys.exit(f"{q['name']}: no such rule: {rule}")
+        r, what = rule_of(q)
         if card(q["prize"]) in new.values(): sys.exit(f"{q['name']}: the prize must be a card of the game.")
         challenges += struct.pack("<2I4B4HB3x", string(q["name"]), string(q["text"]), duelists.index(q["duelist"]), lists[q["duelist"]], r, what,
                                   q.get("you", 0), q.get("foe", 0), card(q["start"]) if "start" in q else 0, card(q["prize"]), packs[q["pack"]])
@@ -557,7 +595,7 @@ def city_data(rom, city, config, number, new, duelists, card, ids, string, put, 
         lost = [n for n in l if n <= CARDS and n not in rare]
         if lost: sys.exit(f"{q['name']}: no pack holds {lost}")
         sets += struct.pack("<2I", string(q["name"]), ids(sorted(l)))
-    if len(city["challenge"]) > 16 or len(city["collection"]) > 16: sys.exit("16 challenges and 16 collections at most.")
+    if len(city["challenge"]) > 48 or len(city["collection"]) > 16: sys.exit("48 challenges and 16 collections at most.")
     steps = [next(i for i, b in enumerate(config["boss"]) if b["duelist"] == d) for d in city["ladder"]["order"]]
     if len(steps) != len(city["ladder"]["points"]) or len(steps) > 16: sys.exit("The ladder needs Life Points for each step.")
     out = bytes(first + [len(city["rank"]), len(city["challenge"]), len(packs) + len(config["boss"]), len(city["collection"]), len(steps)])

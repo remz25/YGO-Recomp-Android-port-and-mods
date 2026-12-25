@@ -59,7 +59,7 @@ const char *speech(u32 number) {
 #define BLOCK_AT(copy) (0x0E002200 + 0x100 * (copy))
 #define PACK 5
 enum { NOTHING, OWED, GIVING };                                     // reward
-enum { NOBODY, BOSS, CUP, CHALLENGE, SHOP, UNDER, SINGLE, QUEST, THEMED, PHARAOH };                                         // reward_from, playing
+enum { NOBODY, BOSS, CUP, CHALLENGE, SHOP, UNDER, SINGLE, QUEST, THEMED, PHARAOH, EVENT_ };                                         // reward_from, playing
 enum { CUP_NONE, CUP_OPEN, CUP_GROUPS, CUP_SEMI, CUP_FINAL, CUP_OVER, CUP_MISSED };
 enum { UNPLAYED, FIRST, SECOND, EVEN };                             // result of a match
 typedef struct {
@@ -117,11 +117,14 @@ static void read_save(u32 at, Block *b) {
     for (u32 i = OLD_SIZE; i < sizeof *b; i++) t[i] = 0;            // an older save goes on where it was, with no quest begun
     b->version = BLOCK_VERSION; b->sum = sum(b);
 }
+static void more_store(volatile u8 *to, u32 counter);
+static void more_load(void);
 static void store(void) {
     Block *b = b_;
     b->mark = BLOCK_MARK; b->version = BLOCK_VERSION; b->counter++;
     b->sum = sum(b);
     volatile u8 *t = (volatile u8 *)BLOCK_AT(b->counter & 1);
+    more_store(t + sizeof *b, b->counter);
     for (u32 i = 0; i < sizeof *b; i++) t[i] = ((u8 *)b)[i];
 }
 static u32 old_point(void);
@@ -132,7 +135,9 @@ static void load(void) {
     read_save(BLOCK_AT(1), &other);
     u32 first = good(b_);
     if (good(&other) && (!first || other.counter > b_->counter)) memcpy(b_, &other, sizeof other);
-    else if (!first) memset(b_, 0, sizeof *b_), store();
+    else if (!first) memset(b_, 0, sizeof *b_);
+    more_load();
+    if (!first && !good(b_)) store();
     if (!b_->economy) b_->dp = b_->money * old_point(), b_->money = 0, b_->economy = 1;     // a save of build 0.5; written with the next change
     progress_load();
 }
@@ -184,6 +189,7 @@ static void draw_groups(void) {
     for (u32 i = 7; i; i--) { u32 j = random_of(i + 1), t = b->lot[i]; b->lot[i] = b->lot[j]; b->lot[j] = t; }
 }
 
+static u32 event_news(void);
 static void go(u32 page) {
     extern u32 mode(void);
     room->page = page; room->step = room->cursor = room->leave = room->light = 0;
@@ -192,7 +198,7 @@ static void go(u32 page) {
 
 // What has become due since the last time. -> 1 if there is something to say.
 enum { P_WEEK, P_CUP, P_SAY, P_DUEL, P_PACK, P_WARNING, P_FIRST };  // pages
-enum { TO_MAP, TO_WEEK, TO_CUP, TO_DUEL, TO_PACK, TO_RESULT, TO_DONE, TO_TALKED, TO_TRIAL, TO_ENDING };      // after: where a dialogue leads
+enum { TO_MAP, TO_WEEK, TO_CUP, TO_DUEL, TO_PACK, TO_RESULT, TO_DONE, TO_TALKED, TO_TRIAL, TO_ENDING, TO_EVENT };      // after: where a dialogue leads
 static void say(u32 number, u32 after) { room->answer = number; room->after = after; go(P_SAY); }
 
 static u32 rank(void);
@@ -251,7 +257,7 @@ static u32 something_new(void) {
         say(S_BOSS + LINES * (b->pending - 1) + INTRO, TO_WEEK);
         return 1;
     }
-    if (quest_news() || themed_news() || pharaoh_news()) return 1;
+    if (quest_news() || themed_news() || pharaoh_news() || event_news()) return 1;
     if (untold()) { room->after = TO_MAP; go(P_NEWS); return 1; }
     if (pack_waits()) { say(S_REWARD, TO_PACK); return 1; }
     return 0;
@@ -315,7 +321,7 @@ void make_deck(u32 deck) {                                          // 40 cards 
     const u16 *c;
     counting_starts();
     if (ours() && b_->playing == BOSS) { STYLE = 0xF; c = data->boss[room->boss].cards; }
-    else if (ours() && (b_->playing == QUEST || b_->playing == THEMED || b_->playing == PHARAOH)) { STYLE = 0xF; c = quest_deck(); }
+    else if (ours() && (b_->playing == QUEST || b_->playing == THEMED || b_->playing == PHARAOH || (b_->playing == EVENT_ && quest_deck()))) { STYLE = 0xF; c = quest_deck(); }
     else if (deck - 1 < LISTS) { c = data->list[deck]; STYLE = *c++; }
     else { game_deck(deck); return; }
     while (*c) add_to_deck(1, card_id(*c++));
@@ -327,9 +333,11 @@ void make_our_pack(u16 *to, u32 type) {
 
 // The boss's Field Spell shows the boss's own field instead of the common one.
 static const void *under_field(void);
+static u32 event_field(void);
 const void *background(u32 n) {
     if (!n && b_->mark == BLOCK_MARK && b_->mat && b_->mat <= data->bosses) return data->boss[b_->mat - 1].picture;       // the mat the player chose
     if (!n && ours() && b_->playing == UNDER) return under_field();
+    if (!n && ours() && b_->playing == EVENT_ && event_field()) return data->boss[event_field() - 1].picture;
     if (n && ours() && b_->playing == BOSS && n == look_of(card_id(data->boss[room->boss].field))) return data->boss[room->boss].picture;
     if (n == TOON_LOOK)
         for (u32 i = 0; i < BOSSES; i++) if (data->boss[i].field == TOON_KINGDOM) return data->boss[i].picture;
@@ -461,8 +469,24 @@ static void end_day(void) {
 }
 
 #include "screen.c"
+static void more_store(volatile u8 *to, u32 counter) {
+    mo->mark = MORE_MARK; mo->counter = counter; mo->sum = sum_of(mo, sizeof *mo - 4);
+    for (u32 i = 0; i < sizeof *mo; i++) to[i] = ((u8 *)mo)[i];
+}
+// That of the block in use. If it has none (builds up to 0.11 write only the block), the newest good one: nothing is paid twice then.
+static void more_load(void) {
+    More m; u32 best = 0;
+    memset(mo, 0, sizeof *mo);
+    for (u32 copy = 0; copy < 2; copy++) {
+        volatile u8 *f = (volatile u8 *)BLOCK_AT(copy) + sizeof(Block);
+        for (u32 i = 0; i < sizeof m; i++) ((volatile u8 *)&m)[i] = f[i];
+        if (m.mark != MORE_MARK || m.sum != sum_of(&m, sizeof m - 4)) continue;
+        u32 fits = m.counter == b_->counter ? 0xFFFFFFFF : m.counter;
+        if (fits > best) best = fits, memcpy(mo, &m, sizeof m);
+    }
+}
 #include "converge.c"
-static const u16 *quest_deck(void) { return b_->playing == PHARAOH ? trial_duel()->cards : b_->playing == THEMED ? city->duel[room->ware].cards : stage_of(room->ware)->cards; }
+static const u16 *quest_deck(void) { return b_->playing == EVENT_ ? bout_now()->cards : b_->playing == PHARAOH ? trial_duel()->cards : b_->playing == THEMED ? city->duel[room->ware].cards : stage_of(room->ware)->cards; }
 static u32 win_worth(void) { return city->win; }
 static u32 city_title(void) { return city->title; }
 
@@ -476,6 +500,7 @@ static void begin_duel(u32 what) {
     else if (what == UNDER) duelist = under_who(room->ware), deck = under_deck(room->ware), b->wager = room->ware + 1;
     else if (what == QUEST) duelist = stage_of(room->ware)->duelist, deck = stage_of(room->ware)->deck;
     else if (what == THEMED) duelist = city->duel[room->ware].duelist, deck = city->duel[room->ware].deck;
+    else if (what == EVENT_) duelist = bout_now()->duelist, deck = bout_now()->deck;
     else if (what == PHARAOH) duelist = trial_duel()->duelist, deck = trial_duel()->deck;
     else duelist = b->who[cup_opponent()], deck = deck_of(duelist, 0) & 0xFF;
     room->opponent = duelist; room->placed = 0;
@@ -503,7 +528,14 @@ static void field_spell(void) {
         if (c->start) { u32 card = c->start | 0x1000; special_summon(1, &card, 1, 0); }
         return;
     }
+    if (b_->playing == EVENT_) {
+        const Bout *d = bout_now();
+        begin_with_points(0, d->you); begin_with_points(1, d->foe);
+        if (d->start) { u32 card = d->start | 0x1000; special_summon(1, &card, 1, 0); }
+        return;
+    }
     if (b_->rematch == 2) begin_with_points(1, city->ladder_points[b_->ladder]);
+    if (b_->rematch == 3) begin_with_points(0, events->trial[room->boss].you), begin_with_points(1, events->trial[room->boss].foe);
     const Boss *s = &data->boss[room->boss];
     if (!s->field) return;
     volatile u16 *z = &FIELD_ZONE(1);
@@ -532,6 +564,7 @@ static void duel_over(void) {
                 number = S_STEP;
                 if (++b->ladder >= city->steps) { b->ladder = 0; if (b->crowns < 99) b->crowns++; earn(city->ladder_done); pay_dp(DP_LADDER_DONE); number = S_LADDER; }
             }
+            if (b->rematch == 3 && !(mo->trials >> n & 1)) mo->trials |= 1u << n, gain_dp(events->trial[n].dp);
             if (!b->rematch) b->pending = b->wins = 0;              // the next wins count for the next boss
         }
         end_day();
@@ -543,15 +576,16 @@ static void duel_over(void) {
     if (what == UNDER) { settle(how); return; }
     if (what == QUEST) { quest_over(how); return; }
     if (what == THEMED) { themed_over(how); return; }
+    if (what == EVENT_) { event_over(how); return; }
     if (what == PHARAOH) { pharaoh_over(how); return; }
     if (what == CHALLENGE) {
         u32 i = b->challenge;
         const Challenge *c = &city->challenge[i];
         if (how == 1) {
-            u32 first = !(b->challenges >> i & 1);
+            u32 first = !challenge_won(i);
             earn(first ? city->challenge_first : city->challenge_again); pay_dp(first ? DP_CHALLENGE_FIRST : DP_CHALLENGE_AGAIN);
             if (first) draw_pack(city->shop[c->pack].cards, c->prize, city->shop[c->pack].look, CHALLENGE);
-            b->challenges |= 1 << i;
+            challenge_done(i);
         }
         end_day();
         store();
@@ -584,6 +618,7 @@ static void after(void) {
     case TO_DONE: go(P_DONE); break;
     case TO_TALKED: quest_talked(); break;
     case TO_TRIAL: go(P_TRIAL); break;
+    case TO_EVENT: room->boss = room->ware < events->weekly ? 0 : 2 + room->ware - events->weekly; go(P_EVENT); break;
     case TO_ENDING: say(city->pharaoh->ending, TO_PACK); break;
     case TO_RESULT:
         if (room->answer) say(room->answer, b->reward == OWED ? TO_PACK : cup_running() ? TO_CUP : TO_MAP);

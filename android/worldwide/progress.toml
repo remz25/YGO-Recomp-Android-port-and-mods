@@ -226,6 +226,48 @@ hidden = true
 text = "Completed a themed set of cards."
 pack = "Shadow Relics"
 dp = 0
+# from here on: build 0.12
+[[feat]]
+name = "Spell Storm"
+tier = "Bronze"
+text = "Activate 7 Magic Cards in a duel and win."
+dp = 300
+[[feat]]
+name = "Surprise Party"
+tier = "Silver"
+text = "Flip Summon 3 times in a duel and win."
+dp = 400
+[[feat]]
+name = "Old Rites"
+tier = "Gold"
+text = "Win a duel with a Ritual Summon in it."
+dp = 600
+[[feat]]
+name = "Walking Library"
+tier = "Silver"
+text = "Win with 60 cards or more in your deck."
+dp = 400
+[[feat]]
+name = "Swift Victory"
+tier = "Gold"
+text = "Win within 8 turns, yours and theirs."
+dp = 500
+[[feat]]
+name = "Demolition"
+tier = "Gold"
+text = "Destroy 10 of their monsters and win."
+dp = 500
+[[feat]]
+name = "Overkill"
+tier = "Gold"
+text = "Deal 8,000 battle damage in a duel and win."
+dp = 500
+[[feat]]
+name = "Patient Hand"
+tier = "Gold"
+text = "Win with three attacks or fewer."
+dp = 500
+
 
 # ---------------------------------------------------------------- titles: one can be worn; none can be bought. Order: as with the feats.
 

@@ -33,7 +33,8 @@ static void counting_starts(void) {                                 // the compu
     forget(); cd->live = 1; cd->deck = deck_fits();
 }
 enum { LAST_STAND, UNTOUCHABLE, COMEBACK, HEAVY, BREAKER, FRENZY, TRIBUTER, DELIVERY, ONE_MONSTER, SPELLBOUND, TACTICIAN, EMPTY, PURE_, HORDE_, COMMON_, ELEMENT_, TRIBE_,
-       IMPOSSIBLE, NO_MAGIC, NO_TRAP, LONG, SUMMONER, LAST_CARD_, EYE };
+       IMPOSSIBLE, NO_MAGIC, NO_TRAP, LONG, SUMMONER, LAST_CARD_, EYE,
+       STORM, FLIPPER, RITUAL, LIBRARY, SWIFT, DEMOLITION, OVERKILL, PATIENT };
 static u32 feats_of(void) {                                         // the duel is won: what was done in it?
     const volatile u16 *n = cd->now;
     u32 plain = n[C_SUMMONS] - n[C_TRIBUTES] - n[C_FLIPS] - n[C_SPECIALS], f = 0;
@@ -44,6 +45,8 @@ static u32 feats_of(void) {                                         // the duel 
     DONE(PURE_, cd->deck & PURE); DONE(HORDE_, cd->deck & HORDE); DONE(COMMON_, cd->deck & COMMONS); DONE(ELEMENT_, cd->deck & ELEMENT); DONE(TRIBE_, cd->deck & TRIBE);
     DONE(IMPOSSIBLE, cd->low <= 100); DONE(NO_MAGIC, !n[C_SPELLS]); DONE(NO_TRAP, !n[C_TRAPS]); DONE(LONG, *(volatile u16 *)0x0201AAF0 + 1 >= 30);
     DONE(SUMMONER, plain && n[C_TRIBUTES] && n[C_FLIPS] && n[C_SPECIALS]); DONE(LAST_CARD_, SIDE(0, 3, u8) <= 1);
+    DONE(STORM, n[C_SPELLS] >= 7); DONE(FLIPPER, n[C_FLIPS] >= 3); DONE(RITUAL, n[C_RITUALS]); DONE(LIBRARY, DECK_SIZE >= 60); DONE(SWIFT, *(volatile u16 *)0x0201AAF0 + 1 <= 8);
+    DONE(DEMOLITION, n[C_DESTROYED] >= 10); DONE(OVERKILL, cd->battle >= 8000); DONE(PATIENT, n[C_ATTACKS] <= 3);
     return f;
 }
 #define FOUGHT(o, t) (*(volatile t *)(0x02018150 + (o)))            // the battle being fought: zone of the turn player's monster, damage of each side
@@ -201,11 +204,13 @@ static u32 reward_all(u32 all) {
     any |= gone_up(&pg->bosses, bits(b_->beaten), XP_BOSS);
     if (b_->titles > pg->champion) pg->total[C_TOURNAMENTS] += b_->titles - pg->champion;
     any |= gone_up(&pg->champion, b_->titles, XP_TOURNAMENT);
-    any |= gone_up(&pg->challenges, bits(b_->challenges) + bits(b_->themed & THEMED_WON), XP_CHALLENGE);
+    any |= gone_up(&pg->challenges, challenges_won() + bits(b_->themed & THEMED_WON), XP_CHALLENGE);
     for (u32 q = 0; q < city->quests; q++) n += b_->quest[q] >= city->quest[q].stages;
     n += legacy();
     any |= gone_up(&pg->quests, n, XP_QUEST);
     if (all) look_through();
+    any |= tasks_look();
+    if (all) any |= tasks_begin();
     u32 again = 1;
     while (again) {                                                 // a completed set is a feat, a feat brings XP, XP a level
         again = 0;

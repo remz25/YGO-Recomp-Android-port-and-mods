@@ -33,7 +33,8 @@ typedef struct {
     u8 paid[TRACKS], told[TRACKS];                                  // steps of each track: paid, shown to the player
     u16 packs; u8 title, bosses, champion, quests, challenges, quiet;       // packs: ever queued (the first block: `packs_taken`); title: worn, + 1; bosses ... challenges: how many of them have brought XP
     u8 queue[QUEUE];                                                // pack number n lies at n % QUEUE
-    u8 later[164];                                                  // 0
+    u32 task_from[3]; u16 task_week; u8 tasks, spare_3; u16 tasks_ever, spare_4;                   // events.c: the counters when that week began; one bit for each task done
+    u8 later[144];                                                  // 0
     u32 sum;
 } Progress;
 _Static_assert(sizeof(Progress) == 512, "size");

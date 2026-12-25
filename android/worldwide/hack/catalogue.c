@@ -1,3 +1,5 @@
+enum { E_LOCKED, E_UPCOMING, E_AVAILABLE, E_RUNNING, E_LOST, E_CLAIMED };                                 // events.c
+static u32 event_state(u32 i), event_prize(u32 i, u32 w);
 // The card catalogue: every card, owned or not, with search and filters, its page, and where it can be had. Part of screen.c. Nothing here changes a card, a deck or DP.
 
 // ---- what the save remembers ----
@@ -99,7 +101,7 @@ static void where(u32 n, u32 source, Where *w) {
         w->what = q->kind == W_FEATURED ? "Card of the week:" : q->kind == W_SINGLE ? "Single card:" : "Pack:"; w->name = q->name ? q->name : m->name; w->how = "Price in DP:"; w->number = q->price; w->more = q->name ? m->name : "";
         w->state = !open ? LOCKED : (q->kind == W_SINGLE || q->kind == W_FEATURED) && q->list[modulo(week() - 1 + q->salt, q->count)] != n ? LATER : sold(q->once) ? LATER : REPEAT;
         break; }
-    case SRC_CHALLENGE: w->what = "Challenge:"; w->name = city->challenge[i].name; w->how = "Prize of the first victory"; w->state = b_->challenges >> i & 1 ? CLAIMED : NOW; break;
+    case SRC_CHALLENGE: w->what = "Challenge:"; w->name = city->challenge[i].name; w->how = "Prize of the first victory"; w->state = challenge_won(i) ? CLAIMED : NOW; break;
     case SRC_EXCLUSIVE: w->what = "Exclusive:"; w->name = progress->pack[i].name; w->how = "Reward of"; w->more = exclusive_by(i); w->state = exclusive_left(i) ? LATER : CLAIMED; break;
     case SRC_THEMED: { const ThemedDuel *d = &city->duel[i]; w->what = "Themed duel:"; w->name = d->name; w->how = themed_open(i) ? "Every victory, up to 3 copies" : "Campaign wins needed:"; w->number = themed_open(i) ? 0 : d->wins;
         w->state = !themed_open(i) ? LOCKED : themed_won(i) && copies(n) >= 3 ? CLAIMED : REPEAT; break; }
@@ -108,6 +110,10 @@ static void where(u32 n, u32 source, Where *w) {
     case SRC_STARTER: w->what = "Starter deck:"; w->name = catalogue->starter[i]; w->how = "Chosen when a new game begins"; w->state = CLAIMED; break;
     case SRC_HIDDEN: w->what = "Underground:"; w->name = economy->tier[3].name; w->how = "Prize of the first victory"; w->state = b_->hidden ? CLAIMED : tier_open(3) ? NOW : LOCKED; break;
     case SRC_TEST: w->what = "Limitation test:"; w->name = "any card you lack"; w->how = "Passed on its day of the calendar"; w->state = LATER; break;
+    case SRC_EVENT: { const Event *e = &events->event[i]; u32 s = event_state(i), prize = event_prize(i, week()) == n; w->what = "Weekly event:"; w->name = e->name;
+        w->how = s == E_LOCKED ? "Campaign wins needed:" : "Certain prize, in its turn"; w->number = s == E_LOCKED ? e->wins : 0; w->state = s == E_LOCKED ? LOCKED : prize && (s == E_AVAILABLE || s == E_RUNNING) ? NOW : LATER; break; }
+    case SRC_ONCE: { const Event *e = &events->event[events->weekly + i]; u32 s = event_state(events->weekly + i); w->what = "Event:"; w->name = e->name;
+        w->how = s == E_LOCKED ? "Campaign wins needed:" : "Certain prize, once"; w->number = s == E_LOCKED ? e->wins : 0; w->state = s == E_LOCKED ? LOCKED : s == E_CLAIMED ? CLAIMED : NOW; break; }
     case SRC_PASSWORD: w->what = "Password"; w->how = "The eight digits printed on the real card"; w->state = REPEAT; break;
     }
 }

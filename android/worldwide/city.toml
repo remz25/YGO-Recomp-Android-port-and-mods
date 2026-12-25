@@ -1,5 +1,5 @@
 # The Battle City screen (in the Weekly Overview): what a victory is worth, challenges, the ladder, the packs, the collections.
-# make_wwe.py checks it and puts it into the ROM. The save remembers challenges and collections by their place here: add new ones only at the end, 16 of each at most.
+# make_wwe.py checks it and puts it into the ROM. The save remembers challenges and collections by their place here: add new ones only at the end; 48 challenges and 16 collections at most.
 
 # Points for the rank, never lost. What is to be spent are Duelist Points: economy.toml.
 [points]
@@ -48,6 +48,7 @@ from = 1100
 says = "There is no higher rank than this one. Bow, duelists, to the new KING OF GAMES!"
 
 # rule: what the player's deck must keep to: "no Spells", "no Traps", "low Levels" (nothing above Level 4 in the main deck, so no Tributes), "no Fusion Deck",
+#       "no card twice", "one Attribute" and "one Type" (any, but the same for all monsters), "weak monsters" (none with more than 1500 ATK), "common cards" (none of the rarer ones),
 #       or a Type or an Attribute that all its monsters must have.
 # list: which of the game's 26 lists the opponent plays (opponents.toml). you, foe: Life Points. start: a monster that waits on the opponent's side.
 # prize: a card that is certain with the first victory; the other four come from the shop's pack named by `pack`.
@@ -151,6 +152,93 @@ prize = "Blue-Eyes White Dragon"
 pack = "Dragon's Nest"
 
 # Open once every boss was beaten. All of them in this order; each step takes a day, a defeat costs nothing but the day.
+# from here on: build 0.12
+[[challenge]]
+name = "Singles"
+text = "No card twice in your deck."
+duelist = "Trusdale"
+rule = "no card twice"
+prize = "Time Wizard"
+pack = "Battle Lines"
+[[challenge]]
+name = "Underdogs"
+text = "No monster with more than 1500 ATK."
+duelist = "Espa Roba"
+rule = "weak monsters"
+prize = "Jinzo"
+pack = "Gear Works"
+[[challenge]]
+name = "Pocket Money"
+text = "Nothing but common cards."
+duelist = "Duke Devlin"
+rule = "common cards"
+prize = "Mystical Space Typhoon"
+pack = "Spell Archive"
+[[challenge]]
+name = "Burning Heart"
+text = "All your monsters must be FIRE."
+duelist = "Tea Gardner"
+rule = "FIRE"
+prize = "Molten Destruction"
+pack = "Fire and Light"
+[[challenge]]
+name = "Storm Front"
+text = "All your monsters must be WIND."
+duelist = "Mai Valentine"
+rule = "WIND"
+prize = "Harpie's Feather Duster"
+pack = "Wild Wings"
+[[challenge]]
+name = "Under the Moon"
+text = "All your monsters must be DARK."
+duelist = "Bakura Ryou"
+rule = "DARK"
+prize = "Mystic Plasma Zone"
+pack = "Night Parade"
+[[challenge]]
+name = "Under the Sun"
+text = "All your monsters must be LIGHT."
+duelist = "Ishizu Ishtar"
+rule = "LIGHT"
+prize = "Luminous Spark"
+pack = "Fire and Light"
+[[challenge]]
+name = "Arcane Circle"
+text = "All your monsters must be Spellcasters."
+duelist = "Arkana"
+rule = "Spellcaster"
+prize = "Magician of Faith"
+pack = "Grimoire"
+[[challenge]]
+name = "Band of Warriors"
+text = "All your monsters must be Warriors."
+duelist = "Joey Wheeler"
+rule = "Warrior"
+prize = "Buster Blader"
+pack = "Battle Lines"
+[[challenge]]
+name = "The Long Wall"
+text = "Your opponent has 16,000 Life Points."
+duelist = "Odion"
+foe = 16000
+prize = "Mirror Force"
+pack = "Hidden Snares"
+[[challenge]]
+name = "A Thread of Life"
+text = "You begin with 1000 Life Points."
+duelist = "Strings"
+you = 1000
+prize = "Revival Jam"
+pack = "Tide Pool"
+[[challenge]]
+name = "Legend: Exodia's Hunter"
+text = "4000 LP for you, 12,000 for him."
+duelist = "Rare Hunter"
+you = 4000
+foe = 12000
+prize = "Exodia the Forbidden One"
+pack = "Grimoire"
+
 [ladder]
 order = ["Rex Raptor", "Weevil Underwood", "Mako Tsunami", "Bandit Keith", "Rare Hunter", "Maximillion Pegasus", "Kaiba Seto", "Bakura Ryou", "Marik Ishtar"]
 points = [9000, 9000, 9000, 10000, 10000, 10000, 12000, 12000, 12000]       # the boss's Life Points

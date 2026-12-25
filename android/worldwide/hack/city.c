@@ -13,16 +13,18 @@ struct City {
     const struct Progression *progress;
     const struct ThemedDuel *duel; u8 duels, spare; u16 duel_opens;
     const struct Pharaoh *pharaoh;
+    const struct Events *events;
     const struct Catalogue *catalogue;                              // the last one: make_wwe.py fills it in when everything else is laid down
 };
 #define city (data->city)
-enum { FREE, NO_SPELLS, NO_TRAPS, LOW, NO_FUSION, OF_TYPE, OF_ATTRIBUTE };
+enum { FREE, NO_SPELLS, NO_TRAPS, LOW, NO_FUSION, OF_TYPE, OF_ATTRIBUTE, SINGLES, ONE_ATTRIBUTE, ONE_TYPE, WEAK, COMMON_ONLY };
 #define STAT(n) (((const u32 *)0x08C00000)[n])
 #define LAST_CARD 1159
 
 #include "economy.h"
 #include "progress.h"
 #include "catalogue.h"
+#include "events.h"
 
 // ---- counting ----
 
@@ -37,8 +39,10 @@ static u32 different(void) { u32 n = 0; for (u32 i = 1; i <= LAST_CARD; i++) n +
 static u32 most(void) { u32 n = 0; for (u32 i = 0; i < data->bosses; i++) if (b_->times[i] > n) n = b_->times[i]; return n; }
 
 // How many cards of the player's deck are against the rule.
+static u32 bit(const u8 *b, u32 n);
 static u32 against(u32 rule, u32 what) {
-    u32 n = 0;
+    u32 n = 0; u8 of[32];                                           // of: monsters of each Attribute or Type; all but the largest group are too many
+    memset(of, 0, sizeof of);
     for (u32 i = 1; rule && i <= LAST_CARD; i++) {
         u32 t = TRUNK(i), s = STAT(i), type = s >> 20 & 31, main = t >> 10 & 3, extra = t >> 14 & 3, both = main + extra;
         if (!both) continue;
@@ -50,11 +54,19 @@ static u32 against(u32 rule, u32 what) {
         case NO_FUSION: n += extra; break;
         case OF_TYPE: if (monster && type != what) n += both; break;
         case OF_ATTRIBUTE: if (monster && s >> 29 != what) n += both; break;
+        case SINGLES: n += both - 1; break;
+        case ONE_ATTRIBUTE: if (monster) of[s >> 29] += both, n += both; break;
+        case ONE_TYPE: if (monster) of[type] += both, n += both; break;
+        case WEAK: if (monster && (s >> 9 & 511) > 150) n += main; break;
+        case COMMON_ONLY: if (!bit(city->progress->common, i)) n += both; break;
         }
     }
+    u32 most_ = 0; for (u32 i = 0; i < 32; i++) if (of[i] > most_) most_ = of[i];
+    n -= most_;
     return n;
 }
 
+static u32 challenges_won(void);
 typedef struct { const char *name; u16 is, need; } Goal;
 #define GOALS 14
 static void goal(u32 i, Goal *g) {
@@ -68,8 +80,8 @@ static void goal(u32 i, Goal *g) {
     case 1: g->is = bits(b->beaten); g->need = data->bosses; break;
     case 2: case 3: case 4: g->is = b->victories; break;
     case 5: case 6: g->is = b->titles; break;
-    case 7: g->is = bits(b->challenges); break;
-    case 8: g->is = bits(b->challenges); g->need = city->challenges; break;
+    case 7: g->is = challenges_won(); break;
+    case 8: g->is = challenges_won(); g->need = 14; break;           // as many as there were when it was new
     case 9: g->is = b->crowns; break;
     case 10: g->is = most(); break;
     case 11: case 12: g->is = room->different; break;
@@ -80,9 +92,10 @@ static void goal(u32 i, Goal *g) {
 // ---- the pages ----
 
 #define ROWS 9
-enum { P_CITY = P_FIRST + 1, P_GOALS, P_CHALLENGES, P_LADDER, P_PLACES, P_SETS, P_MAT, P_BACK, P_QUESTS, P_MERCHANT, P_UNDER, P_ASK, P_DONE, P_GOT, P_QUEST, P_RECORDS, P_NEWS_, P_PROFILE, P_TITLES, P_FEATS, P_TRACKS, P_THEMED, P_TRIAL, P_RECIPES, P_RECIPE, P_CONTENT, P_LOAD, P_NAME, P_SURE, P_CATALOGUE, P_THEMES, P_FILTERS, P_WORD, P_CARDS, P_CARD, P_WHERE };
+static u32 events_open(void), tasks_done(void), challenge_won(u32 i), event_news(void), event_ready(void), trial_ready(u32 i), tasks_look(void), tasks_begin(void);
+enum { P_CITY = P_FIRST + 1, P_GOALS, P_CHALLENGES, P_LADDER, P_PLACES, P_SETS, P_MAT, P_BACK, P_QUESTS, P_MERCHANT, P_UNDER, P_ASK, P_DONE, P_GOT, P_QUEST, P_RECORDS, P_NEWS_, P_PROFILE, P_TITLES, P_FEATS, P_TRACKS, P_THEMED, P_TRIAL, P_RECIPES, P_RECIPE, P_CONTENT, P_LOAD, P_NAME, P_SURE, P_CATALOGUE, P_THEMES, P_FILTERS, P_WORD, P_CARDS, P_CARD, P_WHERE, P_EVENTS, P_EVENT, P_TRIALS, P_TASKS };
 _Static_assert(P_NEWS_ == P_NEWS, "wwe.c");
-enum { M_THEMED = 8, M_PROFILE, M_CATALOGUE, MENUS };                 // lines of the first page behind the ones with a page of their own order
+enum { M_THEMED = 8, M_PROFILE, M_EVENTS, M_TASKS, M_TRIALS, M_CATALOGUE, MENUS };                 // lines of the first page behind the ones with a page of their own order
 #define SHOWN_MENUS 10
 #define BACKS 7
 static u32 progress_rows(void);
@@ -90,6 +103,7 @@ static const char *worn(void);
 static u32 level(void);
 static u32 rows(void) {
     if (room->page == P_THEMED) return city->duels;
+    if (room->page >= P_EVENTS) return room->page == P_EVENTS ? 2 + events->once : room->page == P_TRIALS ? data->bosses : 0;
     if (room->page == P_TRIAL || room->page >= P_RECIPES) return 0;
     if (room->page >= P_RECORDS) return progress_rows();
     switch (room->page) {
@@ -123,7 +137,7 @@ static u32 set_state(u32 i) { return b_->sets >> i & 1 ? 2 : have(city->set[i].c
 static void draw_city(void) {
     static const char *const NAME[] = {"BATTLE CITY", "ACHIEVEMENTS", "CHALLENGES", "CHAMPION'S LADDER", "", "COLLECTIONS", "DUEL MAT", "CARD BACKS"};
     static const char *const BACK[BACKS] = {"Standard", "Sapphire", "Emerald", "Amethyst", "Silver", "Crimson", "Pharaoh's Gold"};
-    static const char *const MENU[] = {"Achievements", "Challenges", "Champion's Ladder", "Merchants", "Collections", "Duel Mat", "Card Backs", "God Card Quests", "Themed Duelists", "Duelist Profile", "Card Catalogue"};
+    static const char *const MENU[] = {"Achievements", "Challenges", "Champion's Ladder", "Merchants", "Collections", "Duel Mat", "Card Backs", "God Card Quests", "Themed Duelists", "Duelist Profile", "Events", "Weekly Tasks", "Boss Trials", "Card Catalogue"};
     Block *b = b_;
     u32 page = room->page, here = room->cursor, all = rows(), top = here < ROWS - 1 || all <= ROWS ? 0 : here + 2 > all ? all - ROWS : here + 2 - ROWS;
     title(NAME[page - P_CITY]);
@@ -145,7 +159,10 @@ static void draw_city(void) {
             text(20, y, c, MENU[i]);
             switch (i) {
             case 0: { u32 n = 0; for (u32 k = 0; k < GOALS; k++) { Goal g; goal(k, &g); n += g.is >= g.need; } part(150, y, GREY, n, GOALS); break; }
-            case 1: part(150, y, GREY, bits(b->challenges), city->challenges); break;
+            case 1: part(150, y, GREY, challenges_won(), city->challenges); break;
+            case M_EVENTS: { u32 n = events_open(); if (n) { u32 x = number(150, y, YELLOW, n); text(x + 3, y, YELLOW, "open"); } break; }
+            case M_TASKS: part(150, y, GREY, tasks_done(), 3); break;
+            case M_TRIALS: part(150, y, GREY, bits(mo->trials), data->bosses); break;
             case 2: if (all_beaten()) part(150, y, GREY, b->ladder, city->steps); else text(150, y, GREY, "beat all bosses"); break;
             case 4: part(150, y, GREY, bits(b->sets), city->collections); break;
             case M_THEMED: part(150, y, GREY, bits(b->themed & THEMED_WON), city->duels); break;
@@ -169,7 +186,7 @@ static void draw_city(void) {
             break; }
         case P_CHALLENGES:
             text(18, y, c, city->challenge[i].name); text(138, y, GREY, data->duelist[city->challenge[i].duelist]);
-            if (b->challenges >> i & 1) text_right(230, y, GREEN, "won");
+            if (challenge_won(i)) text_right(230, y, GREEN, "won");
             break;
         case P_LADDER: { u32 n = i - 0;
             text(18, y, n == b->ladder ? YELLOW : n < b->ladder ? WHITE : GREY, data->boss[city->order[n]].name);
@@ -218,6 +235,7 @@ static u32 progress_choice(void);
 static u32 city_choice(void) {                                      // A was pressed. -> what to leave for, 0 = refused, 99 = done here
     Block *b = b_;
     u32 i = room->cursor;
+    if (room->page >= P_EVENTS) return room->page == P_EVENTS ? DO_PAGE : room->page == P_EVENT ? (event_ready() ? DO_DUEL : 0) : room->page == P_TRIALS ? (trial_ready(i) ? DO_DUEL : 0) : 0;
     if (room->page == P_THEMED) return themed_open(i) && DECK_SIZE >= 40 && b->reward == NOTHING ? DO_THEMED : 0;
     if (room->page == P_TRIAL) return DECK_SIZE >= 40 && (attempt_runs() || b->reward == NOTHING) ? DO_TRIAL : 0;
     if (room->page >= P_RECORDS) return progress_choice();

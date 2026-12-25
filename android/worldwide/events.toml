@@ -1,0 +1,302 @@
+# Events, weekly tasks and boss trials: pages of Battle City. make_wwe.py checks this file and puts it into the ROM; the code: hack/events.c.
+#
+# weekly: 0 to 3: the event of every week whose number leaves that rest when divided by 4; of several with the same number each has its turn. Week and event belong together for good, nothing is drawn by lot.
+# Without `weekly` an event is there once, until it is won. Its place among those is what the save remembers: add new ones only at the end, 8 at most. wins: campaign wins until it opens.
+# duel: one to three in a row; a won one stays won until the week is over. knockout: a lost duel ends the event for this week, otherwise it can be tried again.
+#   list: which of the 26 decks of opponents.toml; themed: a deck of themed.toml instead. you, foe: Life Points. start: a monster that waits there.
+# rule: as for the challenges in city.toml. field: whose duel field is shown (a boss). prize: a card that is certain; of several, the next one each time the event comes back.
+# pack: where the other four cards are from (city.toml). dp: with the victory. A weekly event pays once in its week, the others once at all.
+
+begins = "Attention, duelist! Something special is going on in Battle City. Press SELECT and look under Battle City, Events!"
+
+[[event]]
+name = "Week of the Elements"
+text = "All your monsters share one Attribute."
+weekly = 1
+wins = 3
+rule = "one Attribute"
+duel = [{duelist = "Mako Tsunami", list = 7}, {duelist = "Mai Valentine", list = 9}]
+prize = ["Gaia Power", "Umiiruka", "Rising Air Current", "Luminous Spark", "Molten Destruction", "Mystic Plasma Zone"]
+pack = "Tide Pool"
+dp = 200
+[[event]]
+name = "Week of Small Steps"
+text = "No monsters above Level 4."
+weekly = 1
+wins = 3
+rule = "low Levels"
+duel = [{duelist = "Tea Gardner", list = 12}, {duelist = "Joey Wheeler", list = 11}]
+prize = ["Goblin Attack Force", "Gemini Elf", "Zombyra the Dark"]
+pack = "Battle Lines"
+dp = 200
+[[event]]
+name = "Week of the Clans"
+text = "All your monsters share one Type."
+weekly = 1
+wins = 3
+rule = "one Type"
+duel = [{duelist = "Weevil Underwood", list = 8}, {duelist = "Rex Raptor", list = 3}]
+prize = ["Insect Queen", "Jinzo", "Summoned Skull"]
+pack = "Wild Wings"
+dp = 200
+
+[[event]]
+name = "Downtown Cup"
+text = "Three duels. Lose one and you are out."
+weekly = 2
+wins = 8
+knockout = true
+duel = [{duelist = "Rex Raptor", list = 3}, {duelist = "Duke Devlin", list = 6}, {duelist = "Bandit Keith", list = 10}]
+prize = ["Barrel Dragon", "Time Wizard", "Mirror Force"]
+pack = "Gear Works"
+dp = 400
+[[event]]
+name = "Harbour Cup"
+text = "Three duels. Lose one and you are out."
+weekly = 2
+wins = 8
+knockout = true
+duel = [{duelist = "Espa Roba", list = 4}, {duelist = "Mako Tsunami", list = 7}, {duelist = "Joey Wheeler", list = 11}]
+prize = ["The Legendary Fisherman", "Torrential Tribute", "Red-Eyes B. Dragon"]
+pack = "Tide Pool"
+dp = 400
+
+[[event]]
+name = "Museum Shadows"
+text = "They have 10,000 LP, and something waits."
+weekly = 3
+wins = 12
+duel = [{duelist = "Bakura Ryou", list = 21, foe = 10000}, {duelist = "Odion", list = 17, foe = 10000, start = "Summoned Skull"}]
+field = "Yami Bakura"
+prize = ["Dark Necrofear", "Mystical Space Typhoon", "Magic Cylinder"]
+pack = "Night Parade"
+dp = 350
+[[event]]
+name = "The Masked Hour"
+text = "They have 10,000 LP, and something waits."
+weekly = 3
+wins = 12
+duel = [{duelist = "Umbra & Lumis", list = 16, foe = 10000}, {duelist = "Strings", list = 15, foe = 10000, start = "Humanoid Slime"}]
+field = "Yami Marik"
+prize = ["Revival Jam", "Heavy Storm", "Bell of Destruction"]
+pack = "Hidden Snares"
+dp = 350
+
+[[event]]
+name = "Hunt: The Collector"
+text = "Trusdale puts up a card of his own."
+weekly = 0
+wins = 3
+duel = [{duelist = "Trusdale", list = 5}]
+prize = ["Buster Blader", "Blue-Eyes White Dragon", "Dark Magician", "Exodia the Forbidden One"]
+pack = "Grimoire"
+dp = 100
+[[event]]
+name = "Hunt: The Dice Man"
+text = "Duke has a rare card and a full hand."
+weekly = 0
+wins = 3
+duel = [{duelist = "Duke Devlin", list = 6, foe = 10000}]
+prize = ["Cyber Jar", "Slate Warrior", "Jowgen the Spiritualist"]
+pack = "Spell Archive"
+dp = 100
+[[event]]
+name = "Hunt: The Rare Hunter"
+text = "His cards were not always his."
+weekly = 0
+wins = 3
+duel = [{duelist = "Rare Hunter", list = 13}]
+prize = ["Left Arm of the Forbidden One", "Right Arm of the Forbidden One", "Left Leg of the Forbidden One", "Right Leg of the Forbidden One"]
+pack = "Fire and Light"
+dp = 100
+
+[[event]]
+name = "A New Rival"
+text = "Little Kaiba wants to show what he can do."
+wins = 4
+duel = [{duelist = "Kaiba Mokuba", list = 1, foe = 10000}]
+prize = "Kaiser Dragon"
+pack = "Dragon's Nest"
+dp = 200
+[[event]]
+name = "Dice Night"
+text = "You begin with 5000 Life Points."
+wins = 12
+duel = [{duelist = "Duke Devlin", list = 6, you = 5000}]
+prize = "Time Wizard"
+pack = "Battle Lines"
+dp = 300
+[[event]]
+name = "Harpie's Nest"
+text = "The Dragon is awake already."
+wins = 20
+duel = [{duelist = "Mai Valentine", list = 9, start = "Harpie's Pet Dragon"}]
+prize = "Harpie Lady Sisters"
+pack = "Wild Wings"
+dp = 400
+[[event]]
+name = "The Tomb Guardians"
+text = "Three guardians, one after the other."
+wins = 30
+duel = [{duelist = "Odion", list = 17}, {duelist = "Ishizu Ishtar", list = 22}, {duelist = "Shadi", list = 25}]
+field = "Yami Marik"
+prize = "Gate Guardian"
+pack = "Battle Lines"
+dp = 600
+[[event]]
+name = "Machine Night"
+text = "Everything here runs on oil."
+wins = 45
+duel = [{duelist = "Espa Roba", themed = "Cyber Dragon"}, {duelist = "Bandit Keith", themed = "Ancient Gear"}]
+field = "Bandit Keith"
+prize = "Limiter Removal"
+pack = "Gear Works"
+dp = 600
+[[event]]
+name = "Two Magicians"
+text = "Arkana first, then the real one."
+wins = 60
+duel = [{duelist = "Arkana", list = 14, start = "Dark Magician"}, {duelist = "Yugi Muto", list = 26}]
+prize = "Dark Magician Girl"
+pack = "Grimoire"
+dp = 700
+[[event]]
+name = "House of Kaiba"
+text = "First the little brother, then the big one."
+wins = 80
+duel = [{duelist = "Kaiba Mokuba", list = 1, foe = 12000}, {duelist = "Kaiba Seto", list = 23, foe = 12000}]
+field = "Seto Kaiba"
+prize = "Blue-Eyes Ultimate Dragon"
+pack = "Dragon's Nest"
+dp = 900
+[[event]]
+name = "Night of Legends"
+text = "Pegasus, Marik, Yugi: 4000 LP for you."
+wins = 120
+duel = [{duelist = "Maximillion Pegasus", list = 19, you = 4000}, {duelist = "Marik Ishtar", list = 24, you = 4000}, {duelist = "Yugi Muto", list = 26, you = 4000}]
+field = "Maximillion Pegasus"
+prize = "Black Luster Soldier"
+pack = "Grimoire"
+dp = 1500
+
+# Boss trials: a boss who was beaten once more, under a harder rule. In the order of expanded.toml, one for each. dp: once; afterwards it is an ordinary rematch.
+[[trial]]
+boss = "Rex Raptor"
+text = "You begin with 4000 Life Points."
+you = 4000
+dp = 400
+[[trial]]
+boss = "Weevil Underwood"
+text = "You begin with 4000 Life Points."
+you = 4000
+dp = 400
+[[trial]]
+boss = "Mako Tsunami"
+text = "No Trap Cards in your deck."
+rule = "no Traps"
+dp = 500
+[[trial]]
+boss = "Seto Kaiba"
+text = "Kaiba has 16,000 Life Points."
+foe = 16000
+dp = 700
+[[trial]]
+boss = "Maximillion Pegasus"
+text = "No Spell Cards in your deck."
+rule = "no Spells"
+dp = 700
+[[trial]]
+boss = "Rare Hunter"
+text = "You begin with 2000 Life Points."
+you = 2000
+dp = 800
+[[trial]]
+boss = "Bandit Keith"
+text = "No card twice in your deck."
+rule = "no card twice"
+dp = 800
+[[trial]]
+boss = "Yami Bakura"
+text = "All your monsters share one Attribute."
+rule = "one Attribute"
+dp = 900
+[[trial]]
+boss = "Yami Marik"
+text = "4000 LP for you, 12,000 for Marik."
+you = 4000
+foe = 12000
+dp = 1200
+
+# Weekly tasks: three each week, one of each `part`, in turn. count: one of the lifetime counters of progress.toml; what counts is what was done since the week began.
+[[task]]
+part = 0
+text = "Finish 5 duels"
+count = "duels"
+need = 5
+dp = 60
+[[task]]
+part = 0
+text = "Win 3 duels"
+count = "wins"
+need = 3
+dp = 60
+[[task]]
+part = 0
+text = "Attack 15 times"
+count = "attacks"
+need = 15
+dp = 60
+[[task]]
+part = 1
+text = "Activate 15 Magic Cards"
+count = "spells"
+need = 15
+dp = 90
+[[task]]
+part = 1
+text = "Activate 6 Trap Cards"
+count = "traps"
+need = 6
+dp = 90
+[[task]]
+part = 1
+text = "Tribute Summon 5 times"
+count = "tributes"
+need = 5
+dp = 90
+[[task]]
+part = 1
+text = "Destroy 12 monsters"
+count = "destroyed"
+need = 12
+dp = 90
+[[task]]
+part = 1
+text = "Flip Summon 4 monsters"
+count = "flips"
+need = 4
+dp = 90
+[[task]]
+part = 2
+text = "Win 5 duels"
+count = "wins"
+need = 5
+dp = 120
+[[task]]
+part = 2
+text = "Beat 3 strong duelists"
+count = "strong"
+need = 3
+dp = 120
+[[task]]
+part = 2
+text = "Special Summon 8 monsters"
+count = "specials"
+need = 8
+dp = 120
+[[task]]
+part = 2
+text = "Fusion Summon 3 times"
+count = "fusions"
+need = 3
+dp = 120
