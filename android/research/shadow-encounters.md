@@ -104,7 +104,7 @@ whether the campaign's save already has the cards.
 | Lists of packs 1-19, draws from packs 1-24 (3,500 cards from pack 24) | PASS, no Convergence Monster |
 | New campaign owns no Convergence Monster besides the starter decks' | PASS |
 | Whole duels by key presses, 0.18.0 | PASS: 29 duels, none got stuck; two ran past the test's own limit |
-| Whole duels against the five new bosses | PASS: 30 duels finished, none got stuck. The simple test player lost all of them |
+| Whole duels against the five new bosses | PASS: 30 duels, none got stuck. The simple test player lost 29; one against Pegasus ran past the test's own limit |
 | Pegasus plays Toon World, summons Toon Summoned Skull, Blue-Eyes Toon Dragon, Manga Ryu-Ran, Toon Mermaid and Relinquished's ritual | PASS |
 | The computer plays Elegant Egotist, Mage Power, United We Stand, Solemn Wishes, and its Field Spell again when it is gone | PASS |
 | Toon Kingdom (`cards/tests/toon_kingdom.py`): +500 for the five Toons on both sides, for nobody else; nothing face-down; the old card's effect gone | PASS |
