@@ -700,7 +700,7 @@ u32 activable_in_hand(Entry *e, u32 a, u32 b) { e->who &= 1; return suppressed(e
 u32 activable(Entry *e, u32 a, u32 b) {
     u32 p = e->who & 1, z = e->who >> 4 & 63;
     if (z >= 5 && z < 11 && face_up(p, z) && (word_at(p, z) & 0xFFF) == (e->card & 0xFFF)) return can_activate(e, a, b);
-    return activable_in_hand(e, a, b);
+    return suppressed(e) ? 0 : can_activate(e, a, b);               // here the entry is complete, and its kind matters: what a Trap answers
 }
 // The condition of the added Spell Cards in the game's effect table.
 u32 spell_condition(Entry *e) {
