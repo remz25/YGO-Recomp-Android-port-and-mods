@@ -62,4 +62,3 @@ F(order, 0x264D0, void, u32, u32, u32, u32);    // a command of the duel
 F(song, 0x8BE7C, void, u32);
 F(sound, 0x8BE44, void, u32);
 #define MAP_NEW_DAY 0x0800D541                  // modes of the main loop
-#define MAP_AGAIN 0x0800D5BD

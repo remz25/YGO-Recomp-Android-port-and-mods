@@ -220,7 +220,7 @@ static void begin_duel(u32 what);
 static void leave(void) {
     Block *b = b_;
     switch (room->leave) {
-    case DO_BACK: if (room->page == P_BOSSES || room->page == P_CUP) go(P_WEEK); else new_mode(MAP_AGAIN); break;
+    case DO_BACK: if (room->page == P_BOSSES || room->page == P_CUP) go(P_WEEK); else new_mode(MAP_NEW_DAY); break;
     case DO_CUP: go(P_CUP); break;
     case DO_AGAIN: go(P_BOSSES); break;
     case DO_BOSS: b->rematch = 0; room->boss = b->pending - 1; go(P_DUEL); begin_duel(BOSS); break;

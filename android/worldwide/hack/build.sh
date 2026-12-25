@@ -3,4 +3,4 @@
 cd "$(dirname "$0")" || exit 1
 flags="--target=thumbv4t-none-eabi -mthumb -ffreestanding -fno-builtin -fomit-frame-pointer -Wall -Wextra"
 clang $flags -Os -std=c11 -c wwe.c -o wwe.o && clang --target=thumbv4t-none-eabi -mthumb -c stubs.s -o stubs.o &&
-ld.lld -T wwe.ld stubs.o wwe.o -o wwe.elf && llvm-objcopy -O binary wwe.elf wwe.bin && ls -l wwe.bin
+ld.lld -T wwe.ld stubs.o wwe.o -o wwe.elf && llvm-objcopy -O binary wwe.elf wwe.bin && rm -f *.o wwe.elf && ls -l wwe.bin

@@ -1,0 +1,370 @@
+#!/usr/bin/env python3
+"""Tests of the ROM that make_wwe.py makes, played in mGBA (Debian package libretro-mgba).
+
+    python3 worldwide/test_wwe.py expanded.gba campaign.sav [name ...] [--pictures folder]
+
+The save must hold a campaign on its map with a deck of at least 40 cards; day and points are set by the tests, the file is not changed.
+Without a name everything is tested. Duels are ended by setting Life Points; what comes before and after is the game's own doing.
+"""
+import ctypes as C, os, struct, sys, tomllib
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+KEYS = dict(b=0, select=2, start=3, up=4, down=5, left=6, right=7, a=8, l=10, r=11)
+SAVE, OURS, MARK = 0x02011C20, 0x0202E000, 0x58455757
+SIDE = lambda p: 0x02018FE4 + 0xD64 * p
+CORE = os.environ.get("MGBA_CORE", "/usr/lib/x86_64-linux-gnu/libretro/mgba_libretro.so")
+CONFIG = tomllib.load(open(os.path.join(HERE, "expanded.toml"), "rb"))
+# our save block (Block in wwe.c): name -> place, form
+FIELDS = dict(counter=(4, "I"), wins=(9, "B"), pending=(10, "B"), called=(11, "B"), beaten=(12, "H"), round=(14, "B"), playing=(15, "B"), rematch=(16, "B"),
+              reward=(17, "B"), reward_from=(18, "B"), first=(19, "B"), card=(20, "5H"), warned=(30, "H"), owned=(32, "I"), times=(36, "16B"), cup_number=(52, "H"),
+              cup=(54, "B"), cup_round=(55, "B"), who=(56, "8B"), lot=(64, "8B"), result=(72, "12B"), semi=(84, "2B"), final=(86, "2B"), champion=(88, "B"),
+              titles=(89, "B"), notice=(90, "B"), finalist=(92, "2B"), reward_boss=(94, "B"))
+P_WEEK, P_CUP, P_SAY, P_DUEL, P_PACK, P_WARNING, P_BOSSES = range(7)
+NONE, OPEN, GROUPS, SEMI, FINAL, OVER, MISSED = range(7)
+
+
+class Info(C.Structure): _fields_ = [("path", C.c_char_p), ("data", C.c_void_p), ("size", C.c_size_t), ("meta", C.c_char_p)]
+class Range(C.Structure): _fields_ = [("flags", C.c_uint64), ("ptr", C.c_void_p)] + [(n, C.c_size_t) for n in ("offset", "start", "select", "off", "len")] + [("space", C.c_char_p)]
+class Ranges(C.Structure): _fields_ = [("ranges", C.POINTER(Range)), ("count", C.c_uint)]
+
+
+def seal(x):
+    struct.pack_into("<H", x, 0x21DE, -sum(struct.unpack_from("<%dH" % 0x10EE, x, 0)) & 0xFFFF)
+    return x
+
+
+def block(**values):
+    q = bytearray(132)
+    struct.pack_into("<IIB", q, 0, MARK, 1, 1)
+    for k, v in values.items(): struct.pack_into("<" + FIELDS[k][1], q, FIELDS[k][0], *(v if isinstance(v, (tuple, list)) else (v,)))
+    h = 0x1505
+    for c in q[:-4]: h = h * 33 + c & 0xFFFFFFFF
+    struct.pack_into("<I", q, 128, h)
+    return bytes(q)
+
+
+class Game:
+    live, pictures = None, []                                       # pictures: of the whole test
+
+    def __init__(self, day=0, points=0, blk=None, chip=None, change=None):
+        """Switched on with a save: a day of the campaign and our block, or a whole save chip."""
+        if chip is None:
+            x = bytearray(BASE)
+            struct.pack_into("<H", x, 0x2150, day); struct.pack_into("<H", x, 0x215C, points)
+            if change: change(x)
+            chip = bytes(seal(x)[:0x21E0]).ljust(0x2300, b"\0") + (block(**blk) if blk is not None else b"")
+        if Game.live: Game.live.core.retro_unload_game(); Game.live.core.retro_deinit()
+        Game.live = self
+        self.core = l = C.CDLL(CORE); self.keys = set(); self.memory = {}; self.format = 0; T = C.CFUNCTYPE
+
+        def environment(command, data):
+            command &= 0xFFFF
+            if command == 10: self.format = C.cast(data, C.POINTER(C.c_uint))[0]; return True
+            if command in (9, 31): C.cast(data, C.POINTER(C.c_char_p))[0] = b"/tmp"; return True
+            if command == 36:
+                m = C.cast(data, C.POINTER(Ranges))[0]
+                self.memory = {x.start: (x.ptr + x.offset, x.len) for x in m.ranges[:m.count] if x.ptr}
+                return True
+            return False
+
+        def video(data, w, h, pitch):
+            if data: self.picture = C.string_at(data, pitch * h), w, h, pitch
+        self.calls = [T(C.c_bool, C.c_uint, C.c_void_p)(environment), T(None, C.c_void_p, C.c_uint, C.c_uint, C.c_size_t)(video), T(C.c_size_t, C.c_void_p, C.c_size_t)(lambda d, n: n),
+                      T(None, C.c_int16, C.c_int16)(lambda a, b: None), T(None)(lambda: None),
+                      T(C.c_int16, C.c_uint, C.c_uint, C.c_uint, C.c_uint)(lambda p, d, i, k: int(p == 0 and k in self.keys))]
+        for n, f in zip(("environment", "video_refresh", "audio_sample_batch", "audio_sample", "input_poll", "input_state"), self.calls): getattr(l, "retro_set_" + n)(f)
+        l.retro_init()
+        self.rom = C.create_string_buffer(ROM, len(ROM))
+        assert l.retro_load_game(C.byref(Info(b"expanded.gba", C.cast(self.rom, C.c_void_p), len(ROM), None)))
+        l.retro_get_memory_data.restype = C.c_void_p
+        self.chip_at = l.retro_get_memory_data(0)
+        C.memmove(self.chip_at, chip.ljust(0x8000, b"\0"), 0x8000)
+        self.run(600)
+        for _ in range(12):
+            if self.mode() in ("map", "day", "ours"): break
+            self.press("start", 30); self.press("a", 30)
+
+    def run(self, n=1, *k):
+        self.keys = {KEYS[x] for x in k if x}
+        for _ in range(n): self.core.retro_run()
+    def press(self, k, after=30): self.run(4, k); self.run(after)
+    def at(self, a):
+        for s, (p, n) in self.memory.items():
+            if s <= a < s + n: return p + a - s
+        raise KeyError(hex(a))
+    def read(self, a, n): return C.string_at(self.at(a), n)
+    def write(self, a, b): C.memmove(self.at(a), bytes(b), len(b))
+    def u8(self, a): return self.read(a, 1)[0]
+    def u16(self, a): return struct.unpack("<H", self.read(a, 2))[0]
+    def u32(self, a): return struct.unpack("<I", self.read(a, 4))[0]
+    def chip(self): return C.string_at(self.chip_at, 0x8000)
+    def shot(self):
+        d, w, h, p = self.picture
+        self.pictures.append(Image.frombuffer("RGB", (w, h), d, "raw", *(("BGRX", p, 1) if self.format == 1 else ("BGR;16", p, 1))).copy())
+    def sheet(self, name, columns=5):
+        if not FOLDER or not self.pictures: return
+        w = Image.new("RGB", (244 * columns, 164 * -(-len(self.pictures) // columns)))
+        for i, x in enumerate(self.pictures): w.paste(x, (i % columns * 244, i // columns * 164))
+        w.save(os.path.join(FOLDER, name + ".png"))
+
+    def mode(self):
+        m = self.u32(0x03000450)
+        return {0x800D541: "day", 0x800D5BD: "map"}.get(m, "ours" if m >> 16 == 0x8BC else hex(m))
+    def page(self): return self.u8(OURS + 132) if self.mode() == "ours" else None
+    def on(self, page): return self.page() == page and (page in (P_SAY, P_DUEL, P_PACK) or self.u8(OURS + 133) == 2)
+    def day(self): return self.u16(SAVE + 0x2150)
+    def cards(self):
+        n = 0
+        for (t,) in struct.iter_unpack("<I", self.read(SAVE + 8, 4 * 1100)[4:]): n += (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3)
+        return n
+    def block(self, chip=None):
+        """What the save chip holds: the newer good copy."""
+        q = chip or self.chip()
+        c = [q[0x2200 + 0x100 * i:0x2284 + 0x100 * i] for i in (0, 1)]
+        c = max((x for x in c if struct.unpack_from("<I", x)[0] == MARK), key=lambda x: struct.unpack_from("<I", x, 4)[0], default=bytes(132))
+        r = {k: struct.unpack_from("<" + f, c, o) for k, (o, f) in FIELDS.items()}
+        return {k: v[0] if len(v) == 1 else v for k, v in r.items()}
+    def until(self, f, key="a", times=120, wait=26, snap=0):
+        for i in range(times):
+            if f(): return True
+            if snap and i % snap == 0: self.shot()
+            stay = self.page() in (P_WEEK, P_CUP, P_WARNING, P_BOSSES)      # A opens a card in a list of cards, B leaves it
+            self.press("b" if key == "a" and i % 7 > 3 and not stay else key, wait)
+        return bool(f())
+    def map(self): return self.until(lambda: self.mode() in ("day", "map") and self.u8(0x030048B8) == 3 and not self.run(30))
+    def overview(self): self.map(); self.press("select", 50); return self.until(lambda: self.on(P_WEEK), "", 20)
+    def item(self, number):                                        # choose a line of the overview: 1 Championship, 2 boss, 3 beaten bosses
+        items = self.read(OURS + 140, 4)[:self.u8(OURS + 139)]
+        if number not in items: return False
+        for _ in range(items.index(number) - self.u8(OURS + 135)): self.press("down", 10)
+        self.press("a", 40)
+        return True
+    def dueling(self): return self.u8(0x03004898) == 2 and self.u8(SIDE(0) + 2) >= 5 and self.u8(SIDE(1) + 2) >= 5 and self.u16(0x020182C0 + 0x808) == 0
+    def to_duel(self): return self.until(self.dueling, "a", 300, 10) and not self.run(200)
+    def end(self, how):
+        """The duel running ends: won, lost or drawn."""
+        if not self.to_duel(): return False
+        self.shot()
+        for p in (0, 1):
+            if how != ("lost", "won")[p] and how in ("won", "lost"): continue
+            self.write(SIDE(p), b"\0\0")
+        if how == "drawn": self.write(SIDE(0), b"\0\0"); self.write(SIDE(1), b"\0\0")
+        ok = self.until(lambda: self.u8(0x030048B0) >> 6 or self.mode() == "ours" and self.page() != P_DUEL, "a", 300, 16)
+        return ok
+
+
+failed = []
+
+
+def check(what, ok, more=""):
+    print("  %s  %s%s" % ("PASS" if ok else "FAIL", what, "" if ok else "   <- %s" % (more,)), flush=True)
+    if not ok: failed.append(what)
+
+
+def t_overview():
+    g = Game(1)
+    check("an old save without our block starts, and the block is made", g.map() and g.block()["counter"] > 0 and g.block()["wins"] == 0)
+    x = g.chip()[:0x21E0]
+    check("SELECT opens the overview", g.overview()); g.shot()
+    g.press("b", 60)
+    check("B leads back to the map", g.map()); g.shot()
+    check("the game's own save is as before", g.chip()[:0x2150] == x[:0x2150] and g.day() == 1)
+    g = Game(9); g.map(); n = g.cards(); g.overview(); g.press("b", 60); g.map()
+    check("Tuesday's free cards come once, also with the overview between", n == g.cards() and n > 41, (n, g.cards()))
+    g.sheet("overview")
+
+
+def ordinary(g, how):                                               # a duel against somebody on the map
+    g.map()
+    return g.until(lambda: g.u8(0x030048B8) == 0x1C and g.u8(0x03004898) >= 1, "a", 60, 30) and g.end(how)
+
+
+def t_wins():
+    for how, w in (("won", 1), ("lost", 0), ("drawn", 0)):
+        g = Game(1, blk=dict(wins=0)); ok = ordinary(g, how); g.until(lambda: g.day() == 2, times=60); g.map()
+        check(f"an ordinary duel {how}: {w} win counted, the day passes", ok and g.block()["wins"] == w and g.day() == 2, (ok, g.block()["wins"], g.day()))
+    g = Game(3, blk=dict(wins=3)); ordinary(g, "won")
+    ok = g.until(lambda: g.page() == P_SAY, snap=4)
+    check("the fourth win calls the first boss", ok and g.block()["pending"] == 1, g.block())
+    g.until(lambda: g.on(P_WEEK), snap=4); g.shot()
+    check("after the challenge the overview shows", g.on(P_WEEK) and g.block()["called"] == 1)
+    g.press("b", 60); g.map(); g.sheet("fourth_win")
+    c = g.chip(); g = Game(chip=c)
+    check("a boss waits after switching off, and is not announced twice", g.day() == 4 and g.block()["pending"] == 1)
+    ordinary(g, "won"); g.until(lambda: g.day() == 5, times=60); g.map()
+    check("no second boss while one waits", g.block()["pending"] == 1 and g.block()["wins"] == 4, g.block())
+    g = Game(3, blk=dict(wins=3, beaten=0b101)); ordinary(g, "won"); g.until(lambda: g.page() == P_SAY)
+    check("the next boss is the first one never beaten", g.block()["pending"] == 2, g.block())
+    g = Game(3, blk=dict(wins=3, beaten=2 ** 9 - 1, round=8)); ordinary(g, "won"); g.until(lambda: g.page() == P_SAY)
+    check("with all beaten they come in turn", g.block()["pending"] == 9 and g.block()["round"] == 0, g.block())
+
+
+def t_bosses(which=None):
+    numbers = {}
+    for n in range(1086, 0, -1): numbers[ROM[0x385524 + 64 * n:][:64].split(b"\0")[0].decode("latin1").strip()] = n
+    for i, b in enumerate(CONFIG["boss"]):
+        if which and i not in which: continue
+        g = Game(10, blk=dict(pending=i + 1, called=1, wins=4)); before = g.cards()
+        started = g.overview() and g.item(2) and g.to_duel()
+        z = SIDE(1) + 0x28 + 10 * 0x94
+        check(f"{b['name']}: {b['field']} lies face-up before the first turn is played", started and g.u16(z) & 0x7FF == numbers[b["field"]] and g.u16(z + 6) & 2, hex(g.u16(z)))
+        g.shot()
+        g.end("won"); g.until(lambda: g.page() == P_PACK); r = g.block(); first = r["card"]
+        g.until(lambda: g.mode() == "day", "b", 60); g.map()
+        s = g.block(); names = {numbers[c] for c in b["theme"]}
+        check("  won: 5 cards of the pack, once; beaten, day passed, wins from 0",
+              g.cards() == before + 5 and len(set(first)) == 5 and set(first) <= names | {numbers[c] for c in b.get("convergence", [])} and s["beaten"] == 1 << i and s["pending"] == 0 and s["wins"] == 0
+              and s["reward"] == 0 and s["times"][i] == 1 and g.day() == 11, (before, g.cards(), first, s, g.day()))
+        g.sheet(f"boss_{i + 1}")
+
+
+def t_bosses_1(): t_bosses((0, 1, 2, 3))
+def t_bosses_2(): t_bosses((4, 5, 6, 7, 8))
+
+
+def t_boss_paths():
+    for how in ("lost", "drawn"):
+        g = Game(10, blk=dict(pending=1, called=1, wins=4)); before = g.cards()
+        g.overview(); g.item(2); ok = g.end(how); g.until(lambda: g.day() == 11 and g.mode() == "day"); g.map(); s = g.block()
+        check(f"a boss duel {how}: the boss stays, nothing is given, the day passes", ok and s["pending"] == 1 and s["beaten"] == 0 and s["reward"] == 0 and g.cards() == before and g.day() == 11, (s, g.day()))
+        check("  and the wins do not call another one", s["wins"] == 4)
+    g = Game(10, blk=dict(pending=1, called=1, wins=4)); before = g.cards(); g.overview(); g.item(2); g.to_duel(); c = g.chip()
+    check("while dueling the save says so", g.block()["playing"] == 1)
+    g = Game(chip=c); g.map(); s = g.block()
+    check("switched off in a boss duel: the boss stays, nothing is given, no day passes", s["pending"] == 1 and s["playing"] == 0 and s["reward"] == 0 and g.cards() == before and g.day() == 10, (s, g.day()))
+    g.overview(); g.item(2); g.end("won"); c = g.chip(); r = g.block(); g.until(lambda: g.page() == P_SAY, "", 40, 5); c = g.chip()
+    check("won: the pack is owed before anything else happens", g.block()["reward"] == 1, g.block())
+    drawn = g.block()["card"]
+    g = Game(chip=c); g.until(lambda: g.page() == P_PACK, snap=4); a = g.chip(); g.run(60); g.shot()
+    check("switched off before the pack: it comes with the next start, the same cards", g.page() == P_PACK and g.block()["card"] == drawn)
+    g2 = Game(chip=a); ok = g2.until(lambda: g2.page() == P_PACK)
+    check("switched off as it opens: it comes again", ok and g2.cards() == before)
+    g2.until(lambda: g2.mode() == "day", "b", 60); c = g2.chip()
+    check("  and gives 5 cards", g2.cards() == before + 5, (before, g2.cards()))
+    q = bytearray(c); newest = max((0, 1), key=lambda i: struct.unpack_from("<I", c, 0x2204 + 0x100 * i)[0])
+    q[0x2200 + 0x100 * newest] = 0                                  # as if switched off after the game's save and before ours
+    g = Game(chip=bytes(q)); g.map()
+    check("switched off after the cards were saved: not given twice", g.cards() == before + 5 and g.block()["reward"] == 0, (g.cards(), g.block()))
+    c = g.chip(); q = bytearray(c); newest = max((0, 1), key=lambda i: struct.unpack_from("<I", c, 0x2204 + 0x100 * i)[0]); q[0x2210 + 0x100 * newest] ^= 0xFF
+    g = Game(chip=bytes(q)); g.map(); s = g.block()
+    check("a damaged copy of our block: the other one counts", s["beaten"] == 1, s)
+    # rematch
+    g = Game(10, blk=dict(beaten=1, wins=2, times=[1] + 15 * [0])); before = g.cards(); g.overview(); g.item(3); g.until(lambda: g.on(P_BOSSES), "", 20); g.shot()
+    g.press("down", 20); g.press("a", 60)
+    check("a boss never beaten cannot be chosen again", g.page() == P_BOSSES)
+    g.press("up", 20); g.press("a", 40); ok = g.end("won"); g.until(lambda: g.page() == P_PACK); g.until(lambda: g.mode() == "day", "b", 60); g.map(); s = g.block()
+    check("a rematch won: another pack, and the wins for the next boss stay", ok and g.cards() == before + 5 and s["wins"] == 2 and s["times"][0] == 2 and s["first"] == 0, (s, before, g.cards()))
+    g.sheet("boss_paths")
+
+
+def match(g, how):
+    g.until(lambda: g.on(P_CUP), "", 40)
+    return g.press("a", 40) or g.end(how)
+
+
+def t_cup():
+    g = Game(21, points=0); before = g.cards()
+    ok = g.until(lambda: g.page() == P_SAY, "", 40); g.map(); s = g.block()
+    check("Sunday of week 4: the Grand Championship is announced", ok and s["cup"] == OPEN and s["cup_number"] == 1 and len(set(s["who"])) == 8 and s["who"][0] == 0, s)
+    c = g.chip(); g = Game(chip=c)
+    check("  only once, with the same draw", g.map() and g.block()["who"] == s["who"])
+    g.overview(); g.shot(); g.item(1); g.until(lambda: g.on(P_CUP), "", 20); g.shot(); g.press("b", 60)
+    check("looking does not enter", g.until(lambda: g.on(P_WEEK), "", 20) and g.block()["cup"] == OPEN)
+    g.item(1); ok = True
+    for i in range(3):
+        ok = ok and match(g, "won") and g.until(lambda: g.block()["cup_round"] == i + 1); g.until(lambda: g.on(P_CUP), wait=20); g.run(20); g.shot()
+    s = g.block()
+    check("three group wins: first of the group, into the semi-final", ok and s["cup"] == SEMI and g.day() == 21, s)
+    check("  against the second of the other group", 4 <= s["semi"][0] < 8 and s["semi"][1] == 0)
+    match(g, "drawn"); g.until(lambda: g.on(P_CUP), wait=20)
+    check("a drawn semi-final is played again", g.block()["cup"] == SEMI and g.block()["semi"] == s["semi"])
+    c = g.chip(); g = Game(chip=c); g.overview(); g.item(1); g.until(lambda: g.on(P_CUP), "", 20)
+    check("the state survives switching off between the duels", g.block()["cup"] == SEMI)
+    match(g, "won"); g.until(lambda: g.on(P_CUP), wait=20); g.shot()
+    check("the semi-final won: the final", g.block()["cup"] == FINAL)
+    match(g, "won"); g.until(lambda: g.on(P_CUP), wait=20); match(g, "lost"); g.until(lambda: g.on(P_CUP), wait=20); g.shot()
+    check("1:1 in the final", g.block()["final"] == (1, 1), g.block())
+    match(g, "drawn"); g.until(lambda: g.on(P_CUP), wait=20)
+    check("a draw in the final counts for nobody", g.block()["final"] == (1, 1))
+    match(g, "won"); g.until(lambda: g.page() == P_PACK, snap=4); s = g.block()
+    check("the third duel decides: champion, one title", s["cup"] == OVER and s["champion"] == 0 and s["titles"] == 1, s)
+    g.run(100); g.shot(); g.until(lambda: g.mode() == "day", times=30, wait=60, snap=2) or g.until(lambda: g.mode() == "day", "b", 60); g.map(); s = g.block()
+    check("the champion chooses a pack: 5 cards; the whole Championship took one day", g.cards() == before + 5 and s["reward"] == 0 and g.day() == 22, (before, g.cards(), s["reward"], g.day()))
+    c = g.chip(); g = Game(chip=c); g.overview(); g.shot(); ok = g.item(1); g.until(lambda: g.on(P_CUP), "", 20); g.shot(); g.press("a", 60)
+    check("it cannot be entered again that week", ok and g.page() == P_CUP and g.block()["cup"] == OVER and g.cards() == before + 5)
+    g.sheet("championship", 6)
+
+
+def t_cup_lost():
+    g = Game(21); before = g.cards(); g.map(); g.overview(); g.item(1)
+    for i in range(3): match(g, "lost"); g.until(lambda: g.block()["cup_round"] == i + 1); g.until(lambda: g.on(P_CUP) or g.block()["cup"] == OVER, wait=20)
+    g.until(lambda: g.mode() == "day", snap=4); g.map(); s = g.block()
+    check("three group losses: out, another duelist is champion, one day passed, no pack", s["cup"] == OVER and s["champion"] != 0 and s["titles"] == 0 and s["reward"] == 0 and g.cards() == before and g.day() == 22, (s, g.day()))
+    base = dict(cup_number=1, cup=SEMI, cup_round=3, who=[0, 1, 2, 3, 4, 5, 6, 7], lot=list(range(8)), semi=[5, 0], finalist=[4, 1], result=[1] * 12)
+    g = Game(22, blk=base); g.overview(); g.item(1); match(g, "lost"); g.until(lambda: g.mode() == "day"); g.map(); s = g.block()
+    check("the semi-final lost: out", s["cup"] == OVER and s["champion"] != 0 and g.day() == 23, s)
+    g = Game(22, blk=dict(base, cup=FINAL, finalist=[0, 4], final=[0, 1])); g.overview(); g.item(1); match(g, "lost"); g.until(lambda: g.mode() == "day"); g.map(); s = g.block()
+    check("the final lost: no title, no pack", s["cup"] == OVER and s["champion"] == 4 and s["titles"] == 0 and s["reward"] == 0 and g.day() == 23, s)
+    g = Game(22, blk=dict(base, cup=GROUPS, cup_round=1)); g.overview(); g.item(1); g.until(lambda: g.on(P_CUP), "", 20); g.press("a", 40); g.to_duel(); c = g.chip()
+    g = Game(chip=c); ok = g.until(lambda: g.page() == P_SAY, "", 40); g.run(300); g.shot(); g.until(lambda: g.on(P_CUP), wait=20); g.shot(); s = g.block()
+    check("switched off in a duel of the Championship: that duel is lost, the Championship goes on", ok and s["cup_round"] == 2 and s["result"][2] == 2 and s["cup"] == GROUPS and s["playing"] == 0, s)
+    g = Game(22, blk=dict(base, playing=2)); g.until(lambda: g.page() == P_SAY, "", 40); g.map(); s = g.block()
+    check("  in the semi-final: out, and the day is over", s["cup"] == OVER and g.day() == 23 and g.mode() in ("day", "map"), (s, g.day(), g.mode()))
+    g.sheet("championship_lost")
+
+
+def t_dates():
+    for day, number, what in ((20, 0, "Saturday of week 3: nothing"), (49, 2, "week 8"), (77, 3, "week 12"), (161, 0, "week 24, the K.C. Cup's: nothing"), (168, 6, "week 25 instead"), (355, 0, "week 51"), (357, 0, "week 52, the Challenge Cup's: nothing"), (364, 13, "week 53 instead")):
+        g = Game(day, blk=dict(cup_number=99)); g.map()
+        check(f"{what}", g.block()["cup_number"] == (number or 99), g.block()["cup_number"])
+    base = dict(cup_number=1, cup=GROUPS, cup_round=1, who=[0, 1, 2, 3, 4, 5, 6, 7], lot=list(range(8)), result=[1] * 12)
+    g = Game(27, blk=base); ok = g.until(lambda: g.page() == P_SAY, "", 40); g.run(300); g.shot(); g.map()
+    check("Saturday: a notice that it is the last day", ok and g.block()["notice"] == 1)
+    g.until(lambda: g.page() == P_WARNING or g.u8(0x030048B8) == 0x1C, times=30); g.until(lambda: g.on(P_WARNING), "", 10); g.shot()
+    check("a duel that day: a warning first", g.on(P_WARNING), g.mode())
+    g.press("b", 60)
+    check("  B: back to the map, nothing happened", g.map() and g.day() == 27)
+    g.until(lambda: g.on(P_WARNING), times=30); g.press("a", 60)
+    ok = g.until(lambda: g.u8(0x030048B8) in (0x1C, 0x20), times=40)
+    check("  A: on with what was chosen", ok, hex(g.u8(0x030048B8))); g.shot()
+    g = Game(28, blk=base); ok = g.until(lambda: g.page() == P_SAY, "", 40); g.map()
+    check("not finished in time: over, no softlock", ok and g.block()["cup"] == MISSED and g.day() == 28, g.block())
+    g.overview(); g.shot()
+    g = Game(49, blk=dict(base, cup=MISSED)); g.map()
+    check("the next one comes four weeks later", g.block()["cup"] == OPEN and g.block()["cup_number"] == 2)
+    g.sheet("dates")
+
+
+def t_field():
+    """The boss's Field Spell is an ordinary card afterwards."""
+    g = Game(10, blk=dict(pending=1, called=1, wins=4)); g.overview(); g.item(2); g.to_duel(); z = SIDE(1) + 0x28 + 10 * 0x94
+    first = g.u16(z), g.u8(SIDE(0) + 2), g.u8(SIDE(1) + 2)
+    g.write(z, bytes(0x94)); g.run(600)
+    for _ in range(60): g.press("a", 16); g.press("b", 8)
+    check("gone from its zone, it does not come back", g.u16(z) & 0x7FF == 0 or g.u16(z) & 0x7FF != first[0] & 0x7FF, hex(g.u16(z)))
+    g = Game(1, blk=dict()); g.map(); g.until(lambda: g.u8(0x030048B8) == 0x1C and g.u8(0x03004898) >= 1, "a", 60, 30); g.to_duel()
+    check("ordinary duels start without one", g.u16(z) == 0, hex(g.u16(z)))
+
+
+def t_old():
+    """What the game always had."""
+    g = Game(6, blk=dict(wins=1)); g.map()
+    ok = g.until(lambda: g.u8(0x030048B8) in (0x1C, 0x20, 0x1D), times=60, snap=5); g.shot()
+    check("Saturday's map leads on", ok, hex(g.u8(0x030048B8)))
+    for day, points, what in ((81, 0, "Challenge Cup notice week"), (89, 0, "Challenge Cup"), (166, 0, "K.C. Cup"), (56, 0, "Ghouls"), (29, 0, "Target Week")):
+        g = Game(day, points, blk=dict(cup_number=99)); ok = g.map(); g.overview(); g.shot(); g.press("b", 60)
+        check(f"{what}: the map comes, the overview opens and closes", ok and g.map(), g.mode())
+    g.sheet("old_events")
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    FOLDER = None
+    if "--pictures" in a: i = a.index("--pictures"); FOLDER = a[i + 1]; os.makedirs(FOLDER, exist_ok=True); del a[i:i + 2]
+    if len(a) < 2: sys.exit(__doc__)
+    ROM, BASE = open(a[0], "rb").read(), open(a[1], "rb").read()[:0x21E0]
+    tests = {k[2:]: v for k, v in list(globals().items()) if k.startswith("t_") and k != "t_bosses"}
+    for n in a[2:] or tests: print(n); Game.pictures.clear(); tests[n]()
+    print("%d failed" % len(failed) if failed else "all passed")
+    sys.exit(bool(failed))
