@@ -4,7 +4,7 @@
         .cpu arm7tdmi
         .thumb
         .section .start, "ax"
-        .word   mode, open_list, place, campaign_begins, campaign_ends, result_hook, deck_hook, new_game_hook, all_cards_hook, any_card_hook
+        .word   mode, open_list, place, campaign_begins, campaign_ends, result_hook, deck_hook, new_game_hook, all_cards_hook, any_card_hook, open_cup, cup_mode
         .word   0x4B1D4B2C
 next_result:    .word   0               @ the Championship's routine, entered from the same place
 next_deck:      .word   0

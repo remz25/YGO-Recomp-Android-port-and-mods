@@ -5,7 +5,7 @@
 wins = 4                # ordinary campaign victories until the next boss comes
 losses_until_free = 3   # after so many defeats by the waiting boss, ordinary duels open again (the boss stays)
 convergence_chance = 3  # a repeated victory brings a Convergence Monster 1 time in this many
-order = [0, 1, 2, 4, 5] # bosses never beaten come in this order; when all are beaten it starts again from the front
+order = [0, 1, 2, 3, 6, 7, 4, 8, 5, 9] # bosses never beaten come in this order; when all are beaten it starts again from the front
 
 # deck: complete, 40 to 60 cards; only cards the computer can play (research/shadow-encounters.md). field_spell lies face-up on the boss's side when the duel begins. place, picture (fields/*.png)
 # and mat: how the field looks. pack: name of the reward; signature: the first victory brings one of these;
@@ -25,7 +25,7 @@ mat = "d2b48c"
 field_spell = "Chorus of Sanctuary"
 pack = "Forbidden Relics"
 signature = ["Demon Lord of the Abyss", "Archmage of the Eternal Circle", "Abyssal Overlord"]
-convergence = ["Seraphic Judgement Sovereign", "Celestial Radiance"]
+convergence = []
 theme = ["Summoned Skull", "Dark Magician", "Cosmo Queen", "La Jinn the Mystical Genie of the Lamp", "Opticlops", "Dark Ruler Ha Des", "Slate Warrior", "Gemini Elf", "Dark Elf", "Kycoo the Ghost Destroyer", "Gravekeeper's Spear Soldier", "Gravekeeper's Guard", "Magician of Faith", "Mask of Darkness", "Sangan", "Witch of the Black Forest", "Newdoria", "Dark Necrofear", "Illusionist Faceless Mage", "Skull Knight #2", "Mage Power", "Black Pendant", "Yami", "Mystic Plasma Zone", "Gravity Bind", "Messenger of Peace", "Jar of Greed", "Backup Soldier"]
 [boss.deck]
 monsters = {"Exodia the Forbidden One" = 1, "Left Arm of the Forbidden One" = 2, "Left Leg of the Forbidden One" = 2, "Right Arm of the Forbidden One" = 2, "Right Leg of the Forbidden One" = 2, "Sangan" = 1, "Witch of the Black Forest" = 1, "Mystical Elf" = 3, "Giant Soldier of Stone" = 2, "Aqua Madoor" = 2, "Gravekeeper's Guard" = 2, "Spirit Reaper" = 2, "Skelengel" = 2, "Mystic Tomato" = 2}
@@ -45,7 +45,7 @@ mat = "b4d278"
 field_spell = "Forest"
 pack = "Insect Dominion"
 signature = ["Ultimate Hive Overlord"]
-convergence = ["Worldroot, Eternal Overgrowth", "King of the Primal Hunt", "War God, Feral Tyrant", "Tempest Sky Sovereign", "Heaven's Tempest Phoenix"]
+convergence = ["Worldroot, Eternal Overgrowth", "King of the Primal Hunt"]
 theme = ["Empress Mantis", "Hercules Beetle", "Hunter Spider", "Dungeon Worm", "Jirai Gumo", "Girochin Kuwagata", "Kuwagata Alpha", "Flying Kamakiri #1", "Flying Kamakiri #2", "Arsenal Bug", "Big Insect", "Gokibore", "Kamakiriman", "Killer Needle", "4-Starred Ladybug of Doom", "Man-Eater Bug", "Needle Worm", "Insect Soldiers of the Sky", "Great Moth", "Perfectly Ultimate Great Moth", "Cocoon of Evolution", "Petit Moth", "Larvae Moth", "Parasite Paracide", "Insect Barrier", "Insect Imitation", "Laser Cannon Armor", "Forest"]
 [boss.deck]
 monsters = {"Empress Mantis" = 3, "Hercules Beetle" = 1, "Hunter Spider" = 1, "Jirai Gumo" = 3, "Girochin Kuwagata" = 3, "Flying Kamakiri #1" = 3, "Flying Kamakiri #2" = 2, "Kuwagata Alpha" = 2, "Big Insect" = 2, "Arsenal Bug" = 2, "4-Starred Ladybug of Doom" = 1, "Man-Eater Bug" = 2, "Sangan" = 1}
@@ -85,7 +85,7 @@ mat = "a0b4e6"
 field_spell = "Mountain"
 pack = "Dragon Emperor"
 signature = ["Draconic World Emperor", "Ancient Verdant Dragon"]
-convergence = ["Omega Machine Colossus", "Raijin, Storm Sovereign", "Supreme General, World Conqueror"]
+convergence = ["Omega Machine Colossus", "Raijin, Storm Sovereign"]
 theme = ["Blue-Eyes White Dragon", "Red-Eyes B. Dragon", "Seiyaryu", "Luster Dragon", "Spear Dragon", "Cave Dragon", "Curse of Dragon", "Tri-Horned Dragon", "Serpent Night Dragon", "Mikazukinoyaiba", "Sky Dragon", "B. Dragon Jungle King", "Parrot Dragon", "Yamadron", "Ryu-Ran", "The Dragon dwelling in the Cave", "Troop Dragon", "Yamata Dragon", "Blue-Eyes Ultimate Dragon", "Polymerization", "Dragon Treasure", "Dragonic Attack", "Dragon's Gunfire", "Stamping Destruction", "A Wingbeat of Giant Dragon", "Dragon's Rage", "Burst Breath", "Mountain"]
 [boss.deck]
 monsters = {"Blue-Eyes White Dragon" = 3, "Luster Dragon" = 2, "Seiyaryu" = 1, "Curse of Dragon" = 1, "Spear Dragon" = 3, "Cave Dragon" = 1, "Winged Dragon, Guardian of the Fortress #1" = 2, "Vorse Raider" = 3, "La Jinn the Mystical Genie of the Lamp" = 2, "Slate Warrior" = 1}
@@ -112,3 +112,103 @@ theme = ["Dark Ruler Ha Des", "Helpoemer", "Newdoria", "Don Zaloog", "Byser Shoc
 monsters = {"Helpoemer" = 2, "Dark Ruler Ha Des" = 2, "Summoned Skull" = 2, "Newdoria" = 2, "Vorse Raider" = 3, "La Jinn the Mystical Genie of the Lamp" = 3, "Opticlops" = 2, "Don Zaloog" = 2, "Kycoo the Ghost Destroyer" = 2, "Mystic Tomato" = 3, "Sangan" = 1, "Witch of the Black Forest" = 1}
 spells = {"Pot of Greed" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Delinquent Duo" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Snatch Steal" = 1, "Ookazi" = 1, "Mystical Space Typhoon" = 1}
 traps = {"Magic Cylinder" = 1, "Trap Hole" = 1, "Just Desserts" = 1, "Mirror Force" = 1, "Torrential Tribute" = 1, "Ring of Destruction" = 1}
+
+[[boss]]
+id = 3
+opponent = 14
+name = "Maximillion Pegasus"
+call = "THE CARTOONS COME ALIVE!"
+title = "Master of Illusions"
+story = ["Pegasus opens his book,", "and what was drawn in it", "climbs out. How do you", "fight a joke that never", "stays down?"]
+place = "Toon Kingdom"
+picture = "toon"
+mat = "f0b4d2"
+field_spell = "Toon Kingdom"
+pack = "Illusionist's Dominion"
+signature = ["Archmage of the Eternal Circle"]
+convergence = ["Demon Lord of the Abyss", "Abyssal Overlord"]
+theme = ["Toon World", "Toon Kingdom", "Blue-Eyes Toon Dragon", "Toon Summoned Skull", "Manga Ryu-Ran", "Toon Mermaid", "Toon Alligator", "Ryu-Ran", "Relinquished", "Thousand-Eyes Idol", "Thousand-Eyes Restrict", "Black Illusion Ritual", "Thousand-Eyes Offering", "Senju of the Thousand Hands", "Sonic Bird", "Illusionist Faceless Mage", "Gemini Elf", "Dark Elf", "Magician of Faith", "Time Wizard", "Jowgen the Spiritualist", "Ill Witch", "LaMoon", "Mage Power", "Snatch Steal", "Change of Heart", "Magic Cylinder", "Mirror Wall"]
+[boss.deck]
+monsters = {"Blue-Eyes Toon Dragon" = 2, "Toon Summoned Skull" = 3, "Manga Ryu-Ran" = 2, "Toon Mermaid" = 3, "Gemini Elf" = 3, "Dark Elf" = 2, "Slate Warrior" = 1, "Kycoo the Ghost Destroyer" = 2, "Relinquished" = 1, "Senju of the Thousand Hands" = 2, "Witch of the Black Forest" = 1, "Sangan" = 1}
+spells = {"Toon World" = 3, "Black Illusion Ritual" = 1, "Pot of Greed" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Graceful Charity" = 1, "Swords of Revealing Light" = 1, "Monster Reborn" = 1}
+traps = {"Magic Cylinder" = 2, "Mirror Force" = 1, "Ring of Destruction" = 1, "Trap Hole" = 1}
+
+[[boss]]
+id = 6
+opponent = 11
+name = "Mai Valentine"
+call = "WINGS IN THE STORM!"
+title = "Queen of the Skies"
+story = ["The wind rises, and with", "it a hundred wings. Mai", "has never hunted from", "this high before."]
+place = "Stormwing Heights"
+picture = "wings"
+mat = "b4e6dc"
+field_spell = "Rising Air Current"
+pack = "Heavenly Talons"
+signature = ["Heaven's Tempest Phoenix", "Tempest Sky Sovereign"]
+convergence = ["Raijin, Storm Sovereign"]
+theme = ["Harpie Lady", "Harpie Lady Sisters", "Harpie's Brother", "Harpie's Pet Dragon", "Blue-Winged Crown", "Birdface", "Skull Red Bird", "Faith Bird", "Garuda the Wind Spirit", "Tyhone", "Takuhee", "Crow Goblin", "Wing Eagle", "Peacock", "Queen Bird", "Air Eater", "Monstrous Bird", "Fushi No Tori", "Tornado Bird", "Sonic Bird", "Slate Warrior", "Spear Dragon", "Kazejin", "Elegant Egotist", "Rising Air Current", "Gust Fan", "Follow Wind", "Aqua Chorus"]
+[boss.deck]
+monsters = {"Harpie's Brother" = 3, "Harpie Lady" = 3, "Harpie Lady Sisters" = 2, "Harpie's Pet Dragon" = 2, "Spear Dragon" = 3, "Slate Warrior" = 1, "Blue-Winged Crown" = 2, "Birdface" = 3, "Flying Kamakiri #1" = 2, "Air Eater" = 1, "Witch of the Black Forest" = 1, "Sangan" = 1}
+spells = {"Elegant Egotist" = 2, "Rising Air Current" = 1, "Pot of Greed" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Harpie's Feather Duster" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Swords of Revealing Light" = 1, "Graceful Charity" = 1}
+traps = {"Mirror Force" = 1, "Ring of Destruction" = 1, "Torrential Tribute" = 1, "Negate Attack" = 1, "Trap Hole" = 1}
+
+[[boss]]
+id = 7
+opponent = 13
+name = "Joey Wheeler"
+call = "A CHALLENGE FROM A FRIEND!"
+title = "Champion of the Arena"
+story = ["No tricks and no fear.", "Joey has gathered the", "best Warriors he could", "find, and tonight luck is", "on his side."]
+place = "Hall of Champions"
+picture = "arena"
+mat = "dcc89b"
+field_spell = "Sogen"
+pack = "Heart of a Champion"
+signature = ["War God, Feral Tyrant", "Supreme General, World Conqueror"]
+convergence = ["Crimson Flame Emperor", "King of the Primal Hunt"]
+theme = ["Goblin Attack Force", "Zombyra the Dark", "Panther Warrior", "Vorse Raider", "Axe Raider", "Warrior Dai Grepher", "Exiled Force", "Battle Ox", "Beaver Warrior", "Celtic Guardian", "Kojikocy", "Swordstalker", "Battle Steer", "Rude Kaiser", "Garoozis", "Buster Blader", "Gaia The Fierce Knight", "Flame Swordsman", "Red-Eyes B. Dragon", "Jinzo", "Time Wizard", "Sogen", "United We Stand", "Sword of Deep-Seated", "Lightning Blade", "The A. Forces", "Rush Recklessly", "Graceful Dice"]
+[boss.deck]
+monsters = {"Goblin Attack Force" = 3, "Vorse Raider" = 3, "Axe Raider" = 3, "Zombyra the Dark" = 2, "Warrior Dai Grepher" = 2, "Crimson Avenger" = 2, "Panther Warrior" = 1, "Exiled Force" = 1, "Red-Eyes B. Dragon" = 1, "Swordstalker" = 1, "Battle Steer" = 1, "Buster Blader" = 1, "Jinzo" = 1, "Witch of the Black Forest" = 1, "Sangan" = 1}
+spells = {"Sogen" = 1, "United We Stand" = 1, "Mage Power" = 1, "Pot of Greed" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Snatch Steal" = 1, "Change of Heart" = 1, "Graceful Charity" = 1}
+traps = {"Mirror Force" = 1, "Ring of Destruction" = 1, "Call Of The Haunted" = 1, "Magic Cylinder" = 1, "Trap Hole" = 1}
+
+[[boss]]
+id = 8
+opponent = 20
+name = "Ishizu Ishtar"
+call = "FATE HAS CALLED YOU!"
+title = "Keeper of Destiny"
+story = ["Ishizu saw this duel long", "ago, and how it ends. The", "light of the old temple", "shows no mercy to those", "who doubt."]
+place = "Temple of Dawn"
+picture = "temple"
+mat = "f0dc8c"
+field_spell = "Luminous Spark"
+pack = "Light of Destiny"
+signature = ["Seraphic Judgement Sovereign", "Celestial Radiance"]
+convergence = ["Titan of the Shattered World"]
+theme = ["Dunames Dark Witch", "Hysteric Fairy", "Thunder Nyan Nyan", "Airknight Parshath", "Guardian of the Last Light", "Shining Abyss", "Shining Friendship", "Shining Angel", "Dark Witch", "Wingweaver", "Gyakutenno Megami", "Soul of Purity and Light", "Orion the Battle King", "Doma The Angel of Silence", "Winged Egg of New Life", "Skelengel", "The Forgiving Maiden", "Marie the Fallen One", "Spirit of the Breeze", "St. Joan", "Fusion Sage", "Luminous Spark", "Silver Bow and Arrow", "Elf's Light", "Solemn Wishes", "Numinous Healer", "Enchanted Javelin", "Gravity Bind"]
+[boss.deck]
+monsters = {"Dunames Dark Witch" = 3, "Hysteric Fairy" = 2, "Thunder Nyan Nyan" = 3, "Airknight Parshath" = 2, "Guardian of the Last Light" = 3, "Shining Abyss" = 2, "Shining Angel" = 3, "Dark Witch" = 1, "Wingweaver" = 1, "Maha Vailo" = 1, "Skelengel" = 2, "The Forgiving Maiden" = 2}
+spells = {"Luminous Spark" = 1, "Pot of Greed" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Swords of Revealing Light" = 1, "Graceful Charity" = 1, "Snatch Steal" = 1, "Mage Power" = 1}
+traps = {"Solemn Wishes" = 2, "Mirror Force" = 1, "Magic Cylinder" = 1, "Ring of Destruction" = 1}
+
+[[boss]]
+id = 9
+opponent = 28
+name = "Yami Yugi"
+call = "THE LAST GATE OPENS!"
+title = "King of Games"
+story = ["You have beaten all who", "stood in the shadows. Now", "the Pharaoh himself comes", "to the table. The final", "game begins."]
+place = "The Pharaoh's Gate"
+picture = "puzzle"
+mat = "c8aa64"
+field_spell = "Yami"
+pack = "Pharaoh's Legacy"
+signature = ["Archmage of the Eternal Circle", "Celestial Radiance", "Abyssal Overlord"]
+convergence = ["Draconic World Emperor", "Supreme General, World Conqueror", "Omega Machine Colossus", "Demon Lord of the Abyss"]
+theme = ["Dark Magician", "Dark Magician Girl", "Magician of Black Chaos", "Dark Sage", "Buster Blader", "Black Luster Soldier", "Summoned Skull", "Cosmo Queen", "Gaia The Fierce Knight", "Curse of Dragon", "Gemini Elf", "Dark Elf", "Kycoo the Ghost Destroyer", "Celtic Guardian", "Kuriboh", "Magician of Faith", "Skull Knight", "Beta The Magnet Warrior", "Yami", "Dark Magic Ritual", "Black Luster Ritual", "Thousand Knives", "Mage Power", "Swords of Revealing Light", "Polymerization", "Magic Cylinder", "Mirror Force", "Negate Attack"]
+[boss.deck]
+monsters = {"Dark Magician" = 2, "Dark Magician Girl" = 1, "Buster Blader" = 1, "Summoned Skull" = 3, "Gemini Elf" = 3, "La Jinn the Mystical Genie of the Lamp" = 3, "Dark Elf" = 2, "Kycoo the Ghost Destroyer" = 2, "Vorse Raider" = 2, "Slate Warrior" = 1, "Cosmo Queen" = 1, "Magician of Faith" = 1, "Witch of the Black Forest" = 1, "Sangan" = 1}
+spells = {"Yami" = 1, "Pot of Greed" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Harpie's Feather Duster" = 1, "Graceful Charity" = 1, "Swords of Revealing Light" = 1}
+traps = {"Mirror Force" = 1, "Magic Cylinder" = 1, "Ring of Destruction" = 1, "Call Of The Haunted" = 1, "Torrential Tribute" = 1}

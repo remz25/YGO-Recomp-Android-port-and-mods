@@ -17,6 +17,7 @@ u32 same_card(u32 card);                                        // 16 bits: anot
 u32 unpack(u32 map, u32 palette, u32 tile, const void *picture);
 void dimmed(const u16 *colours, u32 palette, u32 bright);      // to a palette of the sprites; 16 = as they are
 extern const u32 champion_mode;
+void cup_open(void);                                            // of ../shadow: the Duelist Cup
 void shadow_list(void);                                         // of ../shadow: its list of bosses
 const void *shadow_place(const u16 **mat);                      // picture and colours of the mat in a boss duel, else 0
 

@@ -19,7 +19,7 @@ extern const u32 custom_mode;
 // ---- shadow.toml, laid down behind the code by make_patch.py ----
 
 #define STORY 5
-#define STAGE_BOSSES 8
+#define STAGE_BOSSES 16
 typedef struct { const u16 *card; u32 count; } List;
 typedef struct {
     u8 opponent, there; u16 field_spell;                        // card number
@@ -32,6 +32,7 @@ typedef struct {
     u8 wins, losses, chance, orders, order[STAGE_BOSSES];
     u8 convergence[144];                                        // one bit for each card number
     Boss boss[STAGE_BOSSES];                                    // by id
+    u8 strength[32];                                            // by opponent, from championship.toml: for the Duelist Cup, cup.c
 } Data;
 #define data ((const Data *)0x08DA8000)
 
@@ -50,8 +51,8 @@ typedef struct {
     u8 fight, reward;                                           // fight: boss + 1 of the duel being played
     u8 reward_boss, first;                                      // first: the reward is a boss's first
     u16 card[PACK];                                             // drawn with the victory, so nothing is gained by starting again
-    u8 before[PACK], won[STAGE_BOSSES];                         // before: how many were owned when they were given
-    u8 rematch, spare[18];                                      // rematch: the last duel was chosen from the list
+    u8 before[PACK], won_first[8];                              // before: how many were owned when they were given
+    u8 rematch, beaten_more, won_more[STAGE_BOSSES - 8], spare[9];     // rematch: the last duel was chosen from the list
     u32 sum;
 } Block;
 _Static_assert(sizeof(Block) == 64, "size");
@@ -88,19 +89,23 @@ static void load(Block *b) {
 }
 
 // A reward that was being given when the power went: did the cards get into the campaign's save? They are never taken away there.
+static u32 arrived(const u16 *card, const u8 *before) {
+    for (u32 i = 0; i < PACK; i++) if (OWNED[card[i]] <= before[i] && OWNED[card[i]] < 50) return 0;
+    return 1;
+}
 static void settle(Block *b) {
     if (b->reward != GIVING) return;
-    u32 there = 1;
-    for (u32 i = 0; i < PACK; i++) if (OWNED[b->card[i]] <= b->before[i] && OWNED[b->card[i]] < 50) there = 0;
-    b->reward = there ? NOTHING : OWED;
+    b->reward = arrived(b->card, b->before) ? NOTHING : OWED;
     store(b);
 }
 
 static u32 has(u32 bits, u32 i) { return bits >> i & 1; }
+static u32 beaten(const Block *b, u32 boss) { return has(b->beaten | b->beaten_more << 8, boss); }
+static u8 *won(Block *b, u32 boss) { return boss < 8 ? &b->won_first[boss] : &b->won_more[boss - 8]; }        // bosses 8 on came with 0.19.0
 
 // The boss that comes next: the first of the order who was never beaten, then the order again and again.
 static u32 next_boss(const Block *b) {
-    for (u32 i = 0; i < data->orders; i++) if (!has(b->beaten, data->order[i])) return data->order[i];
+    for (u32 i = 0; i < data->orders; i++) if (!beaten(b, data->order[i])) return data->order[i];
     return data->order[b->round < data->orders ? b->round : 0];
 }
 static u32 pending(const Block *b) { return victories() >= b->base + data->wins; }
@@ -148,19 +153,24 @@ static void draw_reward(Block *b, u32 n, u32 first) {
     b->reward = OWED; b->reward_boss = n; b->first = first;
 }
 
+static void collect(const u16 *card) {
+    for (u32 i = 0; i < PACK; i++) if (OWNED[card[i]] < 50) OWNED[card[i]]++;
+    save_game();
+}
 // The cards into the collection, up to 50 of each. Two saves cannot be one, so the first notes how many there were.
 static void give(Block *b) {
     for (u32 i = 0; i < PACK; i++) b->before[i] = OWNED[b->card[i]];
     b->reward = GIVING; store(b);
-    for (u32 i = 0; i < PACK; i++) if (OWNED[b->card[i]] < 50) OWNED[b->card[i]]++;
-    save_game();
+    collect(b->card);
     b->reward = NOTHING; store(b);
 }
 
 // ---- called from the game's own routines ----
 
-// 0x0808A0A0, r0 = opponent, r1 = 1 won, 2 lost, 3 draw. -> 1 if it was a boss duel: the campaign must not note it.
+static u32 cup_result(u32 opponent, u32 how);
+// 0x0808A0A0, r0 = opponent, r1 = 1 won, 2 lost, 3 draw. -> 1 if it was a boss duel or one of the Duelist Cup: the campaign must not note it.
 u32 result(u32 opponent, u32 how) {
+    if (cup_result(opponent, how)) return 1;
     if (!in_encounter()) return 0;
     Block b; load(&b);
     u32 n = b.fight & 0x7F, rematch = b.fight & REMATCH;
@@ -169,14 +179,14 @@ u32 result(u32 opponent, u32 how) {
     b.fight = 0; b.rematch = rematch != 0;
     how = (u16)how;
     if (how == 1) {
-        u32 first = !has(b.beaten, n);
+        u32 first = !beaten(&b, n);
         draw_reward(&b, n, first);
-        if (b.won[n] < 255) b.won[n]++;
+        if (*won(&b, n) < 255) ++*won(&b, n);
         if (!rematch) {                                         // the next victories count for the next boss
             b.base = victories(); b.losses = 0;
             if (!first && ++b.round >= data->orders) b.round = 0;
         }
-        b.beaten |= 1 << n;
+        if (n < 8) b.beaten |= 1 << n; else b.beaten_more |= 1 << (n - 8);
     } else if (how == 2 && !rematch && b.losses < 255) b.losses++;
     store(&b);
     return 1;
@@ -203,7 +213,7 @@ const void *place(const u16 **mat) {
 void new_game(void) {
     u32 empty[16];
     memset(empty, 0, sizeof empty);
-    for (u32 i = 0; i < 2; i++) write_save(empty, BLOCK_AT(i), sizeof empty);
+    for (u32 i = 0; i < 4; i++) write_save(empty, BLOCK_AT(i), sizeof empty);        // the last two are the Duelist Cup's
 }
 
 #define CAMPAIGN 0x0802F319
@@ -323,19 +333,19 @@ static void draw(void) {
     case REMATCHES:
         text(LEFT_EDGE, 4, CYAN, "Shadow Encounters");
         for (u32 i = 0; i < room->rows; i++) {
-            u32 n = room->row[i], open = has(room->b.beaten, n), here = i == room->cursor;
-            if (here) text(6, 24 + 14 * i, YELLOW, ">");
-            text(LEFT_EDGE, 24 + 14 * i, here ? YELLOW : WHITE, open ? data->boss[n].name : "? ? ?");
-            if (open) { number(put(t, "won "), room->b.won[n]); text(116, 24 + 14 * i, WHITE, t); }
+            u32 n = room->row[i], open = beaten(&room->b, n), here = i == room->cursor;
+            if (here) text(6, 18 + 10 * i, YELLOW, ">");
+            text(LEFT_EDGE, 18 + 10 * i, here ? YELLOW : WHITE, open ? data->boss[n].name : "? ? ?");
+            if (open) { number(put(t, "won "), *won(&room->b, n)); text(132, 18 + 10 * i, WHITE, t); }
         }
-        if (pending(&room->b)) text(LEFT_EDGE, 118, RED, "A boss waits in the campaign!");
+        if (pending(&room->b)) text(LEFT_EDGE, 122, RED, "A boss waits in the campaign!");
         else {
             u32 left = room->b.base + data->wins - victories();
             put(number(put(t, "Next boss after "), left), left == 1 ? " campaign win" : " campaign wins");
-            text(LEFT_EDGE, 118, WHITE, t);
+            text(LEFT_EDGE, 122, WHITE, t);
         }
-        if (room->bad_deck) text(LEFT_EDGE, 132, RED, "Your deck is not ready.");
-        text(LEFT_EDGE, 146, CYAN, has(room->b.beaten, room->row[room->cursor]) ? "A Duel again   B Back" : "B Back");
+        if (room->bad_deck) text(LEFT_EDGE, 133, RED, "Your deck is not ready.");
+        text(LEFT_EDGE, 146, CYAN, beaten(&room->b, room->row[room->cursor]) ? "A Duel again   B Back" : "B Back");
         break;
     }
     sheet_show(0x06010800, 0);
@@ -370,7 +380,7 @@ static void keys(void) {
     if (!(k & A)) return;
     if (room->page == REMATCHES) {
         room->boss = room->row[room->cursor];
-        if (!has(room->b.beaten, room->boss)) { sound(3); return; }
+        if (!beaten(&room->b, room->boss)) { sound(3); return; }
     }
     if (deck_bad(DECK_USED) & 0xFF) { room->bad_deck = room->dirty = 1; sound(3); return; }
     sound(1); room->leave = FIGHT;
@@ -403,6 +413,12 @@ static void field_spell(void) {
 void open_list(void) { switch_mode((u32)mode | 1); STEP[3] = TO_LIST; }
 
 static void to_step(u32 n) { MODE_STEP = n; for (u32 i = 0; i < 4; i++) STEP[i] = 0; }
+static void show_pack(const u16 *card) {                        // step 7: the game's pack screen, from where the cards are turned over
+    memset(PACK_ROOM, 0, 0x1034);
+    memcpy(PACK_ROOM + 0x1002, card, 2 * PACK);
+    to_step(7);
+    STEP[1] = 1;
+}
 
 u32 mode(void) {
     Block *b = &room->b;
@@ -438,10 +454,7 @@ u32 mode(void) {
             break;
         case OPEN:
             give(b);
-            memset(PACK_ROOM, 0, 0x1034);
-            memcpy(PACK_ROOM + 0x1002, b->card, sizeof b->card);
-            to_step(7);
-            STEP[1] = 1;                                        // the game's pack screen, from where the cards are turned over
+            show_pack(b->card);
             break;
         case FIGHT:
             b->fight = (room->boss + 1) | (room->page == REMATCHES ? REMATCH : 0);
@@ -474,3 +487,5 @@ u32 mode(void) {
     }
     return 0;
 }
+
+#include "cup.c"

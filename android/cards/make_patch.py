@@ -84,6 +84,9 @@ RITUAL = {"ritual_calling": (0x1304, (0x8041C99, 0, 0x803F97D, 0, 0)),          
 RITUAL_SYSTEM = [(0x5B894, bytes.fromhex("1648174a12189246"), 0), (0x5B5AC, bytes.fromhex("f9180122012316f0"), 1),
                  (0x74DE4, bytes.fromhex("4068802189000840"), 4)]
 RITUAL_OFF = [(0x17900, 0x14D1), (0x78BD0, 0x14D1)]     # what Array of Revealing Light did: two comparisons with its ID
+# Toon Kingdom: a Field Spell in the place of Spiritual Energy Settle Machine. Its entry is that of the game's own Field Spells, its bonus
+# stands in bosses/bosses.c. The number at `off` is what the End Phase looks for to demand a card for the old one.
+TOON_KINGDOM = {"konami_id": 0x150E, "entry": (0x8042BE1, 0, 0, 0, 0), "stats": 0x1640000, "off": 0x68978}
 # The Convergence Championship, systems/championship.s, with the draw of championship.toml.
 CHAMPIONSHIP_DRAW, OPPONENTS, PLACES = struct.pack("<I", 0x4B1D4B23), 28, 7
 CHAMPIONSHIP_MODE = struct.pack("<I", 0x4B1D4B24)
@@ -102,8 +105,8 @@ SHADOW_SYSTEM = [(0xC42C18, bytes.fromhex("39f10208"), 3, None), (0xC42C2C, byte
                  (0x8A0A0, bytes.fromhex("f0b50004040c0904"), 5, 1), (0x74798, bytes.fromhex("f0b54f464646c0b4"), 6, 2),
                  (0x855B4, bytes.fromhex("30b50f4d28794406"), 7, 3), (0x7C444, bytes.fromhex("600040180288002a"), 8, None),
                  (0x7C524, bytes.fromhex("0004000c002e09dd"), 9, None)]
-SHADOW_BOSSES, SHADOW_LISTS = 8, (("signature", 1, 8), ("convergence", 0, 16), ("theme", 12, 60))
-SHADOW_TEXT = {"name": 16, "call": 24, "title": 26, "place": 22, "pack": 22}       # most characters beside the portrait
+SHADOW_BOSSES, SHADOW_LISTS = 16, (("signature", 1, 8), ("convergence", 0, 16), ("theme", 12, 60))
+SHADOW_TEXT = {"name": 19, "call": 26, "title": 26, "place": 22, "pack": 22}       # most characters beside the portrait
 PACKS, PACK_LISTS = 0xC4FF04, 19                # {u32 address, u16 number}; there 8 x {u32 address of Konami IDs, u32 count}
 CHAMPIONSHIP_DECKS = struct.pack("<I", 0x4B1D4B27)
 DECK_TABLE = 0xC483EC                           # by opponent: u32 address of the Konami IDs, u16 count, u32 notes
@@ -415,6 +418,8 @@ def shadow(rom, konami_ids, convergence, others):
         sys.exit("shadow.toml: `wins`, `losses_until_free` or `convergence_chance` is out of range")
     head, boss_size = 4 + 4 + SHADOW_BOSSES + 144, 4 + 4 * 6 + 4 * 5 + 8 * 4 + 8
     data = bytearray(head + SHADOW_BOSSES * boss_size)
+    strengths = tomllib.loads((HERE / "championship.toml").read_text("utf-8"))["matches"]["strengths"]
+    data += bytes([0, *strengths]).ljust(32, b"\0")             # for the Duelist Cup, shadow/cup.c
     bits = bytearray(144)
     for name in convergence:
         n = number("Convergence", name)
@@ -628,6 +633,9 @@ def main():
         if card.get("effect") in RITUAL:                            # a Spell or Trap keeps what kind it is
             if struct.unpack_from("<H", rom, KONAMI_IDS + 2 * i)[0] != RITUAL[card["effect"]][0]:
                 sys.exit(f"{card['name']}: systems/ritual.s expects another card for {card['effect']}")
+        elif card.get("effect") == "toon_kingdom":
+            if struct.unpack_from("<H", rom, KONAMI_IDS + 2 * i)[0] != TOON_KINGDOM["konami_id"] or u32(rom, TOON_KINGDOM["off"]) != TOON_KINGDOM["konami_id"]:
+                sys.exit(f"{card['name']}: bosses/bosses.c expects another card")
         elif u32(rom, STATS + 4 * i) >> 18 & 3 != (2 if "materials" in card else 0) or u32(rom, STATS + 4 * i) >> 29 == 0:
             sys.exit(f"{card['replaces']} is not a plain monster, or for a card with `materials` not a Fusion Monster")
         for table, base, text in ((NAME_TABLE, NAME_BASE, card["name"]),
@@ -645,6 +653,9 @@ def main():
             has_servants = True
         elif card.get("effect") in RITUAL:
             has_ritual = True
+        elif card.get("effect") == "toon_kingdom":
+            resolves[konami_id] = TOON_KINGDOM["entry"]
+            records.append((TOON_KINGDOM["off"], struct.pack("<I", 0xFFFFFFFF)))
         elif "effect" in card:
             code, hook, resolve = effect(rom, card, konami_id, FREE + len(free))
             if resolve:
@@ -652,7 +663,7 @@ def main():
             free += code + b"\0" * (-len(code) % 4)
             records.append(hook)
         if card.get("effect") not in RITUAL:
-            records.append((STATS + 4 * i, stats(card)))
+            records.append((STATS + 4 * i, struct.pack("<I", TOON_KINGDOM["stats"]) if card.get("effect") == "toon_kingdom" else stats(card)))
         palette, pixels = picture(HERE / "art" / card["art"])
         records += [(PALETTES + 128 * i, palette), (PICTURES + PICTURE_SIZE * i, pixels)]
         print(f"No. {i + 1:4} {card['replaces']} -> {card['name']}")

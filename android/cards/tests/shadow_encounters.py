@@ -14,13 +14,13 @@ SAVE, SRAM, ROOM, SIZE = 0x2010010, 0xE000000, 0x201C000, 0x14B0
 STEP, MODE_STEP, MODE_NOW, CAMPAIGN = 0x30046D8, 0x30046FB, 0x3000290, 0x802F319
 settings = tomllib.loads((HERE / "shadow/shadow.toml").read_text("utf-8"))
 bosses, order = {b["id"]: b for b in settings["boss"]}, settings["order"]
-CONVERGENCE = {c for c in range(1, 1139) if ROM[DATA - 0x8000000 + 16 + (c >> 3)] >> (c & 7) & 1}
+CONVERGENCE = {c for c in range(1, 1139) if ROM[DATA - 0x8000000 + 24 + (c >> 3)] >> (c & 7) & 1}
 half = lambda at, n: struct.unpack_from(f"<{n}H", ROM, at - 0x8000000)
 word = lambda at: struct.unpack_from("<I", ROM, at - 0x8000000)[0]
 
 
 def lists(boss):                                                # deck, signature, convergence, theme
-    at = DATA + 160 + 88 * boss + 4 + 4 * 11
+    at = DATA + 168 + 88 * boss + 4 + 4 * 11
     return [half(word(at + 8 * k), word(at + 8 * k + 4)) if word(at + 8 * k + 4) else () for k in range(4)]
 
 
@@ -37,7 +37,7 @@ class Block:
     def __init__(self, raw):
         for name, value in zip(self.NAMES, struct.unpack_from("<4sI4BH4B", raw)):
             setattr(self, name, value)
-        self.card, self.before, self.won, self.rematch = struct.unpack_from("<5H", raw, 18), raw[28:33], raw[33:41], raw[41]
+        self.card, self.before, self.won, self.rematch = struct.unpack_from("<5H", raw, 18), raw[28:33], raw[33:41] + raw[43:51], raw[41]
 
 
 class Game(G):
@@ -119,6 +119,14 @@ def rules():
     g.w(SRAM + 0x4800, bytes(512))
     assert g.enter() is None and g.block().base == wins
     print("PASS a copy lost, both lost")
+    old = bytearray(64)                                         # a save of 0.18.0 in which its five bosses are beaten
+    struct.pack_into("<4sI4BH", old, 0, b"SHDO", 8, 1, 0b110111, 0, 0, 20)
+    old[60:] = struct.pack("<I", total(old))
+    sram = bytearray(g.r(SRAM, 0x8000))
+    sram[0x4800:0x4A00] = bytes(old) + bytes(448)
+    g = Game(4, 24, sram=bytes(sram))
+    assert g.enter() == (0, 3) and g.block().base == 20
+    print("PASS five bosses beaten in 0.18.0: Pegasus is next")
     for n in (3, 5):                                            # the other results: a draw is nothing
         g = Game(n, 0)
         g.enter(), g.wins(4), g.enter()

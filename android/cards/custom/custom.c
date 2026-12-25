@@ -156,7 +156,7 @@ static void size(u32 x, u32 y, u32 style, const u16 *card, u32 count) {
     say(x, y, style, t);
 }
 
-static const char *const hub[] = { "Convergence Championship", "Deck Recipes", "Duel Field", "Card Back", "Shadow Encounters" };
+static const char *const hub[] = { "Convergence Championship", "Deck Recipes", "Duel Field", "Card Back", "Shadow Encounters", "Duelist Cup" };
 static const char *const actions[] = { "Load into a deck", "Look at the cards", "Rename", "Save one of my decks here", "Copy", "Delete" };
 static const char *const keys[] = { "ABCDEFGHIJKLM", "NOPQRSTUVWXYZ", "abcdefghijklm", "nopqrstuvwxyz", "0123456789-&'" };
 static const char *const ideas[] = { "Dragon Deck", "Spellcasters", "Warriors", "Fiends", "Zombies", "Machines", "Ritual Deck", "Fusion Deck",
@@ -206,7 +206,7 @@ static void draw(void) {
     switch (room->page) {
     case HUB:
         title("Championship & Customise");
-        for (u32 i = 0; i < COUNT(hub); i++) row(1 + 2 * i, c == i, hub[i]);
+        for (u32 i = 0; i < COUNT(hub); i++) row(i < 5 ? 1 + 2 * i : 5 + i, c == i, hub[i]);
         say(24, TOP + ROW * 6, WHITE, choice_name(FIELDS, room->look.field));
         say(24, TOP + ROW * 8, WHITE, choice_name(BACKS, room->look.back));
         help("A Choose   B Back");
@@ -452,7 +452,7 @@ static void keys_now(void) {
             if (deck_bad(DECK_USED) & 0xFF) { note("Your deck is not ready:", "40 to 60 cards, 20 in the Fusion Deck.", HUB); sound(3); return; }
             room->leave = 2;
         } else if (c == 1) go(LIST);
-        else if (c == 4) room->leave = 4;
+        else if (c >= 4) room->leave = c;
         else {
             u32 page = c == 2 ? FIELDS : BACKS, now = *chosen(page);
             room->cursor[page] = now; room->top[page] = now > 9 ? now - 9 : 0;
@@ -652,6 +652,7 @@ u32 mode(void) {
         if (room->leave == 1) to_options();
         else if (room->leave == 2) switch_mode(champion_mode);
         else if (room->leave == 4) shadow_list();
+        else if (room->leave == 5) cup_open();
         else { room->page = room->next; MODE_STEP = 1; }
         break;
     }

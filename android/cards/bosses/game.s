@@ -23,6 +23,17 @@ boss_ids:       .space  2 * 22          @ u16 Konami ID by Type
         .thumb_func
 atk_hook:
         mov     r0, r9
+        lsls    r0, r0, #30             @ ATK or DEF?
+        beq     2f
+        mov     r0, r10
+        bl      field_bonus
+        ldr     r1, [sp, #0x24]
+        adds    r1, r1, r0
+        str     r1, [sp, #0x24]
+        ldr     r1, [sp, #0x28]
+        adds    r1, r1, r0
+        str     r1, [sp, #0x28]
+2:      mov     r0, r9
         lsls    r0, r0, #31
         beq     1f
         mov     r0, r10
@@ -196,4 +207,6 @@ menu_hook:
         game    atk_now,     0x0801CAD8
         game    type_now,    0x0801CB00
         game    active,      0x08018298
+        game    active_field, 0x080193C4
+        game    is_toon,     0x08017250
         game    face_up_monsters, 0x08018424

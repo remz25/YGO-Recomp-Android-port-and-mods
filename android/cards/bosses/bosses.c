@@ -36,6 +36,10 @@ void open_list(u32 p, int pile, u32 card, u32 x), show_message(u32 a, u32 b, u32
 void show_grave_card(u32 p, u32 konami), grave_to_hand(u32 p, u32 card), gain(u32 p, u32 amount), damage(u32 p, u32 amount);
 u32 destroy_target(Entry *e, u32 x), return_target(Entry *e, u32 x);
 u32 is_hit(Entry *e, u32 p, u32 zone), destroy(u32 p, u32 zone, u32 x), after_destroy(u32 by, u32 p, u32 zone);
+u32 active_field(void), is_toon(u32 konami);
+#define KONAMI_IDS ((const u16 *)0x08099A64)
+#define TOON_KINGDOM 0x150E
+#define TOON_ALLIGATOR 0x1123                                   // an ordinary monster: the game's own list of Toons leaves it out
 u32 atk_now(u32 p, u32 zone), type_now(u32 p, u32 zone); int active(u32 p, u32 konami);
 
 static u32 number(const void *card) { return *(const u16 *)card & 0x7FFF; }
@@ -310,6 +314,13 @@ void won_battle(u32 loser) {
 }
 
 // Titan of the Shattered World: the result of a battle is worked out, bit 3 = destroyed.
+// Toon Kingdom, a Field Spell: for every Toon monster on both sides, ATK as well as DEF.
+u32 field_bonus(const u8 *monster) {
+    u32 card = number(monster);
+    if (active_field() != TOON_KINGDOM) return 0;
+    return KONAMI_IDS[card] == TOON_ALLIGATOR || is_toon(KONAMI_IDS[card]) ? 500 : 0;
+}
+
 void protect(u8 *battle) {
     for (u32 p = 0; p < 2; p++) {
         u8 *f = battle + 8 + 12 * p;

@@ -277,6 +277,13 @@ art = "thousand_eyes_offering.png"
 text = "When you successfully Ritual Summon a monster, draw 1 card."
 
 [[card]]
+name = "Toon Kingdom"
+replaces = "Spiritual Energy Settle Machine"
+effect = "toon_kingdom"
+art = "toon_kingdom.png"
+text = "Increases the ATK and DEF of all Toon monsters by 500 points."
+
+[[card]]
 name = "Graveyard Rebirth"
 replaces = "Metal Detector"
 effect = "graveyard_rebirth"

@@ -91,3 +91,4 @@ champion_mode:                          @ filled in by make_patch.py: address of
 .endm
         shadow  shadow_list, 1
         shadow  shadow_place, 2
+        shadow  cup_open, 10
