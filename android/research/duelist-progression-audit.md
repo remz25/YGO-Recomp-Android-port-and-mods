@@ -1,6 +1,6 @@
 # Duelist Progression, Levels, Titles, Challenges, Collections: audit
 
-**State: audit only. Nothing of it is built.** It covers both specifications, *Duelist Progression & DP Milestones* and *Duelist Levels, Titles, Secret Challenges & Collection Rewards*.
+**State: this was the audit. All of it was approved and is built since; what was done, and how it differs, is in [worldwide-edition.md](worldwide-edition.md).** It covers both specifications, *Duelist Progression & DP Milestones* and *Duelist Levels, Titles, Secret Challenges & Collection Rewards*.
 Looked at: *Worldwide Edition* (USA, AYWE) as our build changes it (`make_wwe.py` checks the original). Events were read from a copy of the build that wrote the duel's commands down; that copy is
 not in the project. **Measured** = seen in that copy; **used** = our build relies on it and its tests cover it; **read** = from the code only; **open** = still to be found out.
 
@@ -31,7 +31,7 @@ Each count is kept in RAM and written to the save once, together with the duel's
 | Case | What the game does | Proposed rule |
 |---|---|---|
 | Won, lost, drawn | result 1, 2, 3 | counts |
-| Surrender | command 4, Life Points to 0, then an ordinary defeat (measured) | open decision; can be told apart |
+| Surrender | command 0x40, Life Points to 0, then an ordinary defeat (measured) | open decision; can be told apart |
 | Switched off, crash | no result; our own duels know that one was running | never counts. The two cannot be told apart |
 | Quest, boss, championship, challenge, Underground, merchants' duels | our own result routine | counts |
 | Ordinary duels, tournaments, limitation tests, raids | four result routines of the game, all hooked for the DP | counts |
