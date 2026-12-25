@@ -53,13 +53,15 @@ decks, or remove a `[[deck]]` from the end for one. Version before: commit `5c4d
 ## Balance
 
 A simple test player: it summons the strongest Level 4 monster, attacks, uses Raigeki and the like, and Convergence Summons. It never
-Tributes for Level 5 or higher, equips, plays Field Spells or answers with Traps. Won / played against opponents 1, 2, 6 and 11:
+Tributes for Level 5 or higher, equips, plays Field Spells or answers with Traps. Results against opponents 1, 2, 6 and 11:
 
-| Deck | Won | Lost | Undecided at the limit |
+| Deck | Won | Lost | Undecided |
 |---|---|---|---|
 | EARTH | 4 | 9 | 1 |
 | FIRE | 2 | 11 | 2 |
 | WATER | 0 | 12 | 1 |
+
+"Undecided": time limit, or for FIRE the test player could not use the list of Spirit of Flames (it works for people, see above).
 
 **They are not even.** Verdant Dominion is the strongest, Crimson Inferno second; Tidal Depths suffers most from this player, because it needs Umi, Tributes
 and Traps. So the order is likely, the distance is not. The sample is small.
