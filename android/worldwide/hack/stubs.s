@@ -8,6 +8,8 @@
         .word   tournament_over, test_over, raid_over
 @ gods.c
         .word   summon_action, summonable, type_shown, type_icon, type_in_list, attribute_icon, type_in_trunk, choose_target
+@ progress.c
+        .word   order_hook, summon_from_hand, fusion_summon
 
 @ The card view, 0x0800F25C: r0 = the card's stat word, r5 = the mask of its Type; -> r3 = the Type whose name is written. Attribute 7 is a God: Divine-Beast.
         .thumb_func
@@ -233,6 +235,25 @@ upload_hook:
         movs    r4, #0
         ldr     r0, =0x080896B8 | 1
         bx      r0
+        .pool
+
+@ 0x080264D0, 12 bytes, all four arguments used: every command of a duel
+        .arm
+        .align  2
+order_hook:
+        push    {r0, r1, r2, r3, lr}
+        ldr     r12, =seen_order
+        mov     lr, pc
+        bx      r12
+        pop     {r0, r1, r2, r3, lr}
+        push    {r4, r5, r6, r7, lr}
+        lsl     r0, r0, #16
+        lsr     r4, r0, #16
+        lsl     r1, r1, #16
+        lsr     r5, r1, #16
+        lsl     r2, r2, #16
+        ldr     r12, =0x080264DC | 1
+        bx      r12
         .pool
 
 @ 0x0809452C, the end of the game's mixer, 8 bytes

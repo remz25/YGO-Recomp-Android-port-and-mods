@@ -5,7 +5,6 @@ enum { DIVINE = 24 | 7 << 5, MASK_OF_WEAKNESS = 381, ENCHANTED_JAVELIN = 831, MA
 F(tributable, 0x11F9C, u32, u32, u32);
 F(free_zone, 0x11F74, int, u32);
 F(card_here, 0x710C8, u32, void);                                   // under the cursor
-F(normal_summon, 0x642F8, void, u32, u32, u32, u32, u32);           // player, place in the hand, zone, zones to Tribute, 1 = face-up in Attack Position
 F(game_summon, 0x53CE8, void, u32, u32);                            // the actions Summon and Set
 F(effect_of, 0x53B5C, int, u32);                                    // the place of a card in the effect table
 F(game_summonable, 0x62ADC, u32, u32, u32);
@@ -33,7 +32,7 @@ static void god_comes(u32 p, u32 number) {
     int z = free_zone(p);
     if (!i || z < 0) return;
     gd->summoning = 1 + p;
-    normal_summon(p, i - 1, z, 0, 1);
+    summon_from_hand(p, i - 1, z, 7, 1);
     SIDE(p, 8, u8) = SIDE(p, 8, u8) | 0x30;                         // the turn's Normal Summon is used, as the game's own path marks it
 }
 // "Can it be Summoned or Set", for the menu and the computer: never by the game's rules.

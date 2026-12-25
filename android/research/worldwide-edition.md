@@ -30,7 +30,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | Duel mats (the fields of beaten bosses) and card backs in 6 colours, one more with each rank | implemented, tested |
 | Rivals: words of their own before a duel you ask for, and after the fifth victory | implemented, tested |
 | Slifer the Sky Dragon and his quest; the full run of that build (0.7): 111 parts, 781 checks, no failure | implemented, tested |
-| Obelisk the Tormentor and his quest | implemented, its own parts tested; the full run is not finished. Ra is not built |
+| Obelisk the Tormentor and his quest | implemented, full run: 124 parts, 857 checks, 0 failed. Ra is not built |
 
 Data: [expanded.toml](../worldwide/expanded.toml) (bosses, Championship), [opponents.toml](../worldwide/opponents.toml) (the others' decks), [convergence.toml](../worldwide/convergence.toml) (added cards), [starter_decks.toml](../worldwide/starter_decks.toml), [city.toml](../worldwide/city.toml) (Battle City). Code: [worldwide/hack](../worldwide/hack). What was found out before: `worldwide/audit`.
 | New ATK and DEF for 504 monsters: 479 as in the 2004 version, 25 rounded down to full hundreds, so all monsters have full hundreds. Sangan and the six recruiters find monsters up to 1700 ATK, in all six languages' texts (`stats.toml`, `../cards/balance.toml`) | implemented, tested |

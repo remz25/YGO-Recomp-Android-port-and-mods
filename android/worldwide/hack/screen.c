@@ -221,6 +221,8 @@ static void draw(void) {
     case P_WARNING: draw_warning(); break;
     case P_QUESTS: draw_quests(); break;
     case P_QUEST: draw_quest(); break;
+    case P_RECORDS: draw_records(); break;
+    case P_NEWS: draw_news(); break;
     default: if (room->page > P_BACK || room->page == P_PLACES) draw_economy(); else draw_city();
     }
 }
@@ -236,13 +238,14 @@ static void begin_with(u32 what, u32 words) {                       // a duel, a
 static void leave(void) {
     Block *b = b_;
     if (room->page == P_QUEST) { quest_leave(); return; }
-    if (room->page > P_QUESTS) { economy_leave(); return; }
+    if (room->page == P_NEWS) { news_seen(); new_mode(MAP_NEW_DAY); return; }
+    if (room->page > P_QUESTS && room->page != P_RECORDS) { economy_leave(); return; }
     switch (room->leave) {
-    case DO_BACK: if (room->page > P_CITY) { u32 c = room->page - P_CITY - 1; go(P_CITY); room->cursor = c; } else if (room->page == P_BOSSES || room->page == P_CITY || room->page == P_CUP) go(P_WEEK); else new_mode(MAP_NEW_DAY); break;
+    case DO_BACK: if (room->page > P_CITY) { u32 c = room->page == P_RECORDS ? MENUS - 1 : room->page - P_CITY - 1; go(P_CITY); room->cursor = c; } else if (room->page == P_BOSSES || room->page == P_CITY || room->page == P_CUP) go(P_WEEK); else new_mode(MAP_NEW_DAY); break;
     case DO_CUP: go(P_CUP); break;
     case DO_AGAIN: go(P_BOSSES); break;
     case DO_CITY: go(P_CITY); break;
-    case DO_PAGE: go(P_CITY + 1 + room->cursor); break;
+    case DO_PAGE: go(room->cursor == MENUS - 1 ? P_RECORDS : P_CITY + 1 + room->cursor); break;
     case DO_RECALL: say(city->quest[room->cursor].ever, TO_MAP); break;
     case DO_CHALLENGE: b->challenge = room->cursor; begin_with(CHALLENGE, greeting_of(city->challenge[b->challenge].duelist, 1)); break;
     case DO_LADDER: b->rematch = 2; room->boss = city->order[b->ladder]; begin_with(BOSS, SPEECH + 6 * (S_BOSS + LINES * room->boss + AGAIN)); break;
@@ -277,7 +280,7 @@ static void keys(void) {
     if (!(k & A)) return;
     u32 want = DO_DUEL;
     if (room->page >= P_CITY) {
-        if (room->page == P_GOALS || room->page == P_PLACES) return;
+        if (room->page == P_GOALS || room->page == P_PLACES || room->page == P_RECORDS) return;
         want = city_choice();
         if (!want) { sound(3); return; }
         sound(1);

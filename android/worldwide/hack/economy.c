@@ -13,8 +13,10 @@ static void balance(void) { dp_text(180, 2, WHITE, b_->dp); }
 // The game saves such a duel a little later, by itself, and between the duels of a raid not at all. So the DP are only promised here, for the day that follows, and
 // paid once the save chip holds that day. If the game was switched off before, that day has not come, and the promise lapses. Neither can be had without the other.
 #define SAVED_DAY (*(volatile u8 *)0x0E002150 | *(volatile u8 *)0x0E002151 << 8)
+#include "progress.c"
 static void settle_owed(void) {
     Block *b = b_;
+    settle_counts();
     if (!b->money) return;
     if (b->owed_day <= SAVED_DAY) gain_dp(b->money);
     else if (b->owed_day <= TODAY) return;                          // it has come, but is not saved yet
@@ -33,6 +35,7 @@ static u32 worth(void) { return economy->dp[ENCOUNTER & 1 ? DP_GHOUL : economy->
 u32 tournament_over(void) {                                         // Saturday, Challenge Cup, K.C. Cup: what the announcer will say tells how it ended
     u32 kind = DUEL_INFO >> 2 & 7, r = ((u32 (*)(void))0x0800CA69)(), said = MESSAGE;
     load();
+    counting_ends(DUEL_DECK >> 6 == 1, 0, DUEL_INFO >> 12);
     if (said == 432) owe(economy->dp[DP_MATCH] + economy->dp[kind == 1 ? DP_SATURDAY : DP_CUP]);
     else if (said == 420 || said == 426) owe(economy->dp[DP_MATCH]);
     return r;
@@ -40,12 +43,14 @@ u32 tournament_over(void) {                                         // Saturday,
 u32 test_over(void) {
     u32 won = DUEL_DECK >> 6 == 1, r = ((u32 (*)(void))0x0800A031)();
     load();
+    counting_ends(won, 0, DUEL_INFO >> 12);
     if (won) owe(economy->dp[DP_TEST]);
     return r;
 }
 u32 raid_over(void) {                                               // of several duels, each on a day of its own; five of them end it
     u32 won = DUEL_DECK >> 6 == 1, last = (P(0x215A, u8) & 15) == 5, r = ((u32 (*)(void))0x0800DE89)();
     load();
+    counting_ends(won, 0, DUEL_INFO >> 12);
     if (won) owe(economy->dp[DP_GHOUL] + (last ? economy->dp[DP_RAID] : 0));
     return r;
 }
@@ -347,7 +352,7 @@ static void map_notes(void) {                                       // once a pi
         }
         if (id) {
             for (u32 y = 0; y < 16; y++) for (u32 x = 0; x < 128; x++) pixel(x, y, DARK);
-            if (id == 100) { u32 x = text(4, 0, WHITE, "DUEL WON"); x = text(x + 5, 0, GREEN, "+"); dp_text(x, 0, GREEN, room->gained); x = text(4, 8, GREY, "Balance"); dp_text(x + 4, 8, WHITE, b_->dp); }
+            if (id == 100) { u32 x = text(4, 0, WHITE, "YOU RECEIVE"); x = text(x + 5, 0, GREEN, "+"); dp_text(x, 0, GREEN, room->gained); x = text(4, 8, GREY, "Balance"); dp_text(x + 4, 8, WHITE, b_->dp); }
             else if (id == 101) text(4, 4, WHITE, "The merchants moved!");
             else { u32 x = text(4, 4, YELLOW, "L"); text(x + 4, 4, WHITE, id > 200 ? stage_of(id - 201)->who : economy->merchant[id - 1].name); }
         }

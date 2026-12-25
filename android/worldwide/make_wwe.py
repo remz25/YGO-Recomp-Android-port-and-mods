@@ -142,7 +142,7 @@ def patch(rom):
     if bytes(rom[CODE:CODE_LIMIT]).strip(b"\0\xff"): sys.exit("The space for the code is not free.")
     rom[CODE:CODE + len(code)] = code
     day_begins, map_step, map_chosen, map_duel_over, make_deck, make_our_pack, new_game, speech_, background = struct.unpack_from("<9I", code)
-    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<51I", code, 36)
+    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<54I", code, 36)
 
     def pointer(at, old, new):
         assert u32(at) == old, hex(at)
@@ -194,7 +194,7 @@ def patch(rom):
     assert first == 1087 and new["Toon Kingdom"] == 1113 and new["Blazewing Emperor"] == 1114 and len(new) == 60 and new["Slifer the Sky Dragon"] == 1145 and u32(0xC00000 + 4 * first) >> 18 & 3 == 2, "converge.c: FIRST_CARD, CARDS, STATS, TOON_KINGDOM, COLLECTION"
     assert sorted(n for c, n in number.items() if ("Toon" in c or "Manga" in c) and c not in ("Toon World", "Toon Kingdom")) == [608, 609, 610, 611, 801], "converge.c: is_toon"
 
-    def calls(old, to, count):                                      # every call of a routine goes to ours, which calls it itself
+    def calls(old, to, count, far=far):                                      # every call of a routine goes to ours, which calls it itself
         there = far(to)
         places = [a for a in range(0xC0, added_cards.CODE_END, 2) if bytes(rom[a:a + 4]) == bl(a, old)]
         assert len(places) == count, (hex(old), len(places))
@@ -237,6 +237,11 @@ def patch(rom):
     assert u16(0x75612) == 0x4033 and u16(0x75614) == 0x0C9B
     rom[0x75612:0x75616] = bl(0x75612, far_keeping(rest[33])); pointer(0x230CC8, 0, empty)
     for a in (0x5F438, 0x4FB7C, 0x27EEC, 0x27F2A): call(a, 0x948E4, far(rest[36]))    # a card chooses its target
+    # ---- lifetime counters, hack/progress.c ----
+    assert bytes(rom[0x264D0:0x264DC]) == struct.pack("<6H", 0xB5F0, 0x0400, 0x0C04, 0x0409, 0x0C0D, 0x0412), "order"
+    rom[0x264D0:0x264DC] = struct.pack("<HHII", 0x4778, 0x46C0, 0xE51FF004, rest[37])      # bx pc; nop; ldr pc, [pc, #-4]
+    calls(0x642F8, rest[38], 11, far_keeping)                       # Normal Summon and Set: with Tributes?
+    call(0x47F2C, 0x64864, far(rest[39]))                           # the summon of Polymerization, which Fusion Gate uses too
     call(0x7862A, 0x78338, far_keeping(rest[34]))                   # trunk and deck
     assert u16(0x78636) == 0x4001 and u16(0x78638) == 0x0D09
     rom[0x78636:0x7863A] = bl(0x78636, far_keeping(rest[35]))
@@ -380,7 +385,21 @@ def quest_data(rom, config, duelists, card, ids, string, put, speech, first, lim
                                   say(s["speaker"], s["lost"]) if deck else 0, 0, string(s["who"]), *map(string, s["goal"]), ids([card(c) for c, n in deck.items() for _ in range(n)]) if deck else 0)
         if new.get(q["card"], 0) < 1145: sys.exit(f"{q['name']}: the reward must be a God.")
         out += struct.pack("<2I4H4B", string(q["name"]), put(stages), q["wins"], card(q["card"]), say(q["speaker"], q["opens"]), say(q["speaker"], q["ever"]), len(q["stage"]), 0, 0, 0)
-    return struct.pack("<2I", put(out), len(quests)), said
+    return struct.pack("<2I", put(out), len(quests)) + progress_data(rom, string, put), said
+
+
+def progress_data(rom, string, put):
+    """progress.toml as `Progression` in hack/progress.h"""
+    t = tomllib.load(open(os.path.join(HERE, "progress.toml"), "rb"))
+    what = ["spells", "traps", "summons", "tributes", "fusions", "attacks", "duels"]
+    out = b""
+    for l in t["ladder"]:
+        if l["count"] not in what: sys.exit(f"{l['name']}: nothing like that is counted: {l['count']}")
+        if any(a[0] >= b[0] for a, b in zip(l["steps"], l["steps"][1:])) or len(l["steps"]) > 40 or l["steps"][0][0] < 1: sys.exit(f"{l['name']}: the steps must rise, 40 at most.")
+        if width(rom, l["name"]) > 108: sys.exit(f"{l['name']}: too wide for the page.")
+        out += struct.pack("<2I2B2x", string(l["name"]), put(b"".join(struct.pack("<2H", *s) for s in l["steps"])), len(l["steps"]), what.index(l["count"]))
+    if len(t["ladder"]) > 7: sys.exit("progress.toml: the page has room for 7 ladders.")
+    return struct.pack("<I", put(struct.pack("<IBxH", put(out), len(t["ladder"]), t["duel"])))
 
 
 def city_data(rom, city, config, number, new, duelists, card, ids, string, put, field):

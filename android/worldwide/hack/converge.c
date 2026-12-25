@@ -51,7 +51,6 @@ F(move_cursor, 0x6164C, u32, u32);
 F(may_point_at, 0x6101C, u32, u32, u32, u32, u32);
 F(mark_zone, 0x73F60, void, u32, u32, u32);
 F(tribute, 0x216AC, void, u32, u32);
-F(special_summon, 0x64864, void, u32, const u32 *, u32, u32);
 F(queue_trigger, 0x272BC, void, u32, u32);
 F(show_grave_card, 0x22C0C, u32, u32, u32);
 F(grave_to_hand, 0x22ED8, void, u32, u32);
@@ -203,10 +202,12 @@ void fusion_action(void) {
 }
 
 // Every summon in the game, when the monster is there and before anybody may answer it.
+static void counted_arrival(u32 p, u32 how);
 u32 arrived(u32 a, u32 b, u32 where, u32 d) {
     u32 p = *(volatile u8 *)0x0201CC90 & 1, z = *(volatile u8 *)0x0201CC90 >> 1 & 31;
     if (cv->coming == 1 + p && z < 5 && is_ours(word_at(p, z))) cv->arrived = 1 + p + 2 * z, cv->arrived_card = word_at(p, z) & 0xFFF;
     if (!cv->coming && z < 5 && number_of(word_at(p, z)) == CLOWN_ZOMBIE && b == 5) cv->arrived = 1 + p + 2 * z, cv->arrived_card = word_at(p, z) & 0xFFF;     // Normal Summoned
+    counted_arrival(p, b);
     if (cv->ritual) {                                               // Thousand-Eyes Offering
         if (z < 5 && cv->ritual == 1 + p && (STATS[number_of(word_at(p, z))] >> 18 & 3) == 3)
             for (u32 i = 5; i < 10; i++) if (stands(p, i, THOUSAND_EYES)) queue_trigger((word_at(p, i) & 0xFFF) | i << 16 | 2 << 21 | 0x22 << 25 | p << 31, 0);

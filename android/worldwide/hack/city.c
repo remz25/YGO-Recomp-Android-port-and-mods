@@ -10,6 +10,7 @@ struct City {
     u8 order[16]; u16 ladder_points[16];
     const struct Economy *economy;
     const struct Quest *quest; u32 quests;
+    const struct Progression *progress;
 };
 #define city (data->city)
 enum { FREE, NO_SPELLS, NO_TRAPS, LOW, NO_FUSION, OF_TYPE, OF_ATTRIBUTE };
@@ -17,6 +18,7 @@ enum { FREE, NO_SPELLS, NO_TRAPS, LOW, NO_FUSION, OF_TYPE, OF_ATTRIBUTE };
 #define LAST_CARD 1146
 
 #include "economy.h"
+#include "progress.h"
 
 // ---- counting ----
 
@@ -74,8 +76,9 @@ static void goal(u32 i, Goal *g) {
 // ---- the pages ----
 
 #define ROWS 9
-enum { P_CITY = P_FIRST + 1, P_GOALS, P_CHALLENGES, P_LADDER, P_PLACES, P_SETS, P_MAT, P_BACK, P_QUESTS, P_MERCHANT, P_UNDER, P_ASK, P_DONE, P_GOT, P_QUEST };
-#define MENUS 8
+enum { P_CITY = P_FIRST + 1, P_GOALS, P_CHALLENGES, P_LADDER, P_PLACES, P_SETS, P_MAT, P_BACK, P_QUESTS, P_MERCHANT, P_UNDER, P_ASK, P_DONE, P_GOT, P_QUEST, P_RECORDS, P_NEWS_ };
+_Static_assert(P_NEWS_ == P_NEWS, "wwe.c");
+#define MENUS 9
 #define BACKS 6
 static u32 rows(void) {
     switch (room->page) {
@@ -102,7 +105,7 @@ static u32 set_state(u32 i) { return b_->sets >> i & 1 ? 2 : have(city->set[i].c
 static void draw_city(void) {
     static const char *const NAME[] = {"BATTLE CITY", "ACHIEVEMENTS", "CHALLENGES", "CHAMPION'S LADDER", "", "COLLECTIONS", "DUEL MAT", "CARD BACKS"};
     static const char *const BACK[BACKS] = {"Standard", "Sapphire", "Emerald", "Amethyst", "Silver", "Crimson"};
-    static const char *const MENU[] = {"Achievements", "Challenges", "Champion's Ladder", "Merchants", "Collections", "Duel Mat", "Card Backs", "God Card Quests"};
+    static const char *const MENU[] = {"Achievements", "Challenges", "Champion's Ladder", "Merchants", "Collections", "Duel Mat", "Card Backs", "God Card Quests", "Duelist Records"};
     Block *b = b_;
     u32 page = room->page, here = room->cursor, all = rows(), top = here < ROWS - 1 || all <= ROWS ? 0 : here + 2 > all ? all - ROWS : here + 2 - ROWS;
     title(NAME[page - P_CITY]);
@@ -114,9 +117,9 @@ static void draw_city(void) {
         text(10, 30, GREY, "Record"); { u32 x = number(60, 30, WHITE, b->points); x = text(x + 3, 30, WHITE, "points");
             if (r + 1u < city->ranks) { x = number(x + 8, 30, GREY, city->rank[r + 1].from - b->points); text(x + 3, 30, GREY, "to the next rank"); } }
         text(10, 41, GREY, "Balance"); { u32 x = number(60, 41, WHITE, b->dp); text(x + 3, 41, WHITE, "Duelist Points (DP)"); }
-        frame(4, 56, 232, 90);
+        frame(4, 55, 232, 92);
         for (u32 i = 0; i < MENUS; i++) {
-            u32 y = 59 + 11 * i, c = i == here ? YELLOW : WHITE;
+            u32 y = 57 + 10 * i, c = i == here ? YELLOW : WHITE;
             if (i == here) text(10, y, YELLOW, ">");
             text(20, y, c, MENU[i]);
             switch (i) {
@@ -192,6 +195,7 @@ static u32 city_choice(void) {                                      // A was pre
     u32 i = room->cursor;
     switch (room->page) {
     case P_CITY: return DO_PAGE;
+    case P_NEWS: return DO_DONE;
     case P_QUESTS: return quest_done(i) && quest_open(i) ? DO_RECALL : 0;
     case P_QUEST: return stage_of(room->ware)->cards && (DECK_SIZE < 40 || b->reward != NOTHING) ? 0 : DO_QUEST;
     case P_CHALLENGES: return DECK_SIZE < 40 || against(city->challenge[i].rule, city->challenge[i].what) ? 0 : DO_CHALLENGE;

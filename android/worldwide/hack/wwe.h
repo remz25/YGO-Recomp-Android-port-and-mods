@@ -61,4 +61,6 @@ F(day_over_2, 0x697C, void, void);
 F(order, 0x264D0, void, u32, u32, u32, u32);    // a command of the duel
 F(song, 0x8BE7C, void, u32);
 F(sound, 0x8BE44, void, u32);
+F(normal_summon, 0x642F8, void, u32, u32, u32, u32, u32);           // player, place in the hand, zone, zones to Tribute, 1 = face-up in Attack Position
+F(special_summon, 0x64864, void, u32, const u32 *, u32, u32);
 #define MAP_NEW_DAY 0x0800D541                  // modes of the main loop

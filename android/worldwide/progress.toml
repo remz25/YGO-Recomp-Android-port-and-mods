@@ -1,0 +1,41 @@
+# Lifetime milestones of the player: what is counted, at which totals DP are paid, and how many. make_wwe.py checks it and puts it into the ROM.
+# The save remembers how many steps of each ladder were paid: keep the ladders' order, change no step that was given out, add new ones only at the end of a ladder.
+
+duel = 20                   # DP for every duel played to its end, won, lost or drawn; not after giving up
+
+# count: spells, traps, summons (Normal, Tribute, Flip and Special Summons), tributes (Tribute Summons, also counted as summons), fusions (Fusion Summons, also counted as summons),
+#        attacks (declared), duels
+[[ladder]]
+name = "Spell Specialist"
+count = "spells"
+steps = [[5, 50], [10, 75], [15, 100], [20, 125], [25, 150], [30, 175], [40, 200], [50, 250], [60, 300], [70, 350], [80, 400], [90, 450], [100, 500], [150, 600], [200, 750], [300, 1000], [400, 1250], [500, 1500]]
+
+[[ladder]]
+name = "Trap Specialist"
+count = "traps"
+steps = [[5, 25], [10, 40], [15, 50], [20, 65], [25, 75], [30, 90], [40, 100], [50, 125], [60, 150], [70, 175], [80, 200], [90, 225], [100, 250], [150, 300], [200, 375], [300, 500], [400, 625], [500, 750]]
+
+[[ladder]]
+name = "Monster Summoner"
+count = "summons"
+steps = [[5, 25], [10, 50], [15, 75], [20, 75], [25, 100], [50, 200], [75, 250], [100, 300], [150, 400], [200, 475], [300, 600], [400, 700], [500, 850]]
+
+[[ladder]]
+name = "Fusion Master"
+count = "fusions"
+steps = [[1, 50], [3, 100], [5, 150], [10, 300], [15, 450], [25, 750], [50, 1000]]
+
+[[ladder]]
+name = "Tribute Summoner"
+count = "tributes"
+steps = [[1, 25], [5, 75], [10, 125], [15, 200], [25, 350], [50, 725]]
+
+[[ladder]]
+name = "Battle Veteran"
+count = "attacks"
+steps = [[10, 50], [25, 100], [50, 200], [100, 350], [250, 800], [500, 1200]]
+
+[[ladder]]
+name = "Experienced Duelist"
+count = "duels"
+steps = [[5, 50], [10, 75], [25, 150], [50, 300], [100, 600], [250, 1100], [500, 1800]]

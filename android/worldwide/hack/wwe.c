@@ -82,7 +82,7 @@ typedef struct {
                                                                     // money: today DP of a duel of the game's own days, which count once the game has saved that owed_day has come
     u16 owed_day;                                                   // mat: boss + 1; back: colour of the cards' backs, for pictures.c; rank: the one last announced; challenge: being played
     u8 quest[3], told;                                              // quests.c: stages done of each; one bit for each that was announced
-    u8 later[8];                                                    // 0
+    u32 taken; u8 later[4];                                         // taken: DP of the second block (progress.h) that were handed over; later: 0
     u32 sum;
 } Block;
 _Static_assert(sizeof(Block) == 144 && __builtin_offsetof(Block, quest) == OLD_SIZE, "size");
@@ -100,11 +100,12 @@ typedef struct {
 _Static_assert(sizeof(Room) <= 0xC0, "cv is behind it");
 
 _Static_assert(__builtin_offsetof(Block, back) == 0x6F, "pictures.c knows it");
-static u32 sum_of(const Block *b, u32 n) {
+static u32 sum_bytes(const void *b, u32 n) {
     const u8 *p = (const u8 *)b; u32 s = 0x1505;
     while (n--) s = s * 33 + *p++;
     return s;
 }
+#define sum_of(b, n) sum_bytes(b, n)
 static u32 sum(const Block *b) { return sum_of(b, sizeof *b - 4); }
 static u32 good(const Block *b) { return b->mark == BLOCK_MARK && b->version == BLOCK_VERSION && sum(b) == b->sum; }
 static void read_save(u32 at, Block *b) {
@@ -122,6 +123,7 @@ static void store(void) {
     for (u32 i = 0; i < sizeof *b; i++) t[i] = ((u8 *)b)[i];
 }
 static u32 old_point(void);
+static void progress_load(void);
 static void load(void) {
     Block other;
     read_save(BLOCK_AT(0), b_);
@@ -130,11 +132,12 @@ static void load(void) {
     if (good(&other) && (!first || other.counter > b_->counter)) memcpy(b_, &other, sizeof other);
     else if (!first) memset(b_, 0, sizeof *b_), store();
     if (!b_->economy) b_->dp = b_->money * old_point(), b_->money = 0, b_->economy = 1;     // a save of build 0.5; written with the next change
+    progress_load();
 }
 // The game begins from the start: so do we.
 void new_game(void) {
     new_profile();
-    for (u32 i = 0; i < 0x200; i++) ((volatile u8 *)BLOCK_AT(0))[i] = 0;
+    for (u32 i = 0; i < 0x600; i++) ((volatile u8 *)BLOCK_AT(0))[i] = 0;
 }
 
 // A new game: the player has chosen one of the three boxes.
@@ -193,6 +196,10 @@ static void earn(u32 n);
 static u32 win_worth(void);
 static u32 city_title(void);
 static u32 quest_news(void);
+static u32 untold(void);
+static void counting_starts(void);
+static void counting_ends(u32 won, u32 ours, u32 duelist);
+#define P_NEWS 23                                                   // city.c
 struct City;
 static u32 something_new(void) {
     Block *b = b_;
@@ -235,7 +242,9 @@ static u32 something_new(void) {
         say(S_BOSS + LINES * (b->pending - 1) + INTRO, TO_WEEK);
         return 1;
     }
-    return quest_news();
+    if (quest_news()) return 1;
+    if (untold()) { room->after = TO_MAP; go(P_NEWS); return 1; }
+    return 0;
 }
 
 // ---- called from the day's list of the game ----
@@ -273,6 +282,7 @@ u32 map_duel_over(void) {
     u32 any = DUEL_DECK >> 6 == 1, won = any && !(ENCOUNTER & 1), dp = worth();
     u32 r = map_result();
     load();
+    counting_ends(any, 0, DUEL_INFO >> 12);
     if (any) owe(dp);
     if (won) { earn(win_worth()); if (b_->victories < 9999) b_->victories++; if (b_->pending) store(); }
     if (won && !b_->pending) {
@@ -293,6 +303,7 @@ static const u16 *quest_deck(void);
 static u32 ours(void) { extern u32 mode(void); return MODE_NOW == ((u32)mode | 1); }
 void make_deck(u32 deck) {                                          // 40 cards or more, so the game adds nothing against the player's own deck
     const u16 *c;
+    counting_starts();
     if (ours() && b_->playing == BOSS) { STYLE = 0xF; c = data->boss[room->boss].cards; }
     else if (ours() && b_->playing == QUEST) { STYLE = 0xF; c = quest_deck(); }
     else if (deck - 1 < LISTS) { c = data->list[deck]; STYLE = *c++; }
@@ -573,7 +584,7 @@ u32 mode(void) {
         break;
     case P_DUEL:
         field_spell();
-        if (duel_step()) { new_step(); duel_over(); }
+        if (duel_step()) { u32 won = DUEL_DECK >> 6 == 1; new_step(); duel_over(); counting_ends(won, 1, room->opponent); }
         break;
     case P_PACK:
         if (!room->step) {
