@@ -229,7 +229,7 @@ def news():
     p = progress(g); want = 200 + 250 + 25 + 75; check("the page comes, with 40 and 50 Spells, 5 Traps, 10 duels", ok and p["ladders"] == [8, 1, 0, 0, 0, 6, 2] and p["milestones"] == want and g.block()["dp"] == want + DUEL, (ok, p, g.block()["dp"]))
     c = g.chip(); g.press("a", 60); g.map(); g.run(60); g.shot(); check("  A: seen, back to the map", progress(g)["ladders_told"] == p["ladders"], progress(g)); h = T.Game(chip=g.chip()); h.run(200); check("  not again", h.page() != P_NEWS and h.map() and h.block()["dp"] == want + DUEL)
     h = T.Game(chip=c); ok = h.until(lambda: h.on(P_NEWS), "", 60, 10); h.press("a", 60); h.map(); h.run(60); check("  switched off on the page: shown again, not paid again", ok and h.block()["dp"] == want + DUEL and progress(h)["earned"] == want + DUEL, (ok, h.block()["dp"]))
-    g = h; Q.page(g, P_CITY); g.shot(); g.press("up", 20); g.shot(); g.press("a", 60); g.press("up", 12); g.press("a", 60); ok = g.until(lambda: g.on(P_RECORDS), "", 20); g.shot(); check("Battle City, Duelist Profile, Duelist Records", ok); g.press("b", 60); g.press("b", 60); check("  B leads back to its line", g.until(lambda: g.on(P_CITY), "", 20) and g.u8(CURSOR) == 8, g.u8(CURSOR))
+    g = h; Q.page(g, P_CITY); g.shot(); g.press("up", 20); g.shot(); g.press("a", 60); g.press("up", 12); g.press("a", 60); ok = g.until(lambda: g.on(P_RECORDS), "", 20); g.shot(); check("Battle City, Duelist Profile, Duelist Records", ok); g.press("b", 60); g.press("b", 60); check("  B leads back to its line", g.until(lambda: g.on(P_CITY), "", 20) and g.u8(CURSOR) == 9, g.u8(CURSOR))
     g = game(3, record({n: 0 for n in NAMES})); g.map(); Q.page(g, P_CITY); g.press("up", 20); g.press("a", 90); g.shot(); g.sheet("progress_pages", 4)
 
 

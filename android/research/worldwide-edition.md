@@ -34,6 +34,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | The Winged Dragon of Ra and his quest | implemented, tested |
 | The Pharaoh's Challenge: four duels in a row, Atem last; two titles, golden card back, five cards | implemented, tested |
 | 11 themed cards (Cyber Dragon and his Fusions, Power Bond, Ancient Gear Golem, six Monarchs) and nine themed duelists who give them | implemented, tested |
+| Full run of build 0.10 | 224 parts, 1372 checks, no failure left (one check expected the old menu line, was corrected and its part repeated) |
 | Duelist Level 1 to 100, 16 titles, 24 feats (7 of them hidden), lifetime milestones, collection rewards, 28 exclusive packs, Duelist Profile | implemented; full run of build 0.9: 157 parts, 1038 checks, no failure left (5 parts failed at first through expectations of the tests, not the game, and were repeated) |
 
 Data: [expanded.toml](../worldwide/expanded.toml) (bosses, Championship), [opponents.toml](../worldwide/opponents.toml) (the others' decks), [convergence.toml](../worldwide/convergence.toml) (added cards), [starter_decks.toml](../worldwide/starter_decks.toml), [city.toml](../worldwide/city.toml) (Battle City). Code: [worldwide/hack](../worldwide/hack). What was found out before: `worldwide/audit`.
