@@ -72,7 +72,7 @@ float black_hole(float t, std::uint32_t sample) {
 
 float wind(float t, std::uint32_t sample) {
     const float white = noise(sample + 31u);
-    const float whistle = 0.035f + 0.03f * std::sin(t * 9.0f) + 0.02f * std::sin(t * 23.0f);
+    const float whistle = std::max(0.004f, 0.035f + 0.03f * std::sin(t * 9.0f) + 0.02f * std::sin(t * 23.0f));    // below 0 the filter runs away
     low += (white - low) * whistle;
     mid += (low - mid) * 0.01f;
     return (low - mid) * 2.6f * ease((t + 0.35f) / 0.45f) * (1 - ease((t - 0.35f) / 0.6f));

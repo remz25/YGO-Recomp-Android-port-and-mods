@@ -5,10 +5,10 @@ cards of a duel and, with the ROM of Worldwide Edition (USA), the boss music.
     pip install numpy
     python3 gba/make_gba.py wct2004_europe.gba out.gba [worldwide_edition.gba]
 
-Without the music it has 16 MB, with it 32 MB. The result holds both games: it is for the owner of the ROMs and belongs neither in this
+It has 32 MB. The result holds both games: it is for the owner of the ROMs and belongs neither in this
 repository nor anywhere public. How it works: research/gba-rom.md.
 """
-import hashlib, pathlib, struct, sys
+import hashlib, lzma, pathlib, struct, sys
 import numpy as np
 import effects
 
@@ -18,6 +18,7 @@ PATCH = HERE.parent / "payload/mods/card-patches/BYWP/new-cards.ips"
 SHA1 = "97a2e7cf6613538216dc807ae5ed92eaa4b9d7a8"
 CARDS, PALETTES, PICTURES, PICTURE_SIZE = 1138, 0x9A34C, 0xBDC4C, 4320
 CODE_AT, TRACKS_AT, EFFECTS_AT, THUMBS_AT, PICTURES_AT, MUSIC_AT = 0xDC0000, 0xDD0000, 0xDD0020, 0xE00000, 0xE80000, 0x1000000
+FILMS_AT, STUBS_AT = 0x1800000, 0xDD0800        # the other animations, by films.py; the way into them
 W, H, COLOURS = 16, 25, 11                      # hack.c: Thumb
 RATE, BLOCK = 16777216 / 798, 16                # the game's sound driver
 LOUDNESS = 15.0                                 # of 127, about as loud as the game's own duel music
@@ -100,6 +101,24 @@ def music(rom, at):
     return table, bytes(data)
 
 
+def stub(routine, there, film_step):
+    """Thumb code that asks film_step(effect, routine) first; if that is not 0 the effect has to wait, else it goes on as ever."""
+    code = [0xB507, 0x490A, 0x4B0A, 0xF000, 0xF806,                     # push {r0-r2, lr}; ldr r1, =routine; ldr r3, =film_step; bl 1f
+            0x0003, 0xBC07, 0x2B00, 0xD002,                             # movs r3, r0; pop {r0-r2}; cmp r3, #0; beq 2f
+            0xBC08, 0x2080, 0x4718,                                     # pop {r3}; movs r0, #0x80; 1: bx r3
+            0xBC08, 0x469E]                                             # 2: pop {r3}; mov lr, r3; then what our jump took the place of
+    on = [0xB403, 0x4803, 0x9001, 0xBD01]                               # push {r0, r1}; ldr r0, =routine + 8; str r0, [sp, #4]; pop {r0, pc}
+    return struct.pack("<14H", *code) + there + struct.pack("<4H3I", *on, routine, film_step, routine + 8 | 1)
+
+
+# The first 8 bytes of each effect's routine; nothing in them depends on where it stands.
+ROUTINES = {0x42C14: "70b5051c04202979", 0x47F44: "f0b5474680b481b0", 0x464CC: "30b583b0041c0420", 0x44460: "70b5061c04203179",
+            0x47BA8: "f0b557464e464546", 0x46584: "10b5021c00230420", 0x42F40: "f0b5071c04203979", 0x460E0: "f0b5474680b4051c",
+            0x451E0: "f0b5474680b4041c", 0x43A4C: "f0b5474680b4041c", 0x4776C: "10b5041c0a1c0420", 0x462CC: "f0b5051cae79e888",
+            0x50204: "30b5031c9d79d888", 0x4767C: "f0b5051c04202979", 0x45E18: "00b5011c04200a79", 0x42DE4: "30b5041c04202179",
+            0x48C1C: "f0b54f464646c0b4"}
+
+
 def main():
     if len(sys.argv) not in (3, 4):
         sys.exit(__doc__)
@@ -132,12 +151,25 @@ def main():
     drawings, sound = effects.raigeki(), effects.thunder()
     lay(PICTURES_AT, drawings + sound)
     lay(EFFECTS_AT, struct.pack("<3I", *(0x8000000 + PICTURES_AT + n for n in (0, len(drawings), len(drawings) + len(sound)))))
+    films = lzma.decompress((HERE / "films.xz").read_bytes())
+    wanted = set()
+    for at in range(0, len(films), 24):
+        if not u32(films, at): break
+        wanted.add(u32(films, at) - 0x8000000)
+    assert wanted == set(ROUTINES)
+    for n, (at, there) in enumerate(ROUTINES.items()):
+        expect(at, there)
+        lay(STUBS_AT + 64 * n, stub(0x8000000 + at, bytes(out[at:at + 8]), u32(code, 4 * 10)))
+        out[at:at + 8] = bytes.fromhex("004b1847") + struct.pack("<I", 0x8000000 + STUBS_AT + 64 * n | 1)
+    lay(EFFECTS_AT + 12, struct.pack("<I", 0x8000000 + FILMS_AT))
     if len(sys.argv) == 4:
         table, data = music(pathlib.Path(sys.argv[3]).read_bytes(), MUSIC_AT)
         lay(TRACKS_AT, table)
         out += data
-        assert len(out) <= 0x2000000
-        out += bytes(0x2000000 - len(out))
+        assert len(out) <= FILMS_AT
+    out += bytes(FILMS_AT - len(out)) + films
+    assert len(out) <= 0x2000000
+    out += bytes(0x2000000 - len(out))
     pathlib.Path(sys.argv[2]).write_bytes(out)
     print(f"wrote {sys.argv[2]} ({len(out) >> 20} MB)")
 

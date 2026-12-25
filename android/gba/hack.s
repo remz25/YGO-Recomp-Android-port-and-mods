@@ -7,6 +7,7 @@
         .word   sprite_face_hook, field_face_hook, draw_field_hook, add_sprite_hook, add_scaled_hook, upload_hook, mix_entry, raigeki_hook
 next_sprite_face:       .word   0
 next_field_face:        .word   0
+        .word   film_step                       @ the routines' own jumps are made by make_gba.py
 
 @ The mixer, and with it this address, is in every save state: it has to stay the same from version to version.
         .org    0x100

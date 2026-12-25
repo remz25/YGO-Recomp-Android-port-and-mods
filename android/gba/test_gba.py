@@ -1,6 +1,8 @@
 """Test of the ROM that make_gba.py makes, in mGBA.
 
-    python3 gba/test_gba.py out.gba saved_game.sav [field.png]
+    python3 gba/test_gba.py out.gba saved_game.sav [music|raigeki|films1|films2|pictures|deck ...] [sheet.png]
+
+Without a name everything is tested, one after the other; the parts do not need each other and can run at the same time.
 
 The save must hold a campaign whose first opponent, Tea, can be chosen. Deck, opponent, mode and cards are then written into the running duel.
 """
@@ -190,11 +192,11 @@ def raigeki(game, film=None):
         lights, sounds, shots, before = [], [], [], None
         for i in range(700 if not record else 420):
             blend = game.r(BLEND, 2)
-            if not lights or blend >> 8 != 0x2F: kept = (C.string_at(game.at(COLOURS), 512), blend)
+            if not lights or blend != 0x2F00: kept = (C.string_at(game.at(COLOURS), 512), blend)
             if skip is not None and lights.count(True) == skip: game.keys = {KEYS["B"]}
             sounds.append(game.step(1))
             game.keys = set()
-            on = game.r(BLEND, 2) >> 8 == 0x2F
+            on = game.r(BLEND, 2) == 0x2F00
             if on and not any(lights): before = kept
             if not on and lights and lights[-1]: after = (C.string_at(game.at(COLOURS), 512), game.r(BLEND, 2))
             lights.append(on)
@@ -224,12 +226,118 @@ def raigeki(game, film=None):
     if film: return play([], [0, 1, 2, 3, 4], opponent=5, record=True)
 
 
+def films(game, part, sheet=None):
+    """The other animations: Raigeki is activated, then its place in the chain is given to the card. Those with a target need a real duel: deck()."""
+    CHAIN, COUNT = 0x0201A8E0, 0x0201AA20
+    number = [100, 146, 233, 312, 401, 100, 146, 233, 312, 401]
+    table, entries = struct.unpack_from("<I", game.rom, 0xDD002C)[0] - 0x8000000, []
+    while struct.unpack_from("<I", game.rom, table + 24 * len(entries))[0]: entries.append(struct.unpack_from("<I2H4I", game.rom, table + 24 * len(entries)))
+    loud = {hex(e[0]): np.frombuffer(game.rom[table + e[5]:table + e[6]], np.int8).astype(float) for e in entries}
+    check("the sounds: none silent, none cut off", all(5 < s.std() < 30 and np.mean(abs(s) > 105) < 0.01 for s in loud.values()), {k: round(s.std()) for k, s in loud.items()})
+    resolve = {}                                # Konami ID -> routine
+    for k in range(742):
+        i, routine = struct.unpack_from("<2I", game.rom, 0xC4313C + 24 * k)
+        resolve[i] = routine & ~1
+    jobs, rows = [], []
+    for routine, card, aimed, you, other, _, _ in entries:
+        for n in range(1, 1139):
+            i = struct.unpack_from("<H", game.rom, 0x99A64 + 2 * n)[0]
+            if resolve.get(i) == routine and card in (0, i) and i not in (0x132D, 0x12FC, 0x138D):
+                jobs += [(n, 0, you)] + ([(n, 1, other)] if other != you else [])
+                break
+    def look(): return [C.string_at(game.at(0x05000000), 1024), game.r(0x04000050, 2), game.r(0x04000052, 2)]
+    def play(n, caster, negated=0, skip=0):
+        game.load()
+        for player in (0, 1):
+            for z in range(9): game.w(ZONE(player, z), struct.pack("<HB5xBxBBB", number[z], 4, 0, 2, 0, 0))
+        for key in ("A", "right", "right"): game.press(key, 30)
+        game.press("A", 0)
+        t = 0
+        while not game.r(COUNT) and t < 200: game.step(1); t += 1
+        game.w(CHAIN, struct.pack("<H", n))
+        game.w(CHAIN + 2, game.r(CHAIN + 2) | caster)
+        if negated: game.w(CHAIN + 4, game.r(CHAIN + 4) | 4)
+        on, before, after, shots = 0, None, None, []
+        for _ in range(260 if negated else 420):
+            old = look()
+            game.keys = {KEYS["B"]} if skip and on == skip else set()
+            game.step(1)
+            if game.r(0x04000050, 2) == 0x2F00:
+                if not on: before = old
+                on += 1
+                if sheet and on % 8 == 5: shots.append(game.image())
+            elif on: after = look(); break
+        game.keys = set()
+        if shots: rows.append(shots)
+        return on, before is not None and before == after
+    for n, caster, film in jobs[part::2]:
+        length = struct.unpack_from("<H", game.rom, table + film)[0]
+        on, same = play(n, caster)
+        at = 0x56E00C + struct.unpack_from("<I", game.rom, 0x58ACF4 + 24 * (n - 1) + 4)[0]
+        name = game.rom[at:game.rom.index(b"\0", at)].decode("latin1")
+        check(f"{name}{' by the opponent' if caster else ''}: shown to its end without a lost frame, colours and blending as before", on == length and same, on, length)
+    n = jobs[part][0]
+    check("negated: nothing is shown", play(n, 0, negated=1)[0] == 0)
+    on, same = play(n, 0, skip=9)
+    check("B ends it at once", 9 <= on < 13 and same, on)
+    if sheet: strip(rows, sheet)
+
+
+def strip(rows, path):
+    from PIL import Image
+    wide = max(len(r) for r in rows)
+    out = Image.new("RGB", (wide * 242, len(rows) * 162))
+    for y, row in enumerate(rows):
+        for x, image in enumerate(row): out.paste(image, (x * 242, y * 162))
+    out.save(path)
+
+
+def deck(rom, save, sheet=None):
+    """Whole cards, played by the buttons: Mystical Space Typhoon, Change of Heart, Pot of Greed."""
+    rows = []
+    plays = {"Mystical Space Typhoon": ["left", "A", "A", "up", "up", "up", "right", "A", "left", "down", "A", "left", "down", "A"], "Change of Heart": ["A", "right", "A", "A", "A", "A", "A"], "Pot of Greed": []}
+    for name, keys in plays.items():
+        put = lambda g, z, card: Game.w(g, ZONE(1, z), struct.pack("<HB5xBxBBB", card, 4, 0, 2, 0, 0))
+        class Only(Game):                       # a deck of forty times this card; the opponent has cards from the first look on
+            def number(self, _): return Game.number(self, name)
+            def w(self, a, value, n=1):
+                Game.w(self, a, value, n)
+                if a == ZONE(1, 0) and isinstance(value, bytes): put(self, 6, 743)
+        game = Only(rom, save)
+        for z, card in enumerate((100, 146, 233, 312, 401)): put(game, z, card)
+        put(game, 6, 743)
+        for key in ("A", "right", "right"): game.press(key, 30)
+        game.press("A", 40)
+        on, shots = 0, []
+        for i in range(1000):
+            game.keys = {KEYS[keys[i // 60]]} if not on and 30 <= i % 60 < 34 and i // 60 < len(keys) else set()
+            game.step(1)
+            if game.r(0x04000050, 2) == 0x2F00:
+                on += 1
+                if on % 8 == 5: shots.append(game.image())
+            elif on: break
+        rows.append(shots)
+        game.step(300)
+        theirs = [z for z in range(10) if game.r(ZONE(1, z), 2) & 0x7FFF]
+        mine = [game.r(ZONE(0, z), 2) & 0x7FFF for z in range(10)]
+        done = {"Mystical Space Typhoon": theirs == [0, 1, 2, 3, 4], "Change of Heart": theirs == [1, 2, 3, 4, 6] and mine[0] == 100, "Pot of Greed": theirs == [0, 1, 2, 3, 4, 6] and not any(mine)}[name]
+        check(f"{name} in a real duel: shown, then the card does what it says", 40 < on < 70 and done, on, theirs, mine)
+    if sheet: strip(rows, sheet)
+
+
 def main():
-    game = Game(open(sys.argv[1], "rb").read(), open(sys.argv[2], "rb").read())
-    if struct.unpack_from("<I", game.rom, 0xDD0000)[0]: music(game)
-    else: print("no music in this ROM")
-    raigeki(game)
-    if len(sys.argv) > 3: pictures(game, sys.argv[3])
+    parts = [a for a in sys.argv[3:] if not a.endswith(".png")] or ["music", "raigeki", "films1", "films2", "deck", "pictures"]
+    sheet = next((a for a in sys.argv[3:] if a.endswith(".png")), None)
+    rom, save = open(sys.argv[1], "rb").read(), open(sys.argv[2], "rb").read()
+    game = Game(rom, save) if parts != ["deck"] else None
+    if "music" in parts:
+        if struct.unpack_from("<I", rom, 0xDD0000)[0]: music(game)
+        else: print("no music in this ROM")
+    if "raigeki" in parts: raigeki(game)
+    for n in (0, 1):
+        if f"films{n + 1}" in parts: films(game, n, sheet)
+    if "pictures" in parts: pictures(game, sheet or "field.png")
+    if "deck" in parts: deck(rom, save, sheet)
     sys.exit(check.failed)
 
 
