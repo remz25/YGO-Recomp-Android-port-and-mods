@@ -15,9 +15,10 @@ sys.path.insert(1, os.path.join(HERE, "../gba"))
 import make_gba
 import animations, boxes, stats
 import sources
-import opponents
+import opponents, opening
 CODE, CODE_LIMIT, DATA, END = 0xD60000, 0xD80000, 0xBD0000, 0xC00000      # CODE: hack/wwe.ld
 ICON = 0xD5FF00                                                    # the DIVINE icon of the duel, in front of CODE
+OPENING = 4 * 69                                                    # where hack/stubs.s lists the routines of the opening
 THUMBS = 0xD10000                                                   # pictures.c too
 FRAME = 0xD00000                                                    # hack/stubs.s knows it too
 IDS, NUMBERS, STATS, NAMES, CARDS = 0x833C80, 0x8355FC, 0x832B84, 0x385524, 1086
@@ -350,6 +351,13 @@ def patch(rom):
         assert len(where[old]) == 1, hex(old)
         for p in where[old]: pointer(p, old, new)
     boxes.lay(rom, BOXES, [d["box"] for d in starters], picture)
+    # ---- the opening: the thanks instead of the makers' logos, and our title ----
+    b = opening.data()
+    if bytes(rom[opening.AT:opening.AT + len(b)]).strip(b"\0\xff"): sys.exit("The space for the opening is not free.")
+    rom[opening.AT:opening.AT + len(b)] = b
+    thanks, *title = struct.unpack_from("<5I", code, OPENING)
+    pointer(0x2284E0, 0x80002F1, thanks)                           # after the start's own preparation; the other two logos never come: the tribute goes on to the title
+    for i, (old, new_) in enumerate(zip((0x8000A8D, 0x8000AE5, 0x8000BC1, 0x8000B91), title)): pointer(0x2285F4 + 4 * i, old, new_)
     return bytes(rom)
 
 

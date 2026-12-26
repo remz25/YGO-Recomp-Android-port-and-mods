@@ -9,6 +9,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 
 | | State |
 |---|---|
+| The opening: a thank-you to Kazuki Takahashi in place of the makers' logos, then the title *Yu-Gi-Oh! Battle City Worldwide Edition* with Press Start, New Game and Continue | implemented, tested |
 | Overview of the week (SELECT on the map) | implemented, tested |
 | Shadow Encounters: 9 bosses with a deck, a field, a Field Spell, a pack and Convergence Monsters of their own; the first victory gives a Convergence Monster for certain | implemented, tested |
 | Grand Championship: groups, semi-finals, final best of three; an interrupted duel is replayed; never a Convergence Monster as prize | implemented, tested |
@@ -275,6 +276,21 @@ worth the damage of the End Phase.
 An empty pointer in the icon table freezes the game: found with Slifer in the list of Monster Reborn, mended.
 
 **Code** moved from 0xBC0000 to 0xD60000: 128 KB, 90 KB used. The data (0xBD0000) has 128 KB now, up to 0xBFFFFF.
+
+## The opening
+
+`hack/opening.c`, pictures by `worldwide/opening.py` from the two supplied ones (1671x941), tests in `test_opening.py`.
+
+**How the original starts.** The main loop's first mode, 0x08000764, goes through the list at 0x082284DC: preparation, "Licensed by Nintendo", Konami, Konami Computer Entertainment Japan; the last one's last step sets the mode to the title, 0x08000F64,
+with the list at 0x082285F0: look at the save (0x080009F8), picture (0x08000A8C), fade in (0x08000AE4), choice (0x08000BC0), fade out (0x08000B90), the warning before a save is deleted (0x08000C9C), the beginning of a campaign (0x08000EB0).
+A step returns 1 when it is over. 0x02014F7E: bit 0 there is a good save, bit 1 Continue is chosen. The game has no keys for a reset.
+
+**What is changed.** One pointer in the first list, four in the second. The save check, the warning and the beginning of a campaign are the game's own. No byte of the save is used and no memory outside the steps' own counters.
+
+**Pictures.** Mode 4, 240x160 in 256 colours: 239 for the picture, 8 for letters that light up. Both pictures are made smaller by the same factor both ways (0.148; 3 or 4 of 247 columns are cut at each side); a dark bar fills the 21 lines that are left. Written anew
+because it would be too small: the message (the supplied picture had other words), the prompts, the small line under the title. The names, the logo and the signature are the picture's. LZ77 at 0x1A00000, 88 KB; unpacked by the console's own routine.
+
+**Keys.** The thanks take A only, a second after they are complete, and only when it is pressed anew. The title takes Start only; then Left, Right, A, and B back.
 
 ## Duelist Level, titles, feats, milestones, collection rewards
 

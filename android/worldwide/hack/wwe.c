@@ -487,6 +487,7 @@ static void more_load(void) {
     }
 }
 #include "converge.c"
+#include "opening.c"
 static const u16 *quest_deck(void) { return b_->playing == EVENT_ ? bout_now()->cards : b_->playing == PHARAOH ? trial_duel()->cards : b_->playing == THEMED ? city->duel[room->ware].cards : stage_of(room->ware)->cards; }
 static u32 win_worth(void) { return city->win; }
 static u32 city_title(void) { return city->title; }
