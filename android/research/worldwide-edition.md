@@ -41,6 +41,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | Events: one a week, eight special ones; weekly tasks; boss trials (`events.toml`, `hack/events.c`) | implemented, tested |
 | Computer opponents that look for the winning blow, use Monarchs for their effect, plan Power Bond, and have a style each (`styles.toml`, `hack/ai.c`) | implemented, tested |
 | Balance: a gentler start of the bosses, cheaper Convergence Monsters, see "Balance" | implemented, measured |
+| Full run of build 0.13 (the opening) | 289 parts, 1734 checks, no failure left; `test_opening.py` 42 checks. 7 parts failed at first because the tests pressed blindly through the old title and closed the next page; corrected and repeated on the same build |
 | Full run of build 0.12 | 289 parts, 1734 checks, no failure left. One check expected the original's way to attack from an opponent who now plays defensively, 26 compared a number that now also holds the style: tests corrected, repeated on the same build |
 | Full run of build 0.11 | 238 parts, no failure left (14 failed at first through the tests, not the game: a save read before it was written, a name missing in a table; corrected and repeated on the same build) |
 | Full run of build 0.10 | 224 parts, 1372 checks, no failure left (one check expected the old menu line, was corrected and its part repeated) |

@@ -112,10 +112,24 @@ class Game:
         self.chip_at = l.retro_get_memory_data(0)
         C.memmove(self.chip_at, chip.ljust(0x8000, b"\0"), 0x8000)
         self.run(600)
+        if self.opening():                                          # Continue, or New Game without a save; no key more than that
+            self.press("a", 0)
+            for _ in range(90):
+                if self.mode() in ("map", "day", "ours"): break
+                self.run()
         for _ in range(12):
             if self.mode() in ("map", "day", "ours"): break
             self.press("start", 30); self.press("a", 30)
 
+    def opening(self):                                              # from the thanks to the choice between New Game and Continue; False: a build without them
+        step = lambda: (self.u32(0x03000450), self.u8(0x030048B8), self.u8(0x03004898))
+        if step() != (0x8000765, 1, 3): return False
+        for key, want in (("a", (0x8000F65, 3, 0)), ("start", (0x8000F65, 3, 1))):
+            self.press(key, 0)
+            for _ in range(200):
+                if step() == want: break
+                self.run()
+        self.run(10); return True
     def run(self, n=1, *k):
         self.keys = {KEYS[x] for x in k if x}
         for _ in range(n): self.core.retro_run()

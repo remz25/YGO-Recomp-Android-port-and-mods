@@ -18,7 +18,8 @@ def starter(box):
     g = Fresh.__new__(Fresh)
     try: g.__init__(chip=bytes(0x8000))
     except StopIteration: pass
-    for i in range(14): g.press("start" if i < 2 else "a", 60)      # the announcer
+    g.opening()
+    for i in range(11): g.press("a", 60)                             # New Game, the announcer
     g.press("a", 90)
     if box != 1: g.press("left" if box == 0 else "right", 40)
     g.shot(); g.press("a", 60); g.shot()

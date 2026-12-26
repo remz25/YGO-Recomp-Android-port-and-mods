@@ -1,4 +1,4 @@
-> **Looking for the GBA patch *Worldwide Edition Expanded*?** [Download and instructions](worldwide/download/README.md)
+> **Looking for the GBA patch *Battle City Worldwide Edition*?** [Download and instructions](worldwide/download/README.md)
 
 # WCT 2004 on Android
 

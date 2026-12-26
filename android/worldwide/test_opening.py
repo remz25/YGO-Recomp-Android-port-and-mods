@@ -20,6 +20,7 @@ class Boot(T.Game):
     """Switched on, no key pressed."""
     quiet = True
     def __init__(self, chip, rom=None): T.ROM = rom or ROM; super().__init__(chip=chip); self.quiet = False
+    def opening(self): return not self.quiet and super().opening()
     def run(self, n=1, *k):
         if not self.quiet: super().run(n, *k)
     def mode(self): return "map" if self.quiet else super().mode()
