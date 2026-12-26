@@ -1,3 +1,5 @@
+> **Looking for the GBA patch *Worldwide Edition Expanded*?** [Download and instructions](worldwide/download/README.md)
+
 # WCT 2004 on Android
 
 ## Install
