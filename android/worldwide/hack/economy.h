@@ -22,6 +22,8 @@ typedef struct Quest { const char *name; const Stage *stage; u16 wins, card, ope
 // ../themed.toml. text, prize: lines of the page; cards: the deck; reward: card numbers, 0 ends
 typedef struct ThemedDuel { const char *name, *text, *prize; const u16 *cards, *reward; u16 say, won, lost; u8 duelist, deck, wins, spare[3]; } ThemedDuel;
 // ../pharaoh.toml. pack: five card numbers; the rest: dialogues
+// ../masters.toml. card: its numbers, 0 ends; need: victories with it
+typedef struct Master { ThemedDuel duel; const char *name; const u16 *card; u16 opens; u8 need, spare; } Master;
 typedef struct Pharaoh { const ThemedDuel *trial; const u16 *pack; u16 opens, draw, interrupted, ending; u8 place, look, spare[2]; } Pharaoh;
 static void balance(void);
 static u32 wares(void);

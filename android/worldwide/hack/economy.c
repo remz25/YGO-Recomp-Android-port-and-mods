@@ -254,14 +254,14 @@ static void draw_ask(void) {
 }
 static void draw_done(void) {
     u32 x;
-    frame(20, 40, 200, 72);
+    frame(20, 40, 200, room->page == P_GOT && b_->card[4] ? 84 : 72);
     if (room->page == P_GOT) {
-        u32 god = b_->card[0] - SLIFER <= OBELISK - SLIFER || b_->card[0] == RA;
+        u32 god = b_->card[0] == SLIFER || b_->card[0] == OBELISK || b_->card[0] == RA, more = b_->card[4] ? 12 : 0;      // five cards need a line more
         const u16 *c = b_->card;
         title(god ? "A GOD IS WITH YOU" : room->merchant == 255 ? "REWARD" : "PURCHASE"); balance();
         text(32, 46, WHITE, "You received:");
         for (u32 i = 0; i < PACK && c[i]; i++) text(32, 60 + 10 * i, YELLOW, economy->card[c[i]]);
-        text(32, 98, GREY, c[1] ? "They are in your trunk." : "It is in your trunk.");
+        text(32, 98 + more, GREY, c[1] ? "They are in your trunk." : "It is in your trunk.");
         help("A Go on");
         return;
     }
@@ -311,6 +311,7 @@ static void economy_leave(void) {
 
 #include "quests.c"
 #include "duels.c"
+#include "masters.c"
 #include "pharaoh.c"
 
 // ---- the map ----

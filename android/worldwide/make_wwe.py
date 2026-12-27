@@ -121,7 +121,7 @@ def patch(rom):
                               ids([way("boss", b["name"])] + cards + own), ids([card(c) for c in b["theme"]]), ids([card(c) for c in b.get("convergence", [])]))
         speeches += [speech(b["duelist"], b[w]) for w in ("intro", "beaten", "wins", "draw", "again", "friend")]
     quests, more = quest_data(rom, config, duelists, card, ids, string, put, speech, len(speeches), limit, number, new, lambda k: u8_deck(rom, k)); speeches += more
-    duels, more = duel_data(rom, config, duelists, card, ids, string, put, speech, len(speeches), limit, number, new, lambda k: u8_deck(rom, k)); speeches += more
+    duels, masters, more = duel_data(rom, config, duelists, card, ids, string, put, speech, len(speeches), limit, number, new, lambda k: u8_deck(rom, k)); speeches += more
     happenings, more = events_data(rom, city, config, duelists, card, ids, string, put, speech, len(speeches), new, lambda k: u8_deck(rom, k)); speeches += more
     table = put(struct.pack(f"<{len(speeches)}I", *speeches))
     names = [string(n) for n in duelists]
@@ -129,7 +129,7 @@ def patch(rom):
     for i, b in enumerate(config["boss"]): sources.note("boss", i, [card(c) for c in b["convergence"]])
     head = struct.pack("<I4B", 0x44455857, config["wins"], config["weeks"], len(config["boss"]), config["first_wins"]) + bosses.ljust(16 * 36, b"\0")
     head += struct.pack("<24I", *names) + bytes([0] + [config["strength"][n] for n in duelists[1:]]) + struct.pack("<3I", table, len(speeches), put(struct.pack(f"<{len(lists)}I", *lists)))
-    whole = city_data(rom, city, config, number, new, duelists, card, ids, string, put, lambda n: field(n)) + quests + duels + struct.pack("<I", put(happenings)) + bytes(4)
+    whole = city_data(rom, city, config, number, new, duelists, card, ids, string, put, lambda n: field(n)) + quests + duels + struct.pack("<I", put(happenings)) + masters + bytes(4)
     head_city, city_size = put(whole), len(whole)
     head += struct.pack("<I", head_city)
     starters = tomllib.load(open(os.path.join(HERE, "starter_decks.toml"), "rb"))["deck"]
@@ -434,17 +434,17 @@ def duel_data(rom, config, duelists, card, ids, string, put, speech, first, limi
     def say(actor, words): said.append(speech(actor, words)); return first + len(said) - 1
     opens = say(t["speaker"], t["opens"])
     if len(t["duel"]) > 9 or [q["wins"] for q in t["duel"]] != sorted(q["wins"] for q in t["duel"]): sys.exit("themed.toml: nine duels at most, in the order in which they open.")
-    def duel(q, reward):
+    def duel(q, reward, style="themed"):
         deck = q["deck"]; main = sum(n for c, n in deck.items() if word(c) >> 18 & 3 != 2 or word(c) >> 20 & 31 > 20)
         if not 40 <= main <= 60: sys.exit(f"{q['name']}: {main} cards; 40 to 60 are needed.")
         for c, n in deck.items():
             if n > (limit(card(c)) if number[c] <= CARDS else 3): sys.exit(f"{q['name']}: {n} x {c}; the game would throw out all of them.")
             if (word(c) >> 20 & 31 > 20 or word(c) >> 18 & 3 == 1) and c not in played: sys.exit(f"{q['name']}: was never seen in the computer's hands: {c}")
-        if reward and (not 1 <= len(q["reward"]) <= 5 or not set(q["reward"]) <= set(themed) & set(deck)): sys.exit(f"{q['name']}: the reward must be themed cards of its own deck.")
-        for line, wide in ((q["name"], 140 if not reward else 100), (q["text"], 220), (q.get("prize", ""), 185)):
+        if reward and (not 1 <= len(q["reward"]) <= 5 or style == "themed" and not set(q["reward"]) <= set(themed) & set(deck)): sys.exit(f"{q['name']}: the reward: one to five, themed cards of its own deck.")
+        for line, wide in ((q["name"], 140 if not reward or style == "master" else 100), (q["text"], 220), (q.get("prize", ""), 185)):
             if width(rom, line) > wide: sys.exit(f"{q['name']}: too wide for the page: {line}")
         k = duelists.index(q["opponent"])
-        return struct.pack("<5I3H6B", string(q["name"]), string(q["text"]), string(q.get("prize", "")), ids([way("themed", q["name"], "balanced")] + [card(c) for c, n in deck.items() for _ in range(n)]), ids([card(c) for c in q["reward"]]) if reward else 0,
+        return struct.pack("<5I3H6B", string(q["name"]), string(q["text"]), string(q.get("prize", "")), ids([way(style, q["name"], "balanced")] + [card(c) for c, n in deck.items() for _ in range(n)]), ids([card(c) for c in q["reward"]]) if reward else 0,
                            *(say(q.get("speaker", q["opponent"]), q[w]) for w in ("say", "won", "lost")), k, music(k), q.get("wins", 0), 0, 0, 0)
     duels = b"".join(duel(q, True) for q in t["duel"])
     for i, q in enumerate(t["duel"]): sources.note("themed", i, [card(c) for c in q["reward"]])
@@ -453,7 +453,15 @@ def duel_data(rom, config, duelists, card, ids, string, put, speech, first, limi
     words = [say(p["speaker"], p[w]) for w in ("opens", "draw", "interrupted", "ending")]
     places = tomllib.load(open(os.path.join(HERE, "economy.toml"), "rb"))["map"]["places"]
     pharaoh = struct.pack("<2I4H4B", put(b"".join(duel(q, False) for q in p["trial"])), ids([card(c) for c in p["cards"]]), *words, places.index(p["place"]), PHARAOH_LOOK, 0, 0)
-    return struct.pack("<I2BH", put(duels), len(t["duel"]), 0, opens) + struct.pack("<I", put(pharaoh)), said
+    masters = tomllib.load(open(os.path.join(HERE, "masters.toml"), "rb"))["master"]; out = b""
+    called = lambda n: bytes(rom[added_cards.ENGLISH + 64 * n:added_cards.ENGLISH + 64 * n + 64]).split(b"\0")[0].decode("latin1").strip()
+    if len(masters) > 8: sys.exit("masters.toml: eight at most.")
+    for i, q in enumerate(masters):
+        if set(q["reward"]) & set(new) or not 1 <= q["need"] <= 250 or width(rom, q["card"]) > 100: sys.exit(f"{q['name']}: the reward must be cards of the game; need: 1 to 250")
+        copies = [n for n in range(1, max(new.values()) + 1) if called(n) == q["card"]]
+        out += duel(q, True, "master") + struct.pack("<2IH2B", string(q["card"]), ids(copies), say(q["opponent"], q["opens"]), q["need"], 0)
+        sources.note("master", i, [card(c) for c in q["reward"]])
+    return struct.pack("<I2BH", put(duels), len(t["duel"]), 0, opens) + struct.pack("<I", put(pharaoh)), struct.pack("<2I", put(out), len(masters)), said
 
 
 def progress_data(rom, string, put, card, ids, number, new):
@@ -508,7 +516,7 @@ def progress_data(rom, string, put, card, ids, number, new):
     if count > 64: sys.exit("64 tracks at most.")
     feats = b"".join(struct.pack("<2IH2B", fits(f["name"], 131), fits(f["text"], 220), f["dp"], 3 if f.get("hidden") else ["Bronze", "Silver", "Gold"].index(f["tier"]), packs[f["pack"]] if "pack" in f else 0) for f in t["feat"])
     if [f["name"] for f in t["feat"]][16:18] != ["One Tribe", "The Impossible Comeback"] or len(t["feat"]) != 32: sys.exit("feats: the order is that of hack/progress.c.")
-    ways = ["level", None, "champion", "tournaments", "dragons", "bosses", "pharaoh", "unique", "attributes", "types"]
+    ways = ["level", None, "champion", "tournaments", "dragons", "bosses", "pharaoh", "unique", "attributes", "types", "master"]
     titles = b""
     for q in t["title"]:
         by = next(k for k in q if k in ways or k in counts)

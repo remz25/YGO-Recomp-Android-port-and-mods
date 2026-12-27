@@ -335,4 +335,7 @@ types = 5
 name = "Pharaoh's Legacy"                                          # both plans name one for this challenge: this is the title of the quest plan
 text = "Defeat Atem in the Final Test."
 pharaoh = 1
-
+[[title]]
+name = "Master of the Dark Arts"
+text = "Win the Dark Magician's Card Master duel."
+master = 1                                                         # its place in masters.toml, from 1 on

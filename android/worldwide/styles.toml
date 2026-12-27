@@ -37,6 +37,9 @@
 25 = "defensive"    # Shadi
 26 = "fusion control"   # Yugi Muto
 
+[master]            # by its name in masters.toml
+"Master of the Dark Arts" = "control"
+
 [boss]
 "Rex Raptor" = "aggressive"
 "Weevil Underwood" = "aggressive"

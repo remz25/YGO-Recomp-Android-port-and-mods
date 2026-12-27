@@ -7,7 +7,7 @@ static u32 bit(const u8 *b, u32 n) { return b[n >> 3] >> (n & 7) & 1; }
 // ---- in the duel ----
 
 static void count(u32 what) { if (cd->mark == COUNTING && cd->live && cd->now[what] < 0xFFFF) cd->now[what]++; }
-static void forget(void) { cd->tributed = cd->lost = cd->gave_up = cd->many = 0; cd->battle = 0; cd->hitter = 0; cd->low = 0xFFFF; }
+static void forget(void) { cd->tributed = cd->lost = cd->gave_up = cd->many = cd->played = 0; cd->battle = 0; cd->hitter = 0; cd->low = 0xFFFF; }
 static void fold(void) {                                            // a duel is over: what it brought goes to its match. Nothing if the player gave up.
     for (u32 i = 0; i < COUNTS; i++) { if (!cd->gave_up) cd->match[i] += cd->now[i]; cd->now[i] = 0; }
     if (cd->gave_up) cd->match[C_GIVEN_UP]++; else cd->match[C_DUELS]++;
@@ -49,6 +49,8 @@ static u32 feats_of(void) {                                         // the duel 
     DONE(DEMOLITION, n[C_DESTROYED] >= 10); DONE(OVERKILL, cd->battle >= 8000); DONE(PATIENT, n[C_ATTACKS] <= 3);
     return f;
 }
+static u32 is_masters(u32 i, u32 n);                                // masters.c
+static void played(u32 n) { if (cd->mark == COUNTING && cd->live) for (u32 i = 0; i < city->masters; i++) if (is_masters(i, n)) cd->played |= 1 << i; }
 #define FOUGHT(o, t) (*(volatile t *)(0x02018150 + (o)))            // the battle being fought: zone of the turn player's monster, damage of each side
 // Every command of the duel passes here before it is queued; bit 15: the computer's.
 static void themed_order(u32 what), themed_tributes(u32 p, u32 tributes), themed_fusion(u32 p);      // themed.c
@@ -60,6 +62,7 @@ void seen_order(u32 what, u32 a, u32 b) {
     switch (what & 0xFFFF) {
     case 0x72: {                                                    // a card is activated
         u32 n = a & 0x7FF, type = STAT(n) >> 20 & 31;
+        if (n <= LAST_CARD && type > 20 && !(what & 0x8000)) played(n);
         if (n <= LAST_CARD && type > 20) count(type == 22 ? C_SPELLS : C_TRAPS);
         break; }
     case 0x33: case 0x34: count(C_ATTACKS); break;                  // an attack at a monster, or directly
@@ -76,14 +79,15 @@ void seen_order(u32 what, u32 a, u32 b) {
     case 0x04:                                                      // the result: 0 won, 1 lost, 2 draw
         if (a || cd->gave_up) break;
         count(C_WINS);
+        for (u32 i = 0; i < city->masters; i++) if (cd->played >> i & 1) cd->card_wins[i]++;
         if (progress->strength <= data->strength[DUEL_INFO >> 12 & 31] || (ours() && b_->playing == BOSS)) count(C_STRONG);
         cd->feats |= feats_of();
         break;
     }
 }
-static void counted_arrival(u32 p, u32 how) {                       // from arrived(): 5 Normal Summon, 6 Flip Summon, 7 Special Summon, 8 Set
+static void counted_arrival(u32 p, u32 how, u32 card) {                       // from arrived(): 5 Normal Summon, 6 Flip Summon, 7 Special Summon, 8 Set
     if (p || how == 8) return;
-    count(C_SUMMONS);
+    count(C_SUMMONS); played(card);
     if (how == 5 && cd->tributed) count(C_TRIBUTES);
     if (how == 6) count(C_FLIPS);
     if (how == 7) count(C_SPECIALS);
@@ -189,6 +193,7 @@ static u32 is_reached(const Title *t) {
     case BY_ATTRIBUTES: return counted_kind(T_ATTRIBUTE) >= t->need;
     case BY_TYPES: return counted_kind(T_TYPE) >= t->need;
     case BY_PHARAOH: return legacy();
+    case BY_MASTER: return mo->masters >> (t->need - 1) & 1;
     }
     return 0;
 }
@@ -204,7 +209,7 @@ static u32 reward_all(u32 all) {
     any |= gone_up(&pg->bosses, bits(b_->beaten), XP_BOSS);
     if (b_->titles > pg->champion) pg->total[C_TOURNAMENTS] += b_->titles - pg->champion;
     any |= gone_up(&pg->champion, b_->titles, XP_TOURNAMENT);
-    any |= gone_up(&pg->challenges, challenges_won() + bits(b_->themed & THEMED_WON), XP_CHALLENGE);
+    any |= gone_up(&pg->challenges, challenges_won() + bits(b_->themed & THEMED_WON) + bits(mo->masters), XP_CHALLENGE);
     for (u32 q = 0; q < city->quests; q++) n += b_->quest[q] >= city->quest[q].stages;
     n += legacy();
     any |= gone_up(&pg->quests, n, XP_QUEST);
@@ -236,13 +241,14 @@ static void add_counts(const volatile u16 *n, u32 feats) {
     new_feats(feats);
     reward_all(0);
 }
+static void add_card_wins(const volatile u8 *n) { for (u32 i = 0; i < 8; i++) pg->card_wins[i] = pg->card_wins[i] + n[i] > 250 ? 250 : pg->card_wins[i] + n[i]; }
 static void settle_counts(void) {                                   // as settle_owed() does with DP
     u32 any = pg->promised_feats;
     for (u32 i = 0; i < COUNTS; i++) any |= pg->promised[i];
     if (any) {
-        if (pg->promised_day <= SAVED_DAY) add_counts(pg->promised, pg->promised_feats);
+        if (pg->promised_day <= SAVED_DAY) add_card_wins(pg->card_promised), add_counts(pg->promised, pg->promised_feats);
         else if (pg->promised_day <= TODAY) return;
-        memset(pg->promised, 0, sizeof pg->promised); pg->promised_feats = 0; progress_store();
+        memset(pg->promised, 0, sizeof pg->promised); memset(pg->card_promised, 0, sizeof pg->card_promised); pg->promised_feats = 0; progress_store();
     }
     hand_over();
 }
@@ -255,8 +261,8 @@ static void counting_ends(u32 ours, u32 tournament, u32 duelist) {
     if (tournament) cd->match[C_TOURNAMENTS]++;
     settle_counts();
     if (cd->match[C_DUELS]) pg->met |= 1u << (duelist & 31);
-    if (ours) add_counts(cd->match, cd->feats);
-    else { pg->promised_day = TODAY; for (u32 i = 0; i < COUNTS; i++) pg->promised[i] += cd->match[i]; pg->promised_feats |= cd->feats; }
+    if (ours) add_card_wins(cd->card_wins), add_counts(cd->match, cd->feats);
+    else { pg->promised_day = TODAY; for (u32 i = 0; i < COUNTS; i++) pg->promised[i] += cd->match[i]; for (u32 i = 0; i < 8; i++) pg->card_promised[i] += cd->card_wins[i]; pg->promised_feats |= cd->feats; }
     progress_store();
     hand_over();
 }

@@ -10,6 +10,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | | State |
 |---|---|
 | The opening: a thank-you to Kazuki Takahashi in place of the makers' logos, then the title *Yu-Gi-Oh! Battle City Worldwide Edition* with Press Start, New Game and Continue | implemented, tested |
+| Card Masters: win five duels with the Dark Magician and the Rare Hunter calls you out; five cards and a title | implemented, tested |
 | Overview of the week (SELECT on the map) | implemented, tested |
 | Shadow Encounters: 9 bosses with a deck, a field, a Field Spell, a pack and Convergence Monsters of their own; the first victory gives a Convergence Monster for certain | implemented, tested |
 | Grand Championship: groups, semi-finals, final best of three; an interrupted duel is replayed; never a Convergence Monster as prize | implemented, tested |
@@ -258,6 +259,20 @@ The attempt takes one day. Lost: it is over, nothing else is gone. Draw: the sam
 comes back to this page. There is no way out but the duel itself, where one can give up. First victory: *Pharaoh's Legacy* and *Pharaoh's Chosen* (each plan names one title for it), the card back *Pharaoh's Gold*, a pack of five fixed
 cards, "completed" in the quest log, points and DP of a challenge. It can be played again from the log, for points and DP only.
 In duels played to the end the computer Summoned Obelisk and Ra from these decks by itself; Slifer was seen in `test_gods.py` computer.
+
+## Card Masters
+
+`worldwide/masters.toml`, `hack/masters.c`, tests in `test_masters.py`. Battle City > Card Masters. Not campaign victories open such a duel, but duels won in which the player brought one certain card into play.
+
+**What counts.** The card, whichever of its pictures it has (the Dark Magician is three numbers, 789 to 791), Summoned by the player in any way, not Set; a Spell or Trap Card when it is activated. `arrived` and `seen_order` note it in `Counting`,
+the duel's result decides. Every duel against the computer counts; those of the game's own days once the game has saved the day, like the other counters. Counting begins with this build.
+
+**The call.** With the fifth victory the Rare Hunter speaks once, then his invitation is shown; it waits in the menu. The card must be in the Main Deck. Lost or drawn: only the day is gone. The first victory brings
+Dark Magician Girl, Magician of Black Chaos, Dark Magic Ritual, Thousand Knives and Buster Blader and the title Master of the Dark Arts, a rematch one more of each owned fewer than three times.
+
+**Save.** Counters: 16 bytes of `Progress`, which were 0. Called, won: two bytes of `More`, which were 0; victory and cards owed are one store(). Eight Card Masters at most.
+
+**Mended with it:** the page of a single card said "A GOD IS WITH YOU" for every card below Slifer's number (signed subtraction), so also for a merchant's.
 
 ## The themed duelists
 

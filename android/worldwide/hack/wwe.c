@@ -59,7 +59,7 @@ const char *speech(u32 number) {
 #define BLOCK_AT(copy) (0x0E002200 + 0x100 * (copy))
 #define PACK 5
 enum { NOTHING, OWED, GIVING };                                     // reward
-enum { NOBODY, BOSS, CUP, CHALLENGE, SHOP, UNDER, SINGLE, QUEST, THEMED, PHARAOH, EVENT_ };                                         // reward_from, playing
+enum { NOBODY, BOSS, CUP, CHALLENGE, SHOP, UNDER, SINGLE, QUEST, THEMED, PHARAOH, EVENT_, MASTER };                                         // reward_from, playing
 enum { CUP_NONE, CUP_OPEN, CUP_GROUPS, CUP_SEMI, CUP_FINAL, CUP_OVER, CUP_MISSED };
 enum { UNPLAYED, FIRST, SECOND, EVEN };                             // result of a match
 typedef struct {
@@ -198,7 +198,7 @@ static void go(u32 page) {
 
 // What has become due since the last time. -> 1 if there is something to say.
 enum { P_WEEK, P_CUP, P_SAY, P_DUEL, P_PACK, P_WARNING, P_FIRST };  // pages
-enum { TO_MAP, TO_WEEK, TO_CUP, TO_DUEL, TO_PACK, TO_RESULT, TO_DONE, TO_TALKED, TO_TRIAL, TO_ENDING, TO_EVENT };      // after: where a dialogue leads
+enum { TO_MAP, TO_WEEK, TO_CUP, TO_DUEL, TO_PACK, TO_RESULT, TO_DONE, TO_TALKED, TO_TRIAL, TO_ENDING, TO_EVENT, TO_MASTER };      // after: where a dialogue leads
 static void say(u32 number, u32 after) { room->answer = number; room->after = after; go(P_SAY); }
 
 static u32 rank(void);
@@ -208,6 +208,7 @@ static u32 city_title(void);
 static u32 quest_news(void);
 static u32 themed_news(void);
 static u32 pharaoh_news(void);
+static u32 master_news(void);
 static u32 trial_resumes(void);
 static u32 untold(void);
 static void counting_starts(void);
@@ -257,7 +258,7 @@ static u32 something_new(void) {
         say(S_BOSS + LINES * (b->pending - 1) + INTRO, TO_WEEK);
         return 1;
     }
-    if (quest_news() || themed_news() || pharaoh_news() || event_news()) return 1;
+    if (quest_news() || themed_news() || pharaoh_news() || master_news() || event_news()) return 1;
     if (untold()) { room->after = TO_MAP; go(P_NEWS); return 1; }
     if (pack_waits()) { say(S_REWARD, TO_PACK); return 1; }
     return 0;
@@ -321,7 +322,7 @@ void make_deck(u32 deck) {                                          // 40 cards 
     const u16 *c;
     counting_starts();
     if (ours() && b_->playing == BOSS) { STYLE = 0xF; c = data->boss[room->boss].cards; }
-    else if (ours() && (b_->playing == QUEST || b_->playing == THEMED || b_->playing == PHARAOH || (b_->playing == EVENT_ && quest_deck()))) { STYLE = 0xF; c = quest_deck(); }
+    else if (ours() && (b_->playing == QUEST || b_->playing == THEMED || b_->playing == PHARAOH || b_->playing == MASTER || (b_->playing == EVENT_ && quest_deck()))) { STYLE = 0xF; c = quest_deck(); }
     else if (deck - 1 < LISTS) { c = data->list[deck]; STYLE = *c++; }
     else { game_deck(deck); return; }
     STYLE = (STYLE & 0xFFFF) | (*c & 0x8000 ? *c++ & 0x7FFF : STYLE == 0xF) << 16;     // our own ways of playing: ai.c
@@ -488,7 +489,7 @@ static void more_load(void) {
 }
 #include "converge.c"
 #include "opening.c"
-static const u16 *quest_deck(void) { return b_->playing == EVENT_ ? bout_now()->cards : b_->playing == PHARAOH ? trial_duel()->cards : b_->playing == THEMED ? city->duel[room->ware].cards : stage_of(room->ware)->cards; }
+static const u16 *quest_deck(void) { return b_->playing == EVENT_ ? bout_now()->cards : b_->playing == MASTER ? city->master[room->ware].duel.cards : b_->playing == PHARAOH ? trial_duel()->cards : b_->playing == THEMED ? city->duel[room->ware].cards : stage_of(room->ware)->cards; }
 static u32 win_worth(void) { return city->win; }
 static u32 city_title(void) { return city->title; }
 
@@ -503,6 +504,7 @@ static void begin_duel(u32 what) {
     else if (what == QUEST) duelist = stage_of(room->ware)->duelist, deck = stage_of(room->ware)->deck;
     else if (what == THEMED) duelist = city->duel[room->ware].duelist, deck = city->duel[room->ware].deck;
     else if (what == EVENT_) duelist = bout_now()->duelist, deck = bout_now()->deck;
+    else if (what == MASTER) duelist = city->master[room->ware].duel.duelist, deck = city->master[room->ware].duel.deck;
     else if (what == PHARAOH) duelist = trial_duel()->duelist, deck = trial_duel()->deck;
     else duelist = b->who[cup_opponent()], deck = deck_of(duelist, 0) & 0xFF;
     room->opponent = duelist; room->placed = 0;
@@ -520,7 +522,7 @@ static void begin_with_points(u32 p, u32 n) {                       // by the ga
     if (n > now) gain(p, n - now); else if (n && n < now) damage(p, now - n);
 }
 static void field_spell(void) {
-    if (room->placed || b_->playing == CUP || b_->playing == QUEST || b_->playing == THEMED || b_->playing == PHARAOH || SEQUENCE != 2 || SIDE(0, HAND, u8) < 5 || SIDE(1, HAND, u8) < 5 || ORDERS) return;
+    if (room->placed || b_->playing == CUP || b_->playing == QUEST || b_->playing == THEMED || b_->playing == PHARAOH || b_->playing == MASTER || SEQUENCE != 2 || SIDE(0, HAND, u8) < 5 || SIDE(1, HAND, u8) < 5 || ORDERS) return;
     room->placed = 1;
     if (b_->playing == UNDER) { take_stake(); return; }
     if (b_->playing == CHALLENGE) {
@@ -579,6 +581,7 @@ static void duel_over(void) {
     if (what == QUEST) { quest_over(how); return; }
     if (what == THEMED) { themed_over(how); return; }
     if (what == EVENT_) { event_over(how); return; }
+    if (what == MASTER) { master_over(how); return; }
     if (what == PHARAOH) { pharaoh_over(how); return; }
     if (what == CHALLENGE) {
         u32 i = b->challenge;
@@ -620,6 +623,7 @@ static void after(void) {
     case TO_DONE: go(P_DONE); break;
     case TO_TALKED: quest_talked(); break;
     case TO_TRIAL: go(P_TRIAL); break;
+    case TO_MASTER: { u32 i = room->ware; go(P_MASTERS); room->cursor = i; break; }
     case TO_EVENT: room->boss = room->ware < events->weekly ? 0 : 2 + room->ware - events->weekly; go(P_EVENT); break;
     case TO_ENDING: say(city->pharaoh->ending, TO_PACK); break;
     case TO_RESULT:

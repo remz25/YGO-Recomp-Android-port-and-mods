@@ -53,10 +53,10 @@ def block(version=2, **values):                                     # version 1:
 # our second block (Progress in hack/progress.h)
 PROGRESS_AT, MORE = 0x2400, dict(counter=(4, "I"), day=(10, "H"), promised=(12, "16H"), promised_feats=(44, "I"), total=(48, "16I"), earned=(112, "I"), milestones=(116, "I"), met=(120, "I"),
     xp=(124, "I"), feats=(128, "I"), feats_told=(132, "I"), titles=(136, "I"), titles_told=(140, "I"), paid=(144, "64B"), told=(208, "64B"), packs=(272, "H"), title=(274, "B"), bosses=(275, "B"),
-    champion=(276, "B"), quests=(277, "B"), challenges=(278, "B"), quiet=(279, "B"), queue=(280, "64B"), task_from=(344, "3I"), task_week=(356, "H"), tasks=(358, "B"))
+    champion=(276, "B"), quests=(277, "B"), challenges=(278, "B"), quiet=(279, "B"), queue=(280, "64B"), task_from=(344, "3I"), task_week=(356, "H"), tasks=(358, "B"), card_wins=(364, "8B"), card_promised=(372, "8B"))
 ALL = 0xFFFFFFFF
 # behind each copy of the first block (More in hack/events.h)
-BEHIND = dict(counter=(4, "I"), challenges=(8, "I"), trials=(12, "I"), week=(16, "H"), stage=(18, "B"), state=(19, "B"), once=(20, "B"), told=(21, "B"), once_stage=(22, "8B"), cleared=(30, "H"), week_told=(32, "B"), week_was_told=(33, "B"))
+BEHIND = dict(counter=(4, "I"), challenges=(8, "I"), trials=(12, "I"), week=(16, "H"), stage=(18, "B"), state=(19, "B"), once=(20, "B"), told=(21, "B"), once_stage=(22, "8B"), cleared=(30, "H"), week_told=(32, "B"), week_was_told=(33, "B"), masters=(34, "B"), masters_told=(35, "B"))
 def behind(**values):                                               # as a rule every event was announced: no speech in between
     c = bytearray(112); struct.pack_into("<2I", c, 0, 0x524F4D57, 1)
     for k, v in {**dict(told=255, week_told=1, week_was_told=1), **values}.items(): struct.pack_into("<" + BEHIND[k][1], c, BEHIND[k][0], *(v if isinstance(v, (tuple, list)) else (v,)))

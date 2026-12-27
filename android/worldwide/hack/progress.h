@@ -8,7 +8,7 @@ typedef struct { u16 at, dp, pack; } Step;                          // pack: + 1
 typedef struct { const char *name; const Step *step; const u16 *cards; u8 steps, kind, what, spare; } Track;
 enum { BRONZE, SILVER, GOLD, HIDDEN };
 typedef struct { const char *name, *text; u16 dp; u8 tier, pack; } Feat;
-enum { BY_LEVEL, BY_COUNT, BY_CHAMPION, BY_TOURNAMENTS, BY_DRAGONS, BY_BOSSES, BY_PHARAOH, BY_UNIQUE, BY_ATTRIBUTES, BY_TYPES };
+enum { BY_LEVEL, BY_COUNT, BY_CHAMPION, BY_TOURNAMENTS, BY_DRAGONS, BY_BOSSES, BY_PHARAOH, BY_UNIQUE, BY_ATTRIBUTES, BY_TYPES, BY_MASTER };
 typedef struct { const char *name, *text; u16 need; u8 by, what; } Title;
 typedef struct { const char *name; const u16 *cards; u8 look, spare[3]; } Exclusive;
 struct Progression {
@@ -34,7 +34,8 @@ typedef struct {
     u16 packs; u8 title, bosses, champion, quests, challenges, quiet;       // packs: ever queued (the first block: `packs_taken`); title: worn, + 1; bosses ... challenges: how many of them have brought XP
     u8 queue[QUEUE];                                                // pack number n lies at n % QUEUE
     u32 task_from[3]; u16 task_week; u8 tasks, spare_3; u16 tasks_ever, spare_4;                   // events.c: the counters when that week began; one bit for each task done
-    u8 later[144];                                                  // 0
+    u8 card_wins[8], card_promised[8];                              // masters.c: duels won with that card; promised: as above
+    u8 later[128];                                                  // 0
     u32 sum;
 } Progress;
 _Static_assert(sizeof(Progress) == 512, "size");
@@ -43,7 +44,7 @@ _Static_assert(sizeof(Progress) == 512, "size");
 typedef struct {                                                    // the duel that runs, and those before it in the same match
     u32 mark; u16 now[COUNTS], match[COUNTS]; u8 live, gave_up, tributed, lost;                 // lost: Life Points
     u32 feats;                                                      // done in this match
-    u32 battle; u16 low, hitter; u8 many, deck, spare[2];           // battle: damage by battle; low: fewest Life Points; hitter: the monster that dealt it; many: not the only one; deck: what it fits, bits below
+    u32 battle; u16 low, hitter; u8 many, deck, played, spare; u8 card_wins[8];           // battle: damage by battle; low: fewest Life Points; hitter: the monster that dealt it; many: not the only one; deck: what it fits, bits below; played: which of the Card Masters' cards; card_wins: in this match
 } Counting;
 #define cd ((volatile Counting *)0x0202DC00)
 #define COUNTING 0x4E554F43
