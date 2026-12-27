@@ -114,7 +114,7 @@ static void where(u32 n, u32 source, Where *w) {
         w->how = s == E_LOCKED ? "Campaign wins needed:" : "Certain prize, in its turn"; w->number = s == E_LOCKED ? e->wins : 0; w->state = s == E_LOCKED ? LOCKED : prize && (s == E_AVAILABLE || s == E_RUNNING) ? NOW : LATER; break; }
     case SRC_ONCE: { const Event *e = &events->event[events->weekly + i]; u32 s = event_state(events->weekly + i); w->what = "Event:"; w->name = e->name;
         w->how = s == E_LOCKED ? "Campaign wins needed:" : "Certain prize, once"; w->number = s == E_LOCKED ? e->wins : 0; w->state = s == E_LOCKED ? LOCKED : s == E_CLAIMED ? CLAIMED : NOW; break; }
-    case SRC_MASTER: w->what = "Card Master:"; w->name = master_called(i) ? city->master[i].duel.name : "? ? ?"; w->how = master_called(i) ? "Every victory, up to 3 copies" : "Win often with a famous card"; w->state = !master_called(i) ? LOCKED : master_missing(i) ? REPEAT : CLAIMED; break;
+    case SRC_MASTER: w->what = "Card Master:"; w->name = master_called(i) ? city->master[i].duel.name : "? ? ?"; { u32 once = city->master[i].how & MASTER_ONCE; w->how = !master_called(i) ? "Win often with a famous card" : once ? "Prize of the victory, once" : "Every victory, up to 3 copies"; w->state = master_done(i) ? CLAIMED : !master_called(i) ? LOCKED : once ? NOW : master_missing(i) ? REPEAT : CLAIMED; } break;
     case SRC_PASSWORD: w->what = "Password"; w->how = "The eight digits printed on the real card"; w->state = REPEAT; break;
     }
 }

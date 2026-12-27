@@ -49,7 +49,7 @@ static u32 feats_of(void) {                                         // the duel 
     DONE(DEMOLITION, n[C_DESTROYED] >= 10); DONE(OVERKILL, cd->battle >= 8000); DONE(PATIENT, n[C_ATTACKS] <= 3);
     return f;
 }
-static u32 is_masters(u32 i, u32 n);                                // masters.c
+static u32 is_masters(u32 i, u32 n), master_in_deck(u32 i);                                // masters.c
 static void played(u32 n) { if (cd->mark == COUNTING && cd->live) for (u32 i = 0; i < city->masters; i++) if (is_masters(i, n)) cd->played |= 1 << i; }
 #define FOUGHT(o, t) (*(volatile t *)(0x02018150 + (o)))            // the battle being fought: zone of the turn player's monster, damage of each side
 // Every command of the duel passes here before it is queued; bit 15: the computer's.
@@ -79,7 +79,7 @@ void seen_order(u32 what, u32 a, u32 b) {
     case 0x04:                                                      // the result: 0 won, 1 lost, 2 draw
         if (a || cd->gave_up) break;
         count(C_WINS);
-        for (u32 i = 0; i < city->masters; i++) if (cd->played >> i & 1) cd->card_wins[i]++;
+        for (u32 i = 0; i < city->masters; i++) if (cd->played >> i & 1 || master_in_deck(i)) cd->card_wins[i]++;
         if (progress->strength <= data->strength[DUEL_INFO >> 12 & 31] || (ours() && b_->playing == BOSS)) count(C_STRONG);
         cd->feats |= feats_of();
         break;

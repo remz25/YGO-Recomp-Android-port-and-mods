@@ -20,14 +20,18 @@ static u32 names_him(u32 word) {                                    // the Dark 
 }
 
 // ---- out of the hand, the Deck or the Graveyard ----
-static u32 called_one(u32 word, u32 what) { return what ? number_of(word) == CHAOS_MAGICIAN : is_magician(word); }
+static u32 is_white_dragon(u32 word), is_old_one(u32 word);         // kaiba.c
+static u32 called_one(u32 word, u32 what) {                         // what: 0 Dark Magician, 1 Dark Magician of Chaos; only out of the hand: 2 Blue-Eyes White Dragon, 3 for Ancient Rules
+    return what == 3 ? is_old_one(word) : what == 2 ? is_white_dragon(word) : what ? number_of(word) == CHAOS_MAGICIAN : is_magician(word);
+}
 static u32 gather_called(u32 me, u32 what) {                        // the computer takes the first: what lies in its hand is of the least use there
     static const u16 at[3] = {IN_HAND, DECK, GRAVE}; static const u8 many[3] = {N_HAND, N_DECK, N_GRAVE}, sort[3] = {1, 2, 4};
     u32 n = 0;
-    for (u32 k = 0; k < 3; k++) for (u32 i = 0; i < SIDE(me, many[k], u8); i++) {
+    for (u32 k = 0; k < (what > 1 ? 1 : 3); k++) for (u32 i = 0; i < SIDE(me, many[k], u8); i++) {
         u32 c = PILE(me, at[k])[i];
         if (called_one(c, what) && (k < 2 || (u16)may_revive(me, i))) LIST_KIND[n] = sort[k], LIST[n++] = c;
     }
+    if (me && what == 3) for (u32 i = 1; i < n; i++) if (original_atk(LIST[i]) > original_atk(LIST[0])) { u32 c = LIST[0]; LIST[0] = LIST[i]; LIST[i] = c; }
     return LIST_COUNT = n;
 }
 static u32 call_forth(Entry *e, u32 me, u32 what) {
@@ -37,7 +41,7 @@ static u32 call_forth(Entry *e, u32 me, u32 what) {
         list_top();
         if (!(u16)may_summon(me) || free_zones(me) <= 0 || !gather_called(me, what)) return 0;
         if (me || LIST_COUNT == 1) goto take;
-        message(what ? "Select a \"Dark Magician of Chaos\"." : "Select a \"Dark Magician\" to Special Summon.");
+        message(what > 1 ? "Select a monster to Special Summon." : what ? "Select a \"Dark Magician of Chaos\"." : "Select a \"Dark Magician\" to Special Summon.");
         return 0x7F;
     case 0x7F: open_list(me, -1, 0, 0); gather_called(me, what); return 0x7E;
     case 0x7E:
@@ -202,6 +206,7 @@ static u32 magician_spell(void) {
     u32 z = 5;
     while (z < 10 && !stands(1, z, DARK_CIRCLE)) z++;
     if (z > 9 && holds(1, DARK_CIRCLE)) return DARK_CIRCLE;
+    if (holds(1, ANCIENT_RULES) && (u16)may_summon(1) && free_zones(1) > 0 && gather_called(1, 3)) return ANCIENT_RULES;      // kaiba.c
     if (magician_zone(1) > 4) return 0;
     if (holds(1, KNIVES) && free_zones(0) < 5) return KNIVES;
     return holds(1, DEDICATION) && can_tribute() && gather_called(1, 1) ? DEDICATION : 0;

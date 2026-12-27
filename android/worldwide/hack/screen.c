@@ -231,6 +231,7 @@ static void draw(void) {
     case P_THEMED: draw_themed(); break;
     case P_TRIAL: draw_trial(); break;
     case P_MASTERS: draw_masters(); break;
+    case P_STAKE: draw_stake(); break;
     case P_RECIPES: case P_RECIPE: case P_CONTENT: case P_LOAD: case P_NAME: case P_SURE: draw_recipes(); break;
     default: if (room->page >= P_EVENTS) draw_eventful(); else if (room->page >= P_CATALOGUE) draw_catalogue(); else if (room->page >= P_RECORDS) draw_progress(); else if (room->page > P_BACK || room->page == P_PLACES) draw_economy(); else draw_city();
     }
@@ -246,7 +247,7 @@ static void begin_with(u32 what, u32 words) {                       // a duel, a
 }
 static void leave(void) {
     Block *b = b_;
-    if (room->page == P_MASTERS) { masters_leave(); return; }
+    if (room->page == P_MASTERS || room->page == P_STAKE) { masters_leave(); return; }
     if (room->page >= P_EVENTS) { eventful_leave(); return; }
     if (room->page >= P_CATALOGUE) { go(P_CITY); room->cursor = M_CATALOGUE; return; }
     if (room->page >= P_RECIPES) { go(P_WEEK); return; }

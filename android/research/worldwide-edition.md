@@ -11,6 +11,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 |---|---|
 | The opening: a thank-you to Kazuki Takahashi in place of the makers' logos, then the title *Yu-Gi-Oh! Battle City Worldwide Edition* with Press Start, New Game and Continue | implemented, tested |
 | Card Masters: win five duels with the Dark Magician and Arkana calls you out; five cards and a title | implemented, tested |
+| The Blue-Eyes Usurper: win five duels with a Blue-Eyes White Dragon (or the Ultimate Dragon) and Kaiba calls you out, once; five cards, or he takes every Blue-Eyes White Dragon | implemented, tested |
 | Five cards of the Dark Magician, given by Arkana only, who plays them himself: Dark Magician of Chaos, Dedication through Light and Darkness, Magician's Circle, Skilled Dark Magician, Dark Magical Circle | implemented, tested |
 | Overview of the week (SELECT on the map) | implemented, tested |
 | Shadow Encounters: 9 bosses with a deck, a field, a Field Spell, a pack and Convergence Monsters of their own; the first victory gives a Convergence Monster for certain | implemented, tested |
@@ -44,6 +45,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | Computer opponents that look for the winning blow, use Monarchs for their effect, plan Power Bond, and have a style each (`styles.toml`, `hack/ai.c`) | implemented, tested |
 | Balance: a gentler start of the bosses, cheaper Convergence Monsters, see "Balance" | implemented, measured |
 | Build 0.14.1 (Arkana in place of the Rare Hunter; data only, the same code) | not the full run: `test_masters.py`, ten parts, and the 61 parts that read the same data | no failure |
+| Full run of build 0.15 (the Dark Magician's cards) | 312 parts, 1878 checks, 0 failed |
 | Full run of build 0.14 (Card Masters) | 299 parts, 1781 checks, 0 failed; ten of the parts are `test_masters.py` |
 | Full run of build 0.13 (the opening) | 289 parts, 1734 checks, no failure left; `test_opening.py` 42 checks. 7 parts failed at first because the tests pressed blindly through the old title and closed the next page; corrected and repeated on the same build |
 | Full run of build 0.12 | 289 parts, 1734 checks, no failure left. One check expected the original's way to attack from an opponent who now plays defensively, 26 compared a number that now also holds the style: tests corrected, repeated on the same build |
@@ -273,6 +275,10 @@ the duel's result decides. Every duel against the computer counts; those of the 
 **The call.** With the fifth victory Arkana speaks once, then his invitation is shown; it waits in the menu. The card must be in the Main Deck. Lost or drawn: only the day is gone. The first victory brings
 the five cards below and the title Master of the Dark Arts, a rematch one more of each owned fewer than three times.
 
+**The second one, Kaiba.** `in_deck`: a victory counts when a Blue-Eyes White Dragon lies in the Main Deck, or the Ultimate Dragon in the Fusion Deck (`also`), or when one came into play. `takes`: a page warns and
+says how many copies are at stake, then he speaks. Who loses, loses all copies of both pictures in Main Deck, Side Deck and trunk, through the game's own routines (0x0808B0E4, B170, B094), because it keeps a list of
+each deck beside the numbers; counter and call begin anew. `once`: after the victory there is no second duel. A duel that is switched off takes nothing. With fewer than 40 cards left the referee sends the player away, as always.
+
 **Save.** Counters: 16 bytes of `Progress`, which were 0. Called, won: two bytes of `More`, which were 0; victory and cards owed are one store(). Eight Card Masters at most.
 
 **Mended with it:** the page of a single card said "A GOD IS WITH YOU" for every card below Slifer's number (signed subtraction), so also for a merchant's.
@@ -292,6 +298,17 @@ the five cards below and the title Master of the Dark Arts, a rematch one more o
 **Out of play.** Where a card leaves the field the game asks for Banisher of the Light (0x11BFC); four of these calls ask `stays_out` first, the two ways to hand and Deck go through `to_elsewhere`.
 **Spell Counters** are not in this game: `Themed.counters`, cleared with the zone. Pictures 1165 to 1167 are his with one to three orbs.
 **The computer** plays the Circle first, then Thousand Knives while its Dark Magician is there, then Dedication; it uses three counters at once, and Magician's Circle at every attack that allows it.
+
+## The cards of the Blue-Eyes White Dragon
+
+`hack/kaiba.c`, numbers 1165 to 1169, tests in `test_kaiba.py`. Where they differ from the real cards:
+
+- **Dragon Spirit of White**: in the opponent's turn the player is asked once, when the Battle Phase begins, not at any moment. In the own turn it is an action of its menu. It is a Normal Monster for Ancient Rules only.
+- **The White Stone of Legend** has no Tuner, because there are no Synchro Monsters. The dragon is fetched once nothing else is being carried out, wherever the Stone came from.
+- **Kaiser Sea Horse**: the game asks whether he alone shall be Tributed; No leaves two others, as always. LIGHT monsters of Level 7 and more, not Blue-Eyes Toon Dragon. He cannot be used to Set.
+- The computer uses all five (`kaiba_plan`): Kaibaman or the Spirit when a dragon is in its hand, Kaiser Sea Horse, Ancient Rules for the strongest.
+
+Found on the way: the computer's Tribute Summon (0x080642F8 with 0x90 | zone) always means player 1's monster. For the player the monster is Tributed first and the card Summoned afterwards.
 
 ## The themed duelists
 

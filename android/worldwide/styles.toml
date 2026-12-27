@@ -39,6 +39,7 @@
 
 [master]            # by its name in masters.toml
 "Master of the Dark Arts" = "control"
+"The Blue-Eyes Usurper" = "aggressive fusion"
 
 [boss]
 "Rex Raptor" = "aggressive"

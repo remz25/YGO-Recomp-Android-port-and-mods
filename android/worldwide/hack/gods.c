@@ -19,6 +19,7 @@ typedef struct {
 } Gods;
 #define gd ((volatile Gods *)0x0202DF00)
 
+static u32 double_action(u32 up, u32 special);                       // kaiba.c
 static u32 is_god(u32 word) { u32 n = number_of(word); return n - SLIFER <= OBELISK - SLIFER || n == RA; }
 static u32 god_tributes(u32 p) { u32 n = 0; for (u32 z = 0; z < 5; z++) n += (u16)tributable(p, z) != 0; return n; }
 static u32 god_ready(u32 p) {
@@ -45,7 +46,7 @@ u32 summonable(u32 p, u32 card) { return is_god(card) || (p && (wasted(card) || 
 void summon_action(u32 up, u32 special) {
     u32 card = number_of(DUEL(0x1B28, u16)), n = 0;
     if (card == CYBER_DRAGON && special) { if (!cyber_action()) MENU = MENU & ~2; return; }
-    if (!is_god(card)) { game_summon(up, special); return; }
+    if (!is_god(card)) { if (!double_action(up, special)) game_summon(up, special); return; }
     switch (MENU_STEP >> 2 & 0xFF) {
     case 0:
         if (!up || !god_ready(0)) goto finish;

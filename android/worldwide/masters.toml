@@ -3,6 +3,8 @@
 #
 # card: its name; copies with another picture count too. need: won duels in which the player Summoned it (or activated it, if it is a Spell or Trap Card).
 # In the duel it must be in the Main Deck. reward: one to five cards of the first victory; a rematch brings one more of each owned fewer than three times.
+# in_deck: it also counts when the card, or one named in `also`, is only in the Main or Fusion Deck. takes: who loses, loses every copy of the card (a page warns first), and has to be
+# called again. once: after the victory the duel never comes back.
 # title: of progress.toml. text, prize: a line each, as wide as the page allows. Decks: as in themed.toml.
 
 [[master]]
@@ -18,3 +20,21 @@ say = "So you came! There can be only one true master of the Dark Magician, and 
 won = "Impossible... My own magician bowed to yours! You trust him, and he trusts you. That is the one trick I never learned. Take these cards, they belong at his side. From this day on, you are a Master of the Dark Arts!"
 lost = "The curtain falls, and the applause is mine! Your magician has talent, but he needs a better master. The invitation stands. Come back when you have practiced!"
 deck = {"Dark Magician" = 3, "Dark Magician of Chaos" = 1, "Dark Magician Girl" = 1, "Skilled Dark Magician" = 3, "Gemini Elf" = 3, "Neo the Magic Swordsman" = 3, "Rogue Doll" = 1, "Magician of Faith" = 1, "Dark Elf" = 2, "Dedication through Light and Darkness" = 2, "Dark Magical Circle" = 2, "Thousand Knives" = 2, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Swords of Revealing Light" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Mage Power" = 1, "Mystical Space Typhoon" = 1, "Heavy Storm" = 1, "Magician's Circle" = 2, "Mirror Force" = 1, "Magic Cylinder" = 1, "Call Of The Haunted" = 1}
+
+[[master]]
+name = "The Blue-Eyes Usurper"
+card = "Blue-Eyes White Dragon"
+also = ["Blue-Eyes Ultimate Dragon"]
+need = 5
+in_deck = true
+takes = true
+once = true
+opponent = "Kaiba Seto"
+text = "Only one duelist is worthy of the dragon."
+prize = "Five cards of the Blue-Eyes"
+reward = ["Dragon Spirit of White", "Ancient Rules", "The White Stone of Legend", "Kaiser Sea Horse", "Kaibaman"]
+opens = "YOU! I've been looking for you! I've been hearing rumours all over Battle City. Apparently, there's another duelist walking around using the Blue-Eyes White Dragon. Unbelievable. Absolutely unforgivable! That dragon isn't some ordinary monster you can throw into your deck and call your own. The Blue-Eyes White Dragon belongs to me! I'm the only duelist worthy of commanding its power! So here's how this is going to work. I'm going to crush you, take back those Blue-Eyes cards, and remind everyone who the true master of the Blue-Eyes is!"
+say = "Prepare yourself. You're about to learn why nobody can stand against Seto Kaiba!"
+won = "What?! Impossible! How could you... defeat me with the very dragon that should belong to me? Tch. Don't get too comfortable. This changes nothing. You're still not worthy of standing beside me! Take these cards. Consider them a reward for managing to surprise me. But understand something: the next time we duel, I won't make the same mistake twice!"
+lost = "Pathetic! Did you really think you could call yourself a Blue-Eyes duelist? That dragon deserves a better master! As promised, I'll be taking those Blue-Eyes cards. You clearly don't know what to do with them. Perhaps now you'll understand. There is only one true master of the Blue-Eyes White Dragon... ME! SETO KAIBA!"
+deck = {"Blue-Eyes White Dragon" = 3, "Dragon Spirit of White" = 2, "The White Stone of Legend" = 3, "Kaiser Sea Horse" = 3, "Kaibaman" = 3, "Vorse Raider" = 3, "La Jinn the Mystical Genie of the Lamp" = 2, "Slate Warrior" = 1, "Ancient Rules" = 3, "Polymerization" = 2, "Raigeki" = 1, "Dark Hole" = 1, "Harpie's Feather Duster" = 1, "Heavy Storm" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Megamorph" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1, "Negate Attack" = 1, "Call Of The Haunted" = 1, "Blue-Eyes Ultimate Dragon" = 2}

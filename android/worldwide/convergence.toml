@@ -25,6 +25,8 @@ others = [
 ]
 # The Dark Magician's cards: hack/magician.c. They come from Arkana (masters.toml) only.
 magician = ["Dark Magician of Chaos", "Dedication through Light and Darkness", "Magician's Circle", "Skilled Dark Magician", "Dark Magical Circle"]
+# Those of the Blue-Eyes White Dragon: hack/kaiba.c. They come from Kaiba (masters.toml) only.
+kaiba = ["Dragon Spirit of White", "Ancient Rules", "The White Stone of Legend", "Kaiser Sea Horse", "Kaibaman"]
 continuous = ["Thousand-Eyes Offering", "Dark Magical Circle"]      # Continuous Spell Cards; the other four are Normal Spell Cards
 # The Egyptian Gods, behind all others: hack/gods.c. They come from their quests (quests.toml) only: in no pack, shop, prize or trade.
 gods = ["Slifer the Sky Dragon", "Obelisk the Tormentor"]
@@ -384,3 +386,53 @@ name = "Dark Magical Circle"
 effect = "hack/magician.c"
 art = "magician/dark_magical_circle.png"
 text = "When activated: look at the top 3 cards of your Deck. You can add 1 \"Dark Magician\" or 1 Magic or Trap Card that names it to your hand. When \"Dark Magician\" is Normal or Special Summoned on your side: you can remove 1 card your opponent controls from play. Each effect once per turn."
+
+[[card]]
+name = "Dragon Spirit of White"
+attribute = "LIGHT"
+type = "Dragon"
+level = 8
+atk = 2500
+def = 2000
+effect = "hack/kaiba.c"
+art = "kaiba/dragon_spirit.png"
+text = "A Normal Monster in the hand. When Normal or Special Summoned: you can remove 1 Magic or Trap Card your opponent controls from play. If your opponent controls a monster: you can Tribute this card to Special Summon 1 \"Blue-Eyes White Dragon\" from your hand, in your Main Phase or when your opponent's Battle Phase begins."
+
+[[card]]
+name = "Ancient Rules"
+effect = "hack/kaiba.c"
+art = "kaiba/ancient_rules.png"
+text = "Special Summon 1 Level 5 or higher Normal Monster from your hand."
+
+[[card]]
+name = "The White Stone of Legend"
+attribute = "LIGHT"
+type = "Dragon"
+level = 1
+atk = 300
+def = 250
+effect = "hack/kaiba.c"
+art = "kaiba/white_stone.png"
+text = "When this card is sent to the Graveyard: add 1 \"Blue-Eyes White Dragon\" from your Deck to your hand."
+
+[[card]]
+name = "Kaiser Sea Horse"
+attribute = "LIGHT"
+type = "Sea Serpent"
+level = 4
+atk = 1700
+def = 1650
+effect = "hack/kaiba.c"
+art = "kaiba/kaiser.png"
+text = "This card can be treated as 2 Tributes for the Tribute Summon of a LIGHT monster."
+
+[[card]]
+name = "Kaibaman"
+attribute = "LIGHT"
+type = "Warrior"
+level = 3
+atk = 200
+def = 700
+effect = "hack/kaiba.c"
+art = "kaiba/kaibaman.png"
+text = "You can Tribute this card to Special Summon 1 \"Blue-Eyes White Dragon\" from your hand."
