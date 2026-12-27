@@ -52,6 +52,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | Full run of build 0.17 (The Red-Eyes Cup) | 350 parts, 2101 checks, 0 failed; 55 parts could not start at first (a folder was missing in the copy they ran from) and were run on the same build afterwards |
 | Full run of build 0.18 (The Queen of the Sky) | 380 parts, 2271 checks, 0 failed |
 | Full run of build 0.19 (The Creator's Challenge) | 403 parts, 2389 checks, 1 failed: an outdated check (a Toon stays when another Field Spell replaces Toon Kingdom; it is meant to go). Corrected, that part passes on the same build |
+| Full run of build 0.20 (The Shadow's Invitation) | 429 parts, 2501 checks, 0 failed |
 | Full run of build 0.16 (The Blue-Eyes Usurper) | 328 parts, 1980 checks, 1 failed: The White Stone of Legend (DEF 250) and Kaiser Sea Horse (1650) had no full hundreds. Now 200 and 1600, two bytes of the ROM; after that the 33 parts about these cards, stats, catalogue and Card Masters again: 0 failed |
 | Full run of build 0.15 (the Dark Magician's cards) | 312 parts, 1878 checks, 0 failed |
 | Full run of build 0.14 (Card Masters) | 299 parts, 1781 checks, 0 failed; ten of the parts are `test_masters.py` |
