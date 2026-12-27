@@ -51,5 +51,5 @@ u32 computer_answers(Entry *e) {
             own.card = word_at(1, z) & 0xFFF; own.who = 1 | z << 4; own.flags = own.count = 0; own.p6 = own.p8 = 0;
             if (activable(&own, (u32)e, 0) && COMPUTER_PLAYS(e, card_id(TEMPORAL_REVERSAL))) return 1;
         }
-    return COMPUTER_ANSWERS(e);
+    return mai_answers(e) || COMPUTER_ANSWERS(e);
 }

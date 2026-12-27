@@ -37,7 +37,7 @@ static u32 card_id(u32 number) { return ((const u16 *)0x08C01400)[number]; }
 enum { SLIFER = 1145, OBELISK, RA = 1158, TEMPORAL_REVERSAL };                                    // gods.c
 enum { CYBER_DRAGON = 1147, CYBER_TWIN, CYBER_END, POWER_BOND, GEAR_GOLEM, ZABORG, GRANMARG, MOBIUS, THESTALOS, RAIZA, CAIUS, THEMED_END };      // themed.c
 enum { TOON_KINGDOM = 1113, TOON_KINGDOM_ID = 0x71A, TOON_LOOK = 15 };     // the game's backgrounds: 0 to 14
-u32 look_of(u32 id) { return id == TOON_KINGDOM_ID ? TOON_LOOK : ((u32 (*)(u32))0x08011831)(id); }  // the number of a Field Spell's background
+u32 look_of(u32 id) { return id == TOON_KINGDOM_ID ? TOON_LOOK : ((u32 (*)(u32))0x08011831)(id == card_id(1176) ? 0x14B : id); }  // the number of a Field Spell's background
 
 // Our dialogues have numbers far beyond the game's. A number stands for six languages there, so for six numbers here.
 #define SPEECH 0x4000
@@ -59,7 +59,7 @@ const char *speech(u32 number) {
 #define BLOCK_AT(copy) (0x0E002200 + 0x100 * (copy))
 #define PACK 5
 enum { NOTHING, OWED, GIVING };                                     // reward
-enum { NOBODY, BOSS, CUP, CHALLENGE, SHOP, UNDER, SINGLE, QUEST, THEMED, PHARAOH, EVENT_, MASTER };                                         // reward_from, playing
+enum { NOBODY, BOSS, CUP, CHALLENGE, SHOP, UNDER, SINGLE, QUEST, THEMED, PHARAOH, EVENT_, MASTER, MANY };                                         // reward_from, playing
 enum { CUP_NONE, CUP_OPEN, CUP_GROUPS, CUP_SEMI, CUP_FINAL, CUP_OVER, CUP_MISSED };
 enum { UNPLAYED, FIRST, SECOND, EVEN };                             // result of a match
 typedef struct {
@@ -619,7 +619,7 @@ static void after(void) {
     case TO_WEEK: go(P_WEEK); break;
     case TO_CUP: go(P_CUP); break;
     case TO_DUEL: go(P_DUEL); break;
-    case TO_PACK: if (b->reward_from == SINGLE) { room->merchant = 255; give(); go(P_GOT); } else go(P_PACK); break;
+    case TO_PACK: if (b->reward_from == SINGLE || b->reward_from == MANY) { room->merchant = 255; give(); go(P_GOT); } else go(P_PACK); break;
     case TO_DONE: go(P_DONE); break;
     case TO_TALKED: quest_talked(); break;
     case TO_TRIAL: go(P_TRIAL); break;

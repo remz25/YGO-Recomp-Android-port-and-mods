@@ -19,7 +19,7 @@ CD, PG = 0x0202DC00, 0x0202DA00; PLAYED, WINS = CD + 86, CD + 88
 P_MASTERS = 47                                                      # hack/city.c
 PLACE = lambda n: SAVE + 8 + 4 * n
 def owned(g, c): t = g.u32(PLACE(c)); return (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3)
-def numbers(l): N = {name_of(n): n for n in range(1174, 0, -1)}; return [N[c] for c in l]
+def numbers(l): N = {name_of(n): n for n in range(1182, 0, -1)}; return [N[c] for c in l]
 def with_card(n=789):                                               # one of the save's cards leaves the Main Deck, n takes its place
     def change(x):
         at = lambda c: struct.unpack_from("<I", x, 8 + 4 * c)[0]
@@ -35,7 +35,7 @@ def wins(g): return g.progress()["card_wins"][0]
 
 
 def data():
-    check("one name, three numbers: every picture of the Dark Magician", [n for n in range(1, 1175) if name_of(n) == M["card"]] == list(MAGICIAN))
+    check("one name, three numbers: every picture of the Dark Magician", [n for n in range(1, 1183) if name_of(n) == M["card"]] == list(MAGICIAN))
     check("the reward: the five cards made for it, in his own deck", numbers(M["reward"]) == list(range(1160, 1165)) and set(M["reward"]) <= set(M["deck"]), M["reward"])
 
 

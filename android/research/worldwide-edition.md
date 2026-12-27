@@ -13,6 +13,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | Card Masters: win five duels with the Dark Magician and Arkana calls you out; five cards and a title | implemented, tested |
 | The Blue-Eyes Usurper: win five duels with a Blue-Eyes White Dragon (or the Ultimate Dragon) and Kaiba calls you out, once; five cards, or he takes every Blue-Eyes White Dragon | implemented, tested |
 | The Red-Eyes Cup: win five duels with Red-Eyes B. Dragon in the deck and Joey invites you; Rex Raptor in the semi-final, Joey in the final, five Red-Eyes cards | implemented, tested |
+| The Queen of the Sky: win five duels with at least one Harpie card in the deck and Mai Valentine invites you; the eight Harpie cards of the sheet for the winner, nothing lost in defeat | implemented, tested |
 | Five cards of the Dark Magician, given by Arkana only, who plays them himself: Dark Magician of Chaos, Dedication through Light and Darkness, Magician's Circle, Skilled Dark Magician, Dark Magical Circle | implemented, tested |
 | Overview of the week (SELECT on the map) | implemented, tested |
 | Shadow Encounters: 9 bosses with a deck, a field, a Field Spell, a pack and Convergence Monsters of their own; the first victory gives a Convergence Monster for certain | implemented, tested |
@@ -286,6 +287,9 @@ each deck beside the numbers; counter and call begin anew. `once`: after the vic
 when the game is switched off; who loses either duel begins with the semi-final again, at once, and loses nothing else. A draw is played again. A victory counts with Red-Eyes B. Dragon or Red-Eyes Black Metal Dragon in the
 Main Deck. After the first victory the whole cup can be played again for one more of each card owned fewer than three times. Joey's deck: the Red-Eyes cards, dice and other luck, Equip Cards, cards that draw. Tests in `test_cup.py`.
 
+**The fourth one, the Queen of the Sky.** `any = true`: any card with "Harpie" in its name in the Main Deck counts, one victory per duel (`MASTER_ANY`). Mai has her own Harpie deck. The eight cards come together: `reward` holds the first five,
+`more` the other three, all in one store(). Tests in `test_sky.py`.
+
 **Save.** Who is in the final: one more byte of `More`. Counters: 16 bytes of `Progress`, which were 0. Called, won: two bytes of `More`, which were 0; victory and cards owed are one store(). Eight Card Masters at most.
 
 **Mended with it:** the page of a single card said "A GOD IS WITH YOU" for every card below Slifer's number (signed subtraction), so also for a merchant's.
@@ -329,6 +333,23 @@ Found on the way: the computer's Tribute Summon (0x080642F8 with 0x90 | zone) al
 - **Inferno Fire Blast** cannot be activated after a Red-Eyes B. Dragon has attacked in this turn; after it none of them attacks.
 - **Red-Eyes Darkness Dragon**: Special Summon in the menu of the hand, as with Cyber Dragon. With several face-up Red-Eyes B. Dragons the first one is Tributed.
 - The computer uses all five (`joey_plan`): Darkness Dragon as soon as it can, the Spirit in its own Main Phase, Black Metal Dragon on its strongest Red-Eyes, Inferno Fire Blast to win or when something at least as strong as the dragon stands there.
+
+## The Harpie cards
+
+`hack/mai.c`, numbers 1175 to 1182, tests in `test_mai.py`. A "Harpie" card has the word in its name: Harpie's Brother, Harpie's Pet Dragon, Harpie's Feather Duster, Harpie Lady, Cyber Harpie, Harpie Lady Sisters and the new ones except Icarus
+Attack and Hysteric Sign. Selected, implemented and tested, all eight. Where they differ from the real cards:
+
+- **Harpie Queen, Channeler, Dancer** count as Harpie Lady on the field for Elegant Egotist, Harpie's Pet Dragon, Cyber Shield and the Hunting Ground. The deck limit is per card, as everywhere in this game.
+- **Harpies' Hunting Ground**: also with the opponent's Hunting Ground the player who Summoned chooses. If it is the only Spell or Trap Card, it has to go itself.
+- **Icarus Attack**: the Winged Beast is Tributed and the two cards are chosen when it resolves, not before; so no answer can save the Winged Beast.
+- **Harpie Channeler** cannot bring Harpie Lady Sisters, whom only Elegant Egotist brings. Level 7 beside a Dragon matters for Gravity Bind and Harpie's Feather Rest; the picture at the lower edge keeps showing 4.
+- **Hysteric Sign**: one of its two effects per turn and player. In both places the player chooses between Graveyard and Deck.
+- **Harpie Dancer**: the extra Normal Summon may need Tributes and leaves the turn's own Normal Summon as it was. No Set.
+- **Harpie's Feather Storm**: until the end of the turn; monsters that come later are not struck, Gods never. In the computer's turn the player is asked for the one in the hand whenever other Effect Monsters stand there; it needs a free Spell and
+  Trap Zone. The computer uses only a Set one, against the effect of a monster.
+- The computer (`mai_spell`, `mai_plan`, `mai_answers`): Sign, then the Hunting Ground when a Harpie Lady can be Summoned and there is something to destroy; it then Summons her face-up in any case. Queen is discarded when another Harpie is there.
+  Icarus Attack for two cards, one of them at least as strong as its own Winged Beasts, or when the player's card would destroy something.
+- Found on the way: the search in the game's effect table knew only 256 pairs of places; it now counts in fours. What a monster gives itself (0x08015344) now stops while its effects are switched off.
 
 ## The themed duelists
 

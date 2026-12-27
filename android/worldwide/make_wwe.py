@@ -156,7 +156,7 @@ def patch(rom):
     if bytes(rom[CODE:CODE_LIMIT]).strip(b"\0\xff"): sys.exit("The space for the code is not free.")
     rom[CODE:CODE + len(code)] = code
     day_begins, map_step, map_chosen, map_duel_over, make_deck, make_our_pack, new_game, speech_, background = struct.unpack_from("<9I", code)
-    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<75I", code, 36)
+    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<80I", code, 36)
 
     def pointer(at, old, new):
         assert u32(at) == old, hex(at)
@@ -170,18 +170,21 @@ def patch(rom):
 
     stubs = [0x87408]                                               # a routine nothing calls: room for jumps that reach far
     end = 0x87408 + 488
+    def room_for(n):                                                # and when that is full, another one nothing calls or points to
+        nonlocal end
+        if stubs[0] + n > end and end == 0x87408 + 488: stubs[0], end = 0x86AC8, 0x86AC8 + 748
+        assert stubs[0] + n <= end
 
     made = {}
     def far(to):
         if to in made: return made[to]
-        at = made[to] = stubs[0]; stubs[0] += 8
-        assert stubs[0] <= end
+        room_for(8); at = made[to] = stubs[0]; stubs[0] += 8
         struct.pack_into("<HHI", rom, at, 0x4B00, 0x4718, to)       # ldr r3, [pc]; bx r3
         return at
 
     def far_keeping(to):                                            # far() costs r3; this one only r12
-        at = stubs[0]; stubs[0] += 16
-        assert stubs[0] <= end and at % 4 == 0
+        room_for(16); at = stubs[0]; stubs[0] += 16
+        assert at % 4 == 0
         struct.pack_into("<HHIII", rom, at, 0x4778, 0x46C0, 0xE59FC000, 0xE12FFF1C, to)      # bx pc; nop; ldr ip, [pc]; bx ip
         return at
 
@@ -206,8 +209,9 @@ def patch(rom):
     assert rom[0x39752:0x39756] == bl(0x39752, 0x8011830)
     rom[0x39752:0x39756] = bl(0x39752, far(rest[11]))
     # ---- Convergence Summoning, hack/converge.c ----
-    first = min(new.values())
-    assert first == 1087 and new["Toon Kingdom"] == 1113 and new["Blazewing Emperor"] == 1114 and len(new) == 88 and new["Slifer the Sky Dragon"] == 1145 and new["Cyber Dragon"] == 1147 and new["Caius the Shadow Monarch"] == 1157 and new["The Winged Dragon of Ra"] == 1158 and new["Temporal Reversal"] == 1159 and new["Dark Magician of Chaos"] == 1160 and new["Dark Magical Circle"] == 1164 and new["Dragon Spirit of White"] == 1165 and new["Kaibaman"] == 1169 and new["Black Metal Dragon"] == 1170 and new["Red-Eyes Darkness Dragon"] == 1174 and u32(0xC00000 + 4 * first) >> 18 & 3 == 2, "converge.c: FIRST_CARD, CARDS, STATS, TOON_KINGDOM, COLLECTION"
+    first, last_card = min(new.values()), max(new.values())
+    called_ = lambda n: bytes(rom[added_cards.ENGLISH + 64 * n:added_cards.ENGLISH + 64 * n + 64]).split(b"\0")[0].decode("latin1")
+    assert first == 1087 and new["Toon Kingdom"] == 1113 and new["Blazewing Emperor"] == 1114 and len(new) == 96 and new["Slifer the Sky Dragon"] == 1145 and new["Cyber Dragon"] == 1147 and new["Caius the Shadow Monarch"] == 1157 and new["The Winged Dragon of Ra"] == 1158 and new["Temporal Reversal"] == 1159 and new["Dark Magician of Chaos"] == 1160 and new["Dark Magical Circle"] == 1164 and new["Dragon Spirit of White"] == 1165 and new["Kaibaman"] == 1169 and new["Black Metal Dragon"] == 1170 and new["Red-Eyes Darkness Dragon"] == 1174 and new["Harpie Queen"] == 1175 and new["Harpie's Feather Rest"] == 1182 and u32(0xC00000 + 4 * first) >> 18 & 3 == 2, "converge.c: FIRST_CARD, CARDS, STATS, TOON_KINGDOM, COLLECTION"
     assert sorted(n for c, n in number.items() if ("Toon" in c or "Manga" in c) and c not in ("Toon World", "Toon Kingdom")) == [608, 609, 610, 611, 801], "converge.c: is_toon"
 
     def calls(old, to, count, far=far):                                      # every call of a routine goes to ours, which calls it itself
@@ -223,6 +227,12 @@ def patch(rom):
     calls(0x50C88, list_for, 49)
     calls(0x140F8, monster_with_bonus, 17)
     calls(0x33948, rest[OUT + 9], 7)                                 # may this Equip Card be put on that monster? Black Metal Dragon, hack/joey.c
+    for a in (0x35A34, 0x35A3E, 0x39324, 0x39330, 0x154CC, 0x154D6): call(a, 0x11A54, far(rest[OUT + 10]))      # Harpie Ladies on the field, for Elegant Egotist and Harpie's Pet Dragon: hack/mai.c
+    assert rom[0x15344:0x15348] == struct.pack("<HH", 0x8801, 0x480E) and u32(0x15380) == 0x267
+    assert rom[0x63B68:0x63B6C] == struct.pack("<HH", 0x07D0, 0x2800)
+    rom[0x63B68:0x63B6C] = bl(0x63B68, far(rest[OUT + 13])); call(0x63B82, 0x66048, far(rest[OUT + 14]))        # in which position it comes: hack/mai.c
+    rom[0x15344:0x15348] = bl(0x15344, far(rest[OUT + 12]))           # what a monster gives itself: hack/stubs.s
+    assert [n for n in range(1, last_card + 1) if "Harpie" in called_(n)] == [675, *range(680, 685), 1175, 1176, 1178, 1180, 1181, 1182] and [number[c] for c in ("Cyber Shield", "Elegant Egotist")] == [317, 909], "mai.c: is_harpie_card"
     calls(0x16898, new_turn, 1)
     calls(0x57108, may_act, 1)
     calls(0x385A8, destroy_card, 31)
@@ -290,7 +300,7 @@ def patch(rom):
     assert not bytes(rom[FRAME:FRAME + len(copy)]).strip(b"\0\xff") and free < FRAME
     rom[FRAME:FRAME + len(copy)] = copy
     for a, to in zip((0x1012C, 0x7096C, 0x70ACC, 0x74878, 0x91278), rest[:5]):
-        load, there = u16(a), stubs[0]
+        room_for(8); load, there = u16(a), stubs[0]
         assert load >> 11 == 9 and u32((a + 4 & ~3) + 4 * (load & 255)) == 0x896A7F0, hex(a)
         far(to); struct.pack_into("<HH", rom, there, 0x4800, 0x4700)    # by r0: r3 may be in use
         rom[a:a + 4] = bl(a, there)
@@ -299,7 +309,7 @@ def patch(rom):
     make_gba.PALETTES, make_gba.PICTURES = PALETTE_AT, added_cards.NEW_PICTURES
     thumbs = b"".join(make_gba.thumb(rom, n) for n in range(1, last + 1))
     thumbs += b"".join(with_counters(thumbs[(new["Skilled Dark Magician"] - 1) * len(thumbs) // last:][:len(thumbs) // last], n) for n in (1, 2, 3))
-    assert last == 1174 and not bytes(rom[THUMBS:THUMBS + len(thumbs)]).strip(b"\0\xff"), "pictures.c: CARDS, THUMBS"
+    assert last == 1182 and not bytes(rom[THUMBS:THUMBS + len(thumbs)]).strip(b"\0\xff"), "pictures.c: CARDS, THUMBS"
     rom[THUMBS:THUMBS + len(thumbs)] = thumbs
     for at, there, to in ((0x74E94, "0004020c", rest[5]), (0x74FC0, "0004030c", rest[6]), (0x73B80, "10b512040004000c", rest[7]), (0x89C08, "f0b50904090c1204", rest[8]), (0x896B0, "f0b5474680b40024", rest[10])):
         there = bytes.fromhex(there)
@@ -312,13 +322,16 @@ def patch(rom):
     ids = [u16(added_cards.NEW_NUMBERS + 2 * n) for n in sorted(new.values())]
     assert ids == sorted(ids) and ids[0] > u32(EFFECTS + 24 * COUNT - 24)
     plain = {u16(added_cards.NEW_NUMBERS + 2 * new[c]) for c in OTHERS if "effect" not in OTHERS[c]}
-    spells = {u16(added_cards.NEW_NUMBERS + 2 * new[c]) for c in OTHERS if "attribute" not in OTHERS[c]} | {u16(added_cards.NEW_NUMBERS + 2 * new[c]) for c in ("Power Bond", "Temporal Reversal", "Dedication through Light and Darkness", "Magician's Circle", "Skilled Dark Magician", "Dragon Spirit of White", "Ancient Rules", "Kaibaman", "Black Metal Dragon", "Red-Eyes Spirit", "Inferno Fire Blast")}
+    spells = {u16(added_cards.NEW_NUMBERS + 2 * new[c]) for c in OTHERS if "attribute" not in OTHERS[c]} | {u16(added_cards.NEW_NUMBERS + 2 * new[c]) for c in ("Power Bond", "Temporal Reversal", "Dedication through Light and Darkness", "Magician's Circle", "Skilled Dark Magician", "Dragon Spirit of White", "Ancient Rules", "Kaibaman", "Black Metal Dragon", "Red-Eyes Spirit", "Inferno Fire Blast", "Icarus Attack", "Harpie Channeler", "Hysteric Sign", "Harpie Dancer", "Harpie's Feather Storm", "Harpie's Feather Rest")}
     costs = {u16(added_cards.NEW_NUMBERS + 2 * new[c]) for c in ("Dedication through Light and Darkness", "Skilled Dark Magician", "Kaibaman")}
     ids = [u16(added_cards.NEW_NUMBERS + 2 * number[c]) for c in ("Bone Mouse", "Clown Zombie")] + [i for i in ids if i not in plain]
     yami = [u32(EFFECTS + 24 * i) for i in range(COUNT)].index(0x14E)                          # Toon Kingdom is a Field Spell and resolves like Yami
     metal = u16(added_cards.NEW_NUMBERS + 2 * new["Black Metal Dragon"])
     # a monster is activated in the hand: Thunder Dragon, Cocoon of Evolution, and whatever else the menu offers it for goes the way of the Cocoon, without its price
     assert u16(0x25BC2) == 0xE2DD; struct.pack_into("<H", rom, 0x25BC2, 0xE000 | (0x25BEC - 0x25BC2 - 4) >> 1)
+    # or that of Thunder Dragon, which is discarded: hand_way in hack/mai.c says so with 0
+    assert rom[0x25BBA:0x25BC2] == struct.pack("<4H", 0x20D4, 0x0040, 0x4281, 0xD01C)
+    rom[0x25BBA:0x25BC0] = bl(0x25BBA, far(rest[OUT + 11])) + struct.pack("<H", 0x2800)
     kingdom = u16(added_cards.NEW_NUMBERS + 2 * new["Toon Kingdom"])
     assert kingdom == 0x71A and added_cards.NEW_NUMBERS == 0xC01400, "wwe.c: TOON_KINGDOM_ID, card_id"
     entries = [struct.unpack_from("<6I", rom, EFFECTS + 24 * i) for i in range(COUNT)]
@@ -329,6 +342,7 @@ def patch(rom):
     free = free + 3 & ~3
     assert not bytes(rom[free:free + len(table)]).strip(b"\0\xff")
     rom[free:free + len(table)] = table
+    pointer(free + 24 * [e[0] for e in entries].index(0x13C) + 8, 0x8033949, rest[OUT + 9])        # Cyber Shield's targets: the new Harpie Ladies too, hack/joey.c
     at = free + 24 * [e[0] for e in entries].index(0x1A3) + 12      # Cyber-Stein's condition
     assert u32(at - 12) == 0x1A3
     pointer(at, 0x8035C39, stein)
@@ -337,7 +351,10 @@ def patch(rom):
     for p in where[0x8000000 + EFFECTS]: pointer(p, 0x8000000 + EFFECTS, 0x8000000 + free)
     free += len(table)
     assert u16(0x53B60) == 0x24D4 and u16(0x53B62) == 0x0064        # movs r4, #212; lsls r4, #1: the last place
-    rom[0x53B60:0x53B62] = struct.pack("<H", 0x2400 | (COUNT + len(ids)) // 2)          # places in pairs: with an even number it may look at one behind them, which is 0
+    last_place = (COUNT + len(ids) - 1 + 3) // 4                    # now in fours: 255 pairs are too few; what the search finds behind the cards has an ID higher than all
+    assert last_place < 256 and len(table) == 24 * (COUNT + len(ids))
+    rom[0x53B60:0x53B64] = struct.pack("<2H", 0x2400 | last_place, 0x00A4)
+    for _ in range(4 * last_place + 1 - COUNT - len(ids)): rom[free:free + 24] = struct.pack("<6I", 0xFFFF, 0, 0, 0, 0, 0); free += 24
     free += 4                                                       # stays 0
     # The Spells the computer tries one after the other when it cannot win the battle as things stand: Toon Kingdom before the other Field Spells.
     TRIED, TRY = 0x175194, 53
@@ -470,7 +487,7 @@ def duel_data(rom, config, duelists, card, ids, string, put, speech, first, limi
         for c, n in deck.items():
             if n > (limit(card(c)) if number[c] <= CARDS else 3): sys.exit(f"{q['name']}: {n} x {c}; the game would throw out all of them.")
             if (word(c) >> 20 & 31 > 20 or word(c) >> 18 & 3 == 1) and c not in played: sys.exit(f"{q['name']}: was never seen in the computer's hands: {c}")
-        if reward and (not 1 <= len(q["reward"]) <= 5 or style == "themed" and not set(q["reward"]) <= set(themed) & set(deck)): sys.exit(f"{q['name']}: the reward: one to five, themed cards of its own deck.")
+        if reward and (not 1 <= len(q["reward"]) <= (8 if style == "master" else 5) or style == "themed" and not set(q["reward"]) <= set(themed) & set(deck)): sys.exit(f"{q['name']}: the reward: one to five, themed cards of its own deck.")
         for line, wide in ((q["name"], 140 if not reward or style == "master" else 100), (q["text"], 220), (q.get("prize", ""), 185)):
             if width(rom, line) > wide: sys.exit(f"{q['name']}: too wide for the page: {line}")
         k = duelists.index(q["opponent"])
@@ -483,13 +500,13 @@ def duel_data(rom, config, duelists, card, ids, string, put, speech, first, limi
     words = [say(p["speaker"], p[w]) for w in ("opens", "draw", "interrupted", "ending")]
     places = tomllib.load(open(os.path.join(HERE, "economy.toml"), "rb"))["map"]["places"]
     pharaoh = struct.pack("<2I4H4B", put(b"".join(duel(q, False) for q in p["trial"])), ids([card(c) for c in p["cards"]]), *words, places.index(p["place"]), PHARAOH_LOOK, 0, 0)
-    masters = tomllib.load(open(os.path.join(HERE, "masters.toml"), "rb"))["master"]; out = b""; played |= set(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["magician"]) | set(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["kaiba"]) | set(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["joey"]) | {"Thousand Knives"}      # hack/magician.c, kaiba.c and joey.c play them
+    masters = tomllib.load(open(os.path.join(HERE, "masters.toml"), "rb"))["master"]; out = b""; played |= set(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["magician"]) | set(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["kaiba"]) | set(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["joey"]) | set(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["mai"]) | {"Thousand Knives"}      # hack/magician.c, kaiba.c, joey.c and mai.c play them
     called = lambda n: bytes(rom[added_cards.ENGLISH + 64 * n:added_cards.ENGLISH + 64 * n + 64]).split(b"\0")[0].decode("latin1").strip()
     if len(masters) > 8: sys.exit("masters.toml: eight at most.")
     for i, q in enumerate(masters):
-        if not 1 <= q["need"] <= 250 or width(rom, q["card"]) > 125: sys.exit(f"{q['name']}: need: 1 to 250")
+        if not 1 <= q["need"] <= 250 or width(rom, q.get("label", q["card"])) > 125: sys.exit(f"{q['name']}: need: 1 to 250")
         copies = [n for n in range(1, max(new.values()) + 1) if called(n) == q["card"]]
-        out += duel(q, True, "master") + struct.pack("<3IH2B", put(duel({**q["semi"], "name": q["name"]}, False)) if "semi" in q else 0, string(q["card"]), ids(copies + [0] + [n for n in range(1, max(new.values()) + 1) if called(n) in q.get("also", [])]), say(q["opponent"], q["opens"]), q["need"], q.get("in_deck", 0) | 2 * q.get("takes", 0) | 4 * q.get("once", 0))
+        out += duel(q, True, "master") + struct.pack("<3IH2B", put(duel({**q["semi"], "name": q["name"]}, False)) if "semi" in q else 0, string(q.get("label", q["card"])), ids(copies + [0] + [n for n in range(1, max(new.values()) + 1) if called(n) in q.get("also", [])]), say(q["opponent"], q["opens"]), q["need"], q.get("in_deck", 0) | 2 * q.get("takes", 0) | 4 * q.get("once", 0) | 8 * q.get("any", 0))
         sources.note("master", i, [card(c) for c in q["reward"]])
     return struct.pack("<I2BH", put(duels), len(t["duel"]), 0, opens) + struct.pack("<I", put(pharaoh)), struct.pack("<2I", put(out), len(masters)), said
 

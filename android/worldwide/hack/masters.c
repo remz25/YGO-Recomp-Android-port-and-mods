@@ -26,7 +26,11 @@ static void master_takes(u32 i) {                                   // every cop
     mo->masters_told &= ~(1 << i);
     pg->card_wins[i] = 0; progress_store();                         // first: switched off between the two stores, the duel is merely still to be fought
 }
-static u32 master_fits(u32 i) { for (const u16 *c = city->master[i].card; *c; c++) if (TRUNK(*c) >> 10 & 3) return 1; return 0; }    // the Main Deck
+static u32 master_fits(u32 i) {                                     // the Main Deck
+    const u16 *c = city->master[i].card;
+    for (u32 k = 0; k < (city->master[i].how & MASTER_ANY ? 2 : 1); k++, c++) for (; *c; c++) if (TRUNK(*c) >> 10 & 3) return 1;
+    return 0;
+}
 
 static u32 master_news(void) {
     for (u32 i = 0; i < city->masters; i++) if (!master_called(i) && pg->card_wins[i] >= city->master[i].need) {
@@ -49,9 +53,9 @@ static void master_over(u32 how) {                                  // 1 won, 2 
         u32 first = !master_won(i), n = 0;
         earn(first ? city->challenge_first : city->challenge_again); pay_dp(first ? DP_CHALLENGE_FIRST : DP_CHALLENGE_AGAIN);
         if (first || master_missing(i)) {
-            memset(b->card, 0, sizeof b->card);
-            for (const u16 *c = d->reward; *c; c++) if (first || copies(*c) < 3) b->card[n++] = *c;
-            b->reward = OWED; b->reward_from = SINGLE;
+            memset(b->card, 0, sizeof b->card); memset(mo->more, 0, sizeof mo->more);
+            for (const u16 *c = d->reward; *c; c++) if (first || copies(*c) < 3) { if (n < PACK) b->card[n++] = *c; else mo->more[n++ - PACK] = *c; }
+            b->reward = OWED; b->reward_from = n > PACK ? MANY : SINGLE;
         }
         mo->masters |= 1 << i;
     }
@@ -88,7 +92,7 @@ static void draw_masters(void) {
     else text(10, 118, GREEN, "You own three copies of everything.");
     if (master_done(here)) { help("B Back"); return; }
     if (DECK_SIZE < 40) text(10, 133, RED, "Your deck is not ready.");
-    else if (!master_fits(here)) text(10, 133, RED, "Your deck lacks this card.");
+    else if (!master_fits(here)) text(10, 133, RED, m->how & MASTER_ANY ? "Your deck has none of them." : "Your deck lacks this card.");
     else if (m->how & MASTER_TAKES) { x = text(10, 133, RED, "If you lose, he takes the card:"); text(x + 4, 133, RED, "all copies!"); }
     help("A Duel (takes the day)     B Back");
 }

@@ -29,7 +29,9 @@ magician = ["Dark Magician of Chaos", "Dedication through Light and Darkness", "
 kaiba = ["Dragon Spirit of White", "Ancient Rules", "The White Stone of Legend", "Kaiser Sea Horse", "Kaibaman"]
 # Those of the Red-Eyes B. Dragon: hack/joey.c. They come from the Red-Eyes Cup (masters.toml) only.
 joey = ["Black Metal Dragon", "Red-Eyes Wyvern", "Red-Eyes Spirit", "Inferno Fire Blast", "Red-Eyes Darkness Dragon"]
-continuous = ["Thousand-Eyes Offering", "Dark Magical Circle"]      # Continuous Spell Cards; the other four are Normal Spell Cards
+# Mai's Harpie cards: hack/mai.c. They come from her event (masters.toml) only.
+mai = ["Harpie Queen", "Harpies' Hunting Ground", "Icarus Attack", "Harpie Channeler", "Hysteric Sign", "Harpie Dancer", "Harpie's Feather Storm", "Harpie's Feather Rest"]
+continuous = ["Thousand-Eyes Offering", "Dark Magical Circle", "Hysteric Sign"]      # Continuous Spell Cards; the others are Normal Spell Cards
 # The Egyptian Gods, behind all others: hack/gods.c. They come from their quests (quests.toml) only: in no pack, shop, prize or trade.
 gods = ["Slifer the Sky Dragon", "Obelisk the Tormentor"]
 # The themed cards: hack/themed.c. They come from the themed duelists (themed.toml) only.
@@ -484,3 +486,69 @@ def = 2000
 effect = "hack/joey.c"
 art = "joey/darkness.png"
 text = "Cannot be Normal Summoned or Set. Can only be Special Summoned from your hand by Tributing 1 face-up \"Red-Eyes B. Dragon\". Gains 300 ATK for each Dragon in your Graveyard."
+
+[[card]]
+name = "Harpie Queen"
+attribute = "WIND"
+type = "Winged Beast"
+level = 4
+atk = 1900
+def = 1200
+effect = "hack/mai.c"
+art = "mai/queen.png"
+text = "On the field, its name is \"Harpie Lady\". In your Main Phase, you can discard this card: add 1 \"Harpies' Hunting Ground\" from your Deck to your hand."
+
+[[card]]
+name = "Harpies' Hunting Ground"
+spell = "Field"
+effect = "hack/mai.c"
+art = "mai/hunting.png"
+text = "All Winged Beasts gain 200 ATK and DEF. When a \"Harpie Lady\" or \"Harpie Lady Sisters\" is Normal or Special Summoned: the player who Summoned it selects 1 Spell or Trap Card on the field and destroys it."
+
+[[card]]
+name = "Icarus Attack"
+spell = "Trap"
+effect = "hack/mai.c"
+art = "mai/icarus.png"
+text = "Tribute 1 Winged Beast. Select 2 cards on the field and destroy them."
+
+[[card]]
+name = "Harpie Channeler"
+attribute = "WIND"
+type = "Winged Beast"
+level = 4
+atk = 1400
+def = 1300
+effect = "hack/mai.c"
+art = "mai/channeler.png"
+text = "On the field, its name is \"Harpie Lady\". Once per turn: you can discard 1 \"Harpie\" card to Special Summon 1 \"Harpie\" monster from your Deck in Defense Position, except \"Harpie Channeler\". While you control a Dragon, this card is Level 7."
+
+[[card]]
+name = "Hysteric Sign"
+effect = "hack/mai.c"
+art = "mai/sign.png"
+text = "When activated: add 1 \"Elegant Egotist\" from your Deck or Graveyard to your hand. If sent from the hand or field to the Graveyard: in the End Phase, add up to 3 \"Harpie\" cards with different names from your Deck to your hand. Only 1 of these effects per turn."
+
+[[card]]
+name = "Harpie Dancer"
+attribute = "WIND"
+type = "Winged Beast"
+level = 4
+atk = 1200
+def = 1000
+effect = "hack/mai.c"
+art = "mai/dancer.png"
+text = "On the field, its name is \"Harpie Lady\". Once per turn: you can return 1 face-up WIND monster you control to the hand, then you can Normal Summon 1 WIND monster in addition to this turn's Normal Summon."
+
+[[card]]
+name = "Harpie's Feather Storm"
+spell = "Trap"
+effect = "hack/mai.c"
+art = "mai/storm.png"
+text = "If you control a WIND Winged Beast: negate the effects of all Effect Monsters your opponent controls now, until the end of this turn. If you control a \"Harpie\" monster, you can activate this card from your hand."
+
+[[card]]
+name = "Harpie's Feather Rest"
+effect = "hack/mai.c"
+art = "mai/rest.png"
+text = "Return 3 \"Harpie\" monsters from your Graveyard to your Deck and shuffle it, then draw 1 card. If you control a \"Harpie\" monster of Level 5 or more, draw 2 cards instead."

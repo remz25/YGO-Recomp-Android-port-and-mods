@@ -23,7 +23,7 @@ typedef struct Quest { const char *name; const Stage *stage; u16 wins, card, ope
 typedef struct ThemedDuel { const char *name, *text, *prize; const u16 *cards, *reward; u16 say, won, lost; u8 duelist, deck, wins, spare[3]; } ThemedDuel;
 // ../pharaoh.toml. pack: five card numbers; the rest: dialogues
 // ../masters.toml. card: its numbers, 0 ends, then those that count as well, 0 ends; need: victories with it; how: MASTER_ bits; before: a competition, the duel that comes first, or 0
-enum { MASTER_DECK = 1, MASTER_TAKES = 2, MASTER_ONCE = 4 };        // it counts when it is in the deck; who loses, loses the card; after the victory it is over
+enum { MASTER_DECK = 1, MASTER_TAKES = 2, MASTER_ONCE = 4, MASTER_ANY = 8 };        // it counts when it is in the deck; who loses, loses the card; after the victory it is over
 typedef struct Master { ThemedDuel duel; const ThemedDuel *before; const char *name; const u16 *card; u16 opens; u8 need, how; } Master;
 typedef struct Pharaoh { const ThemedDuel *trial; const u16 *pack; u16 opens, draw, interrupted, ending; u8 place, look, spare[2]; } Pharaoh;
 static void balance(void);

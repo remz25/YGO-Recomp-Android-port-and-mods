@@ -119,6 +119,7 @@ static void give(void) {                                            // a single 
     Block *b = b_;
     b->owned = owned(); b->reward = GIVING; store();
     for (u32 i = 0; i < PACK; i++) if (b->card[i]) TRUNK(b->card[i]) = TRUNK(b->card[i]) + 1;
+    if (b->reward_from == MANY) for (u32 i = 0; i < 3; i++) if (mo->more[i]) TRUNK(mo->more[i]) = TRUNK(mo->more[i]) + 1;
     new_step();
     b->reward = NOTHING; store();
 }
@@ -255,6 +256,14 @@ static void draw_ask(void) {
 static void draw_done(void) {
     u32 x;
     frame(16, 40, 208, room->page == P_GOT && b_->card[4] ? 84 : 72);
+    if (room->page == P_GOT && b_->reward_from == MANY) {           // more than a pack holds
+        title("REWARD"); balance(); frame(16, 18, 208, 120);
+        text(25, 23, WHITE, "You received:");
+        for (u32 i = 0; i < PACK + 3; i++) { u32 n = i < PACK ? b_->card[i] : mo->more[i - PACK]; if (n) text(25, 36 + 11 * i, YELLOW, economy->card[n]); }
+        text(25, 125, GREY, "They are in your trunk.");
+        help("A Go on");
+        return;
+    }
     if (room->page == P_GOT) {
         u32 god = b_->card[0] == SLIFER || b_->card[0] == OBELISK || b_->card[0] == RA, more = b_->card[4] ? 12 : 0;      // five cards need a line more
         const u16 *c = b_->card;

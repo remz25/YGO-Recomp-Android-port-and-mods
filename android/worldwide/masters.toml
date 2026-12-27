@@ -2,9 +2,10 @@
 # The save counts by the place here: add new ones only at the end, eight are the most.
 #
 # card: its name; copies with another picture count too. need: won duels in which the player Summoned it (or activated it, if it is a Spell or Trap Card).
-# In the duel it must be in the Main Deck. reward: one to five cards of the first victory; a rematch brings one more of each owned fewer than three times.
+# In the duel it must be in the Main Deck. reward: one to eight cards of the first victory; a rematch brings one more of each owned fewer than three times.
 # in_deck: it also counts when the card, or one named in `also`, is only in the Main or Fusion Deck. takes: who loses, loses every copy of the card (a page warns first), and has to be
 # called again. once: after the victory the duel never comes back.
+# any: for the duel one of those in `also` is enough. label: written instead of the card's name.
 # [master.semi]: a competition of two duels. Its duel comes first; who wins it meets `opponent` in the final, who loses either begins anew.
 # title: of progress.toml. text, prize: a line each, as wide as the page allows. Decks: as in themed.toml.
 
@@ -63,3 +64,21 @@ say = "A Red-Eyes, huh? That dragon used to be MINE, until Joey Wheeler won it f
 won = "Extinct again! Go on, then, the final is yours. Wheeler is waiting for you. Do me a favour and wipe that grin off his face!"
 lost = "Stomped! The final is mine! Come back when that dragon of yours has grown some real teeth. You start again from the beginning, just like everybody else!"
 deck = {"Two-Headed King Rex" = 3, "Crawling Dragon #2" = 3, "Uraby" = 3, "Mad Sword Beast" = 3, "Gilasaurus" = 3, "Megazowler" = 2, "Sword Arm of Dragon" = 3, "Giant Soldier of Stone" = 3, "Serpent Night Dragon" = 1, "Red-Eyes B. Dragon" = 2, "Polymerization" = 2, "Wasteland" = 2, "Rush Recklessly" = 2, "Axe of Despair" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Swords of Revealing Light" = 1, "Fissure" = 2, "Trap Hole" = 3, "Bracchio-raidus" = 2}
+
+[[master]]
+name = "The Queen of the Sky"
+card = "Harpie Lady"
+label = "a Harpie card"
+also = ["Harpie's Brother", "Harpie's Pet Dragon", "Harpie's Feather Duster", "Cyber Harpie", "Harpie Lady Sisters", "Harpie Queen", "Harpies' Hunting Ground", "Harpie Channeler", "Harpie Dancer", "Harpie's Feather Storm", "Harpie's Feather Rest"]
+need = 5
+in_deck = true
+any = true
+opponent = "Mai Valentine"
+text = "Her Harpies move as one."
+prize = "Eight cards of the Harpies"
+reward = ["Harpie Queen", "Harpies' Hunting Ground", "Icarus Attack", "Harpie Channeler", "Hysteric Sign", "Harpie Dancer", "Harpie's Feather Storm", "Harpie's Feather Rest"]
+opens = "Well, well... So you're the duelist I've been hearing about. I hear you've been experimenting with Harpie cards. Those cards aren't just pretty faces. A Harpie deck takes timing, elegance and a little bit of strategy. You can't simply throw monsters onto the field and hope for the best."
+say = "My Harpies move as one. They'll sweep away your defences, take control of the field, and leave you with nowhere to hide. If you think you can keep up with the Queen of the Harpies, then let's see you prove it. I hope you're ready to fly!"
+won = "I don't believe it... You actually managed to outmanoeuvre my Harpies. I suppose I shouldn't be surprised. You've clearly learned how to use their strengths. You earned this. Take these cards, and make sure you give them the respect they deserve. But don't get too comfortable. Next time, I'll have a new strategy waiting for you!"
+lost = "Looks like my Harpies were just a little too much for you. A good duelist knows when to retreat, learn from the experience, and come back stronger. Keep practising. Maybe one day you'll be able to fly alongside my Harpies."
+deck = {"Harpie Queen" = 3, "Harpie Channeler" = 3, "Harpie Dancer" = 2, "Harpie Lady" = 3, "Cyber Harpie" = 2, "Harpie Lady Sisters" = 2, "Harpie's Pet Dragon" = 2, "Slate Warrior" = 1, "Harpies' Hunting Ground" = 3, "Hysteric Sign" = 3, "Elegant Egotist" = 3, "Harpie's Feather Rest" = 1, "Cyber Shield" = 1, "Harpie's Feather Duster" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Icarus Attack" = 2, "Harpie's Feather Storm" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1, "Call Of The Haunted" = 1}

@@ -13,6 +13,7 @@ enum { RED_EYES = 1061, RED_METAL = 1062, RED_MONSTER = 0x91, RED_CARD = 0x92 };
 #define TIED_AS(p, z, i) (*(volatile u16 *)(ZONE(p, z) + 0x4A + 2 * (i)))
 #define TIES(p, z) (*(volatile u16 *)(ZONE(p, z) + 0x8A))
 
+static u32 new_lady(u32 word);                                     // mai.c
 static u32 is_red(u32 word) { u32 n = number_of(word); return n == RED_EYES || n == RED_METAL || n == WYVERN || n == DARKNESS; }
 static u32 red_wanted(u32 me, u32 what, u32 place, u32 card) {
     if (what == RED_CARD) return is_red(card) || number_of(card) == RED_SPIRIT;
@@ -27,7 +28,11 @@ static u32 best_red(u32 p) {                                        // for the c
 
 // ---- Black Metal Dragon ----
 u32 equip_takes(Entry *e, u32 place) { place = (u16)place; return (place & 1) == (e->who & 1) && place >> 8 < 5 && face_up(place & 1, place >> 8) && is_red(word_at(place & 1, place >> 8)); }        // third column of the effect table
-u32 may_equip(Entry *e, u32 place) { return number_of(e->card) == BLACK_METAL ? equip_takes(e, place) : game_may_equip(e, place); }       // the game's own list of what each Equip Card takes
+u32 may_equip(Entry *e, u32 place) { 
+    place = (u16)place;
+    if (number_of(e->card) == 317 && place >> 8 < 5 && face_up(place & 1, place >> 8) && new_lady(word_at(place & 1, place >> 8))) return 1;         // Cyber Shield, mai.c
+    return number_of(e->card) == BLACK_METAL ? equip_takes(e, place) : game_may_equip(e, place);
+}       // the game's own list of what each Equip Card takes
 u32 equip_choice(Entry *e) { u32 kind = e->who >> 10; return kind == 0x1E || kind == 0x22 ? 1 : game_equip_choice(e); }        // sixth; 0: still choosing
 static u32 metal_ready(u32 p) { return best_red(p) < 5 && spell_zone(p) >= 0; }
 static u32 metal_acts(u32 p) { return !p && my_turn(p) && (phase_now() == 2 || phase_now() == 4) && metal_ready(p); }
@@ -151,7 +156,6 @@ static u32 joey_condition(Entry *e) {
     return 1;
 }
 static u32 joey_actions(u32 r) {                                    // the menu of the card under the cursor; the player's
-    if (CURSOR[0]) return r;
     if (CURSOR[1] == HAND_ROW) {
         u32 n = number_of(card_here());
         if (n == DARKNESS) return (r & ~0x30) | (darkness_ready(0) ? 0x801 : 0);

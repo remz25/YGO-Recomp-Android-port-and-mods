@@ -18,6 +18,8 @@
         .word   thanks, title_picture, title_appears, title_choice, title_leaves
 @ magician.c
         .word   out_by_effect, out_as_tribute, out_otherwise, out_by_battle, to_elsewhere, magician_cost, computer_wants, equip_takes, equip_choice, may_equip
+@ mai.c
+        .word   ladies, hand_way, own_worth, asks_position, position
 
 @ The card view, 0x0800F25C: r0 = the card's stat word, r5 = the mask of its Type; -> r3 = the Type whose name is written. Attribute 7 is a God: Divine-Beast.
         .thumb_func
@@ -298,6 +300,40 @@ order_hook:
         lsl     r2, r2, #16
         ldr     r12, =0x080264DC | 1
         bx      r12
+        .pool
+
+@ 0x08063B68, a Special Summon: r2 = whose; -> not zero: the player is not asked for the position. Nor for what comes in Defense Position anyway (`defends`, mai.c)
+        .thumb_func
+asks_position:
+        ldr     r0, =0x0202DE3D
+        ldrb    r0, [r0]
+        cmp     r0, #0
+        bne     1f
+        lsls    r0, r2, #31
+        cmp     r0, #0
+1:      bx      lr
+        .pool
+
+@ 0x08015344, what a monster gives itself (r0 = where its ID stands; the player and the zone on the stack): nothing while its effects are switched off
+        .thumb_func
+own_worth:
+        ldrh    r1, [r0]
+        ldr     r2, [sp]
+        lsls    r2, r2, #31
+        lsrs    r2, r2, #31
+        ldr     r3, =0xD64
+        muls    r2, r3
+        ldr     r3, [sp, #4]
+        movs    r0, #0x94
+        muls    r3, r0
+        adds    r2, r2, r3
+        ldr     r3, =0x0201900C + 0x91
+        ldrb    r2, [r2, r3]
+        lsrs    r2, r2, #4                      @ bit 3
+        bcc     1f
+        movs    r1, #0
+1:      ldr     r0, =0x267
+        bx      lr
         .pool
 
 @ 0x0809452C, the end of the game's mixer, 8 bytes

@@ -208,9 +208,10 @@ static u32 magician_spell(void) {
     if (z > 9 && holds(1, DARK_CIRCLE)) return DARK_CIRCLE;
     if (holds(1, ANCIENT_RULES) && (u16)may_summon(1) && free_zones(1) > 0 && gather_called(1, 3)) return ANCIENT_RULES;      // kaiba.c
     if (blast_wanted()) return INFERNO;                             // joey.c
+    { u32 n = mai_spell(); if (n) return n; }
     if (magician_zone(1) > 4) return 0;
     if (holds(1, KNIVES) && free_zones(0) < 5) return KNIVES;
     return holds(1, DEDICATION) && can_tribute() && gather_called(1, 1) ? DEDICATION : 0;
 }
 // An attack is declared and this Set card of the computer's can be activated: does it want to?
-u32 computer_wants(Entry *e, u32 b) { return number_of(e->card) == MAGICIANS_CIRCLE || game_wants(e, b); }
+u32 computer_wants(Entry *e, u32 b) { return number_of(e->card) == MAGICIANS_CIRCLE || (number_of(e->card) == ICARUS && icarus_worth()) || game_wants(e, b); }

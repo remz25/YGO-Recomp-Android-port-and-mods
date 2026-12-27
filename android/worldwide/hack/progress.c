@@ -93,7 +93,8 @@ static void counted_arrival(u32 p, u32 how, u32 card) {                       //
     if (how == 7) count(C_SPECIALS);
     cd->tributed = 0;
 }
-void summon_from_hand(u32 p, u32 at, u32 z, u32 tributes, u32 up) { themed_tributes(p & 1, tributes); if (!p) cd->tributed = tributes != 0; normal_summon(p, at, z, tributes, up); }
+static u32 shows(u32 at);                                           // mai.c
+void summon_from_hand(u32 p, u32 at, u32 z, u32 tributes, u32 up) { themed_tributes(p & 1, tributes); if (!p) cd->tributed = tributes != 0; else if (!tributes && !up && shows(at)) up = 1; normal_summon(p, at, z, tributes, up); }
 void fusion_summon(u32 p, const u32 *c, u32 a, u32 b) { themed_fusion(p & 1); if (!p) count(C_FUSIONS); special_summon(p, c, a, b); }          // Polymerization, Fusion Gate
 
 // ---- in the save ----

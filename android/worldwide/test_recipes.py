@@ -12,8 +12,8 @@ from test_converge import name_of
 P_RECIPES, P_RECIPE, P_CONTENT, P_LOAD, P_NAME, P_SURE = range(30, 36)
 AT, SIZE, MARK = 0x2800, 224, 0x4452
 word = lambda g, c: g.u16(SAVE + 8 + 4 * c)
-def owns(g): return {c: (w & 1023) + sum(w >> s & 3 for s in (10, 12, 14)) for c in range(1, 1175) for w in [word(g, c)] if w}
-def decks(g): return tuple({c: word(g, c) >> s & 3 for c in range(1, 1175) if word(g, c) >> s & 3} for s in (10, 12, 14))            # Main, Side, Fusion Deck
+def owns(g): return {c: (w & 1023) + sum(w >> s & 3 for s in (10, 12, 14)) for c in range(1, 1183) for w in [word(g, c)] if w}
+def decks(g): return tuple({c: word(g, c) >> s & 3 for c in range(1, 1183) if word(g, c) >> s & 3} for s in (10, 12, 14))            # Main, Side, Fusion Deck
 def counts(g): return g.u16(SAVE + 0x20C8), g.u16(SAVE + 0x20CA), g.u16(SAVE + 0x20CC)
 def lists(g):
     """The game's own three lists must say the same as the numbers with each card."""
@@ -146,7 +146,7 @@ def damage():
 def others():
     """An empty deck, a new game, and the memory next to it."""
     def none(q):
-        for c in range(1, 1175): w = struct.unpack_from("<H", q, 8 + 4 * c)[0]; struct.pack_into("<H", q, 8 + 4 * c, (w & 1023) + (w >> 10 & 3) + (w >> 12 & 3) + (w >> 14 & 3))
+        for c in range(1, 1183): w = struct.unpack_from("<H", q, 8 + 4 * c)[0]; struct.pack_into("<H", q, 8 + 4 * c, (w & 1023) + (w >> 10 & 3) + (w >> 12 & 3) + (w >> 14 & 3))
         struct.pack_into("<3H", q, 0x20C8, 0, 0, 0)
     g = T.Game(1, change=none); g.map(); open_(g); save_here(g, 0, False); g.shot(); check("an empty deck is not saved", at(g, P_SURE) and whole(g.chip(), 0) is None); g.press("a", 20); check("  A: back to the list", at(g, P_RECIPES))
     h = T.Game(1); open_(h); before = h.read(0x0202DA00, 0x200); save_here(h, 0); recipe(h, 0); [h.press(k, 8) for k in ("down", "a", "right", "right", "b")]; check("the lifetime counters behind it in memory are untouched", h.read(0x0202DA00, 0x200) == before); g.sheet("recipes_others", 4)
