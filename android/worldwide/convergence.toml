@@ -8,7 +8,7 @@ cards = [
     "King of the Primal Hunt", "War God, Feral Tyrant", "Worldroot, Eternal Overgrowth", "Abyssal Worldbreaker", "Supreme General, World Conqueror",
     "Heaven's Tempest Phoenix", "Seraphic Judgement Sovereign", "Archmage of the Eternal Circle", "Raijin, Storm Sovereign", "Serpent King, Ouroboros",
 ]
-# A Field Spell, right behind them. Its effect: monster_with_bonus in hack/converge.c.
+# A Field Spell, right behind them. Its effect: hack/toons.c, and monster_with_bonus in hack/converge.c.
 spells = ["Toon Kingdom"]
 # The Two-Material Collection, behind that: two monsters of one Attribute, no bonus on the field, one Arrival Effect (collection_arrival in hack/converge.c).
 two_material = [
@@ -31,6 +31,8 @@ kaiba = ["Dragon Spirit of White", "Ancient Rules", "The White Stone of Legend",
 joey = ["Black Metal Dragon", "Red-Eyes Wyvern", "Red-Eyes Spirit", "Inferno Fire Blast", "Red-Eyes Darkness Dragon"]
 # Mai's Harpie cards: hack/mai.c. They come from her event (masters.toml) only.
 mai = ["Harpie Queen", "Harpies' Hunting Ground", "Icarus Attack", "Harpie Channeler", "Hysteric Sign", "Harpie Dancer", "Harpie's Feather Storm", "Harpie's Feather Rest"]
+# Pegasus's Toon cards: hack/toons.c. They come from his event (masters.toml) only.
+pegasus = ["Toon Dark Magician", "Toon Table of Contents", "Comic Hand"]
 continuous = ["Thousand-Eyes Offering", "Dark Magical Circle", "Hysteric Sign"]      # Continuous Spell Cards; the others are Normal Spell Cards
 # The Egyptian Gods, behind all others: hack/gods.c. They come from their quests (quests.toml) only: in no pack, shop, prize or trade.
 gods = ["Slifer the Sky Dragon", "Obelisk the Tormentor"]
@@ -552,3 +554,34 @@ name = "Harpie's Feather Rest"
 effect = "hack/mai.c"
 art = "mai/rest.png"
 text = "Return 3 \"Harpie\" monsters from your Graveyard to your Deck and shuffle it, then draw 1 card. If you control a \"Harpie\" monster of Level 5 or more, draw 2 cards instead."
+
+# Its name, picture and number are those of the 2004 game's card; the effect is no longer.
+[[card]]
+name = "Toon Kingdom"
+effect = "hack/toons.c"
+art = "toon_kingdom.png"
+text = "When activated: the top 3 cards of your Deck are removed from play. This card counts as \"Toon World\". Toon monsters gain 500 ATK and DEF. Your opponent's card effects cannot target your Toon monsters. If one would be destroyed, the top card of your Deck is removed from play instead."
+
+[[card]]
+name = "Toon Dark Magician"
+attribute = "DARK"
+type = "Spellcaster"
+level = 7
+atk = 2500
+def = 2100
+effect = "hack/toons.c"
+art = "pegasus/toon_dark_magician.png"
+text = "Cannot attack in the turn it is Summoned. With \"Toon World\", it can attack directly if your opponent controls no Toon monster. Once per turn: you can discard 1 \"Toon\" card, then Special Summon 1 other Toon monster from your Deck, or Set 1 \"Toon\" Spell Card from your Deck."
+
+[[card]]
+name = "Toon Table of Contents"
+effect = "hack/toons.c"
+art = "pegasus/table_of_contents.png"
+text = "Add 1 \"Toon\" card from your Deck to your hand. (\"Manga Ryu-Ran\" is one too.)"
+
+[[card]]
+name = "Comic Hand"
+spell = "Equip"
+effect = "hack/toons.c"
+art = "pegasus/comic_hand.png"
+text = "Activate only if you control \"Toon World\". Equip to an opponent's monster: take control of it. It becomes a Toon monster and can attack directly if your opponent controls no Toon monster. Destroyed when \"Toon World\" is not on the field."

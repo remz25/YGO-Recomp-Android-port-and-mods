@@ -18,7 +18,7 @@ NOW = ["Pot of Greed", "Graceful Charity", "Raigeki", "Dark Hole", "Heavy Storm"
 
 def give(g, deck):                                                  # the player's deck in the running game: {number: copies}, Fusion Monsters apart
     main = [c for c, n in deck.items() if kind(c) != 2 or type_(c) > 20 for _ in range(n)]; fusion = [c for c, n in deck.items() if kind(c) == 2 and type_(c) <= 20 for _ in range(n)]
-    for c in range(1, 1183): g.write(T.SAVE + 8 + 4 * c, struct.pack("<H", g.u16(T.SAVE + 8 + 4 * c) & 1023))
+    for c in range(1, 1186): g.write(T.SAVE + 8 + 4 * c, struct.pack("<H", g.u16(T.SAVE + 8 + 4 * c) & 1023))
     for l, at, count, bit in ((main, 0x2008, 0x20C8, 10), (fusion, 0x209E, 0x20CC, 14)):
         for c in set(l): g.write(T.SAVE + 8 + 4 * c, struct.pack("<H", g.u16(T.SAVE + 8 + 4 * c) | l.count(c) << bit))
         g.write(T.SAVE + at, struct.pack("<%dH" % len(l), *l)); g.write(T.SAVE + count, struct.pack("<H", len(l)))
@@ -179,7 +179,7 @@ class Player:
 
 
 def deck_of(which):
-    numbers = {name_of(n): n for n in range(1182, 0, -1)}
+    numbers = {name_of(n): n for n in range(1185, 0, -1)}
     d = tomllib.load(open(os.path.join(T.HERE, "starter_decks.toml"), "rb"))["deck"][int(which)] if which.isdigit() else tomllib.load(open(which, "rb"))
     return {numbers[c]: n for k in ("monsters", "spells", "traps", "fusion") for c, n in d.get(k, {}).items()}
 

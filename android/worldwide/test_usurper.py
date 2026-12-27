@@ -21,8 +21,8 @@ def cards_in(where, more=lambda x: None):                           # where: {nu
             while need and at(c) >> 10 & 3: put(c, at(c) - MAIN + 1); need -= 1
         for c, v in where.items(): put(c, v)
         for shift, at_, n_ in LISTS:                                # the game's own list of each deck, and what is in the trunk
-            l = [c for c in range(1, 1183) for _ in range(at(c) >> shift & 3)]; struct.pack_into(f"<{len(l)}H", x, at_, *l); struct.pack_into("<H", x, n_, len(l))
-        struct.pack_into("<H", x, 0x20C6, sum(at(c) & 1023 for c in range(1, 1183)))
+            l = [c for c in range(1, 1186) for _ in range(at(c) >> shift & 3)]; struct.pack_into(f"<{len(l)}H", x, at_, *l); struct.pack_into("<H", x, n_, len(l))
+        struct.pack_into("<H", x, 0x20C6, sum(at(c) & 1023 for c in range(1, 1186)))
     return change
 def game(where={802: MAIN}, wins=5, told=2, won=0, day=10, **k):
     return T.Game(day, blk=blk(victories=30), change=cards_in(where), more=record(card_wins=(0, wins) + (0,) * 6, **k), events=dict(masters=won, masters_told=told))
@@ -33,8 +33,8 @@ def begin(**k): g = game(**k); ok = stake(g); g.shot(); g.press("a", 60); return
 def deck_list(g, k=0): _, at, n = LISTS[k]; n = g.u16(SAVE + n); return struct.unpack(f"<{n}H", g.read(SAVE + at, 2 * n))
 main_list = deck_list
 def deck_sound(g):                                                  # the game's own lists and sums agree with each card's numbers
-    w = [g.u32(PLACE(n)) for n in range(1, 1183)]
-    return [collections.Counter(deck_list(g, k)) == collections.Counter({n: w[n - 1] >> s & 3 for n in range(1, 1183) if w[n - 1] >> s & 3}) for k, (s, _, _) in enumerate(LISTS)] + [g.u16(SAVE + 0x20C6) == sum(x & 1023 for x in w)]
+    w = [g.u32(PLACE(n)) for n in range(1, 1186)]
+    return [collections.Counter(deck_list(g, k)) == collections.Counter({n: w[n - 1] >> s & 3 for n in range(1, 1186) if w[n - 1] >> s & 3}) for k, (s, _, _) in enumerate(LISTS)] + [g.u16(SAVE + 0x20C6) == sum(x & 1023 for x in w)]
 def to_campaign(g): g.map(); g.until(lambda: g.u8(0x030048B8) == 0x1C and g.u8(0x03004898) >= 1, "a", 60, 30); g.to_duel()
 
 
@@ -71,11 +71,11 @@ def duel():
 
 def loses():
     full = {802: MAIN * 2 + SIDE_ + 3, 803: MAIN + 1, ULTIMATE: FUSE + 2, TOON: MAIN + 1}
-    g = begin(where=full); n, d = g.cards(), len(main_list(g)); others = [owned(g, c) for c in range(1, 1183) if c not in BLUE]; check("before: 8 copies, and the deck is sound", owned(g, 802) + owned(g, 803) == 8 and all(deck_sound(g)), (owned(g, 802), owned(g, 803), deck_sound(g)))
+    g = begin(where=full); n, d = g.cards(), len(main_list(g)); others = [owned(g, c) for c in range(1, 1186) if c not in BLUE]; check("before: 8 copies, and the deck is sound", owned(g, 802) + owned(g, 803) == 8 and all(deck_sound(g)), (owned(g, 802), owned(g, 803), deck_sound(g)))
     g.end("lost"); g.until(lambda: g.page() == P_SAY, "", 60, 5); g.run(260); c = g.chip()
     for _ in range(5): g.shot(); g.press("a", 100); g.run(60)
     g.until(lambda: calm(g)); g.map(); g.run(60); end = g.chip()
-    check("lost: every copy is gone, deck, Side Deck and trunk", all(g.u32(PLACE(x)) & 0xFFFF == 0 for x in BLUE), [hex(g.u32(PLACE(x))) for x in BLUE]); check("  every other card is untouched, the Ultimate and the Toon Dragon too", [owned(g, x) for x in range(1, 1183) if x not in BLUE] == others and g.cards() == n - 8, (g.cards(), n))
+    check("lost: every copy is gone, deck, Side Deck and trunk", all(g.u32(PLACE(x)) & 0xFFFF == 0 for x in BLUE), [hex(g.u32(PLACE(x))) for x in BLUE]); check("  every other card is untouched, the Ultimate and the Toon Dragon too", [owned(g, x) for x in range(1, 1186) if x not in BLUE] == others and g.cards() == n - 8, (g.cards(), n))
     check("  the deck is three cards smaller, and the game's own list agrees", len(main_list(g)) == d - 3 and all(deck_sound(g)), (len(main_list(g)), d, deck_sound(g))); check("  the day has passed; he has to be called again", g.day() == 11 and wins(g) == 0 and g.behind()["masters_told"] & 2 == 0 and g.behind()["masters"] == 0, (g.day(), wins(g), g.behind()))
     page(g); g.shot(); g.press("a", 60); check("  no duel from the page now", g.on(P_MASTERS))
     for name, x in (("while he speaks", c), ("afterwards", end)):

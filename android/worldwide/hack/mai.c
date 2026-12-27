@@ -347,9 +347,9 @@ static u32 storm_offer(void) {                                      // the playe
     if (ma->asking) {                                               // it goes to a free zone and is activated there
         ma->asking = 0;
         if (!ANSWER || !i || to < 0 || !storm_ready(0, 1)) return 0;
-        i = PILE(0, IN_HAND)[i - 1] & 0xFFF;
-        order(0xC5, i, 0x100 | to, 0);
-        queue_trigger(i | to << 16 | 2 << 21, 0);
+        u32 c = PILE(0, IN_HAND)[i - 1] & 0xFFF;
+        order(0xC5, c, 0x100 | (i - 1) << 4 | to, 0);            // face-up, its place in the hand, the zone
+        queue_trigger(c | to << 16 | 2 << 21, 0);
         return 1;
     }
     if (!my_turn(1) || phase_now() < 2 || phase_now() > 4 || !i || to < 0 || jinzo() || !storm_ready(0, 1)) return 0;
@@ -437,7 +437,8 @@ static u32 shows(u32 at) {                                           // it Summo
     return at < SIDE(1, N_HAND, u8) && is_lady(PILE(1, IN_HAND)[at]) && field_on(HUNTING) && backs(0) && SIDE(1, 0, u16) > 2000;
 }
 static u32 mai_spell(void) {                                        // what it plays before all else
-    u32 n = 0, beasts = 0;
+    u32 n = toons_spell(), beasts = 0;
+    if (n) return n;
     for (u32 i = 0; i < SIDE(1, N_HAND, u8); i++) n += is_harpie(PILE(1, IN_HAND)[i]);
     for (u32 z = 0; z < 5; z++) beasts += winged(1, z);
     if (holds(1, SIGN) && ma->signed_[1] != TURN + 1 && spell_zone(1) >= 0 && possible(1, SEARCH, EGOTIST_) && !holds(1, EGOTIST) && (n || has_harpie(1))) return SIGN;
@@ -446,7 +447,9 @@ static u32 mai_spell(void) {                                        // what it p
     return 0;
 }
 static u32 mai_plan(void) {                                         // -> what to do in `computer`
-    u32 n = 0;
+    u32 n = 0, magician = toons_plan();
+    if (toon_world(1) && holds(1, MERMAID) && (u16)may_summon(1) && free_zones(1) > 0) return 73;      // the game has her come before it plays its Spells only
+    if (magician < 5) { ma->dances = magician; return 71; }
     for (u32 z = 0; z < 5; z++) if (stands(1, z, DANCER) && dance_ready(1, z) && dance_partner(z) < 5) { ma->dances = z; return 71; }
     for (u32 z = 0; z < 5; z++) if (stands(1, z, CHANNELER) && channel_ready(1, z)) { ma->dances = z; return 71; }
     for (u32 i = 0; i < SIDE(1, N_HAND, u8); i++) n += is_harpie(PILE(1, IN_HAND)[i]) != 0;

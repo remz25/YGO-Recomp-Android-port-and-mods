@@ -82,3 +82,21 @@ say = "My Harpies move as one. They'll sweep away your defences, take control of
 won = "I don't believe it... You actually managed to outmanoeuvre my Harpies. I suppose I shouldn't be surprised. You've clearly learned how to use their strengths. You earned this. Take these cards, and make sure you give them the respect they deserve. But don't get too comfortable. Next time, I'll have a new strategy waiting for you!"
 lost = "Looks like my Harpies were just a little too much for you. A good duelist knows when to retreat, learn from the experience, and come back stronger. Keep practising. Maybe one day you'll be able to fly alongside my Harpies."
 deck = {"Harpie Queen" = 3, "Harpie Channeler" = 3, "Harpie Dancer" = 2, "Harpie Lady" = 3, "Cyber Harpie" = 2, "Harpie Lady Sisters" = 2, "Harpie's Pet Dragon" = 2, "Slate Warrior" = 1, "Harpies' Hunting Ground" = 3, "Hysteric Sign" = 3, "Elegant Egotist" = 3, "Harpie's Feather Rest" = 1, "Cyber Shield" = 1, "Harpie's Feather Duster" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Icarus Attack" = 2, "Harpie's Feather Storm" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1, "Call Of The Haunted" = 1}
+
+[[master]]
+name = "The Creator's Challenge"
+card = "Toon Summoned Skull"
+label = "a Toon monster"
+also = ["Toon Alligator", "Toon Mermaid", "Manga Ryu-Ran", "Blue-Eyes Toon Dragon", "Toon Dark Magician"]
+need = 5
+in_deck = true
+any = true
+opponent = "Maximillion Pegasus"
+text = "He has a whole world of Toons."
+prize = "Five cards of the Toon world"
+reward = ["Toon Dark Magician", "Toon Kingdom", "Manga Ryu-Ran", "Toon Table of Contents", "Comic Hand"]
+opens = "Well, well, well! What an interesting duelist we have here! I have been watching your little performances around Battle City. Quite entertaining, I must say! But you see, my dear duelist, there is a difference between playing cards... and creating an entire world with them!"
+say = "Allow me to introduce you to the wonderful world of Toons! Let's see whether you can survive a duel against the creator himself! Ha ha ha!"
+won = "Oh my! You have defeated my Toons! What a most unexpected ending to our little cartoon! I must admit, your strategy was quite impressive. Perhaps you have a little creative magic of your own! You have earned a special reward. Do take good care of these cards, my dear duelist!"
+lost = "Ha ha ha! And that, my dear duelist, is how the story ends when you challenge the creator! Do not look so disappointed. Every great performer needs a little more practice before the big show! Come back when you are ready for another round. I do enjoy an audience that refuses to give up!"
+deck = {"Toon Dark Magician" = 2, "Toon Summoned Skull" = 2, "Blue-Eyes Toon Dragon" = 1, "Manga Ryu-Ran" = 2, "Toon Mermaid" = 3, "Gemini Elf" = 3, "Dark Elf" = 2, "Slate Warrior" = 1, "Magician of Faith" = 1, "Toon Kingdom" = 3, "Toon World" = 2, "Toon Table of Contents" = 3, "Comic Hand" = 3, "Snatch Steal" = 1, "Change of Heart" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1, "Call Of The Haunted" = 1, "Magic Jammer" = 1}

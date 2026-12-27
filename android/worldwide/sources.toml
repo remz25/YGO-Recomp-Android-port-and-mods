@@ -52,10 +52,13 @@ name = "Dark Magician"
 cards = ["Dark Magician", "Dark Magician Girl", "Magician of Black Chaos", "Dark Magic Ritual", "Thousand Knives", "Dark Magician of Chaos", "Dedication through Light and Darkness", "Magician's Circle", "Skilled Dark Magician", "Dark Magical Circle"]
 [[theme]]
 name = "Blue-Eyes and Red-Eyes"
-cards = ["Blue-Eyes White Dragon", "Blue-Eyes Ultimate Dragon", "Blue-Eyes Toon Dragon", "Red-Eyes B. Dragon", "Red-Eyes Black Metal Dragon", "B. Skull Dragon", "Dragon Spirit of White", "Ancient Rules", "The White Stone of Legend", "Kaiser Sea Horse", "Kaibaman", "Black Metal Dragon", "Red-Eyes Wyvern", "Red-Eyes Spirit", "Inferno Fire Blast", "Red-Eyes Darkness Dragon"]
+cards = ["Blue-Eyes White Dragon", "Blue-Eyes Ultimate Dragon", "Red-Eyes B. Dragon", "Red-Eyes Black Metal Dragon", "B. Skull Dragon", "Dragon Spirit of White", "Ancient Rules", "The White Stone of Legend", "Kaiser Sea Horse", "Kaibaman", "Black Metal Dragon", "Red-Eyes Wyvern", "Red-Eyes Spirit", "Inferno Fire Blast", "Red-Eyes Darkness Dragon"]
 [[theme]]
 name = "Harpies"
 cards = ["Harpie Lady", "Harpie Lady Sisters", "Cyber Harpie", "Harpie's Pet Dragon", "Elegant Egotist", "Harpie Queen", "Harpies' Hunting Ground", "Icarus Attack", "Harpie Channeler", "Hysteric Sign", "Harpie Dancer", "Harpie's Feather Storm", "Harpie's Feather Rest"]
+[[theme]]
+name = "Toons"
+cards = ["Toon World", "Toon Kingdom", "Toon Alligator", "Toon Mermaid", "Toon Summoned Skull", "Blue-Eyes Toon Dragon", "Manga Ryu-Ran", "Toon Dark Magician", "Toon Table of Contents", "Comic Hand"]
 [[theme]]
 name = "Moths"
 cards = ["Petit Moth", "Larvae Moth", "Cocoon of Evolution", "Great Moth", "Perfectly Ultimate Great Moth"]

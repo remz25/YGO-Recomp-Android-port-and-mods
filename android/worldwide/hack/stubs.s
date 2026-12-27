@@ -1,3 +1,4 @@
+        .equ    COMIC_ID, 0x762                 @ make_wwe.py checks it
 @ Where the game enters wwe.c: make_wwe.py reads this table and makes the jumps.
         .section .start, "ax"
         .word   day_begins, map_step, map_chosen, map_duel_over, make_deck, make_our_pack, new_game, speech, background
@@ -20,6 +21,8 @@
         .word   out_by_effect, out_as_tribute, out_otherwise, out_by_battle, to_elsewhere, magician_cost, computer_wants, equip_takes, equip_choice, may_equip
 @ mai.c
         .word   ladies, hand_way, own_worth, asks_position, position
+@ toons.c
+        .word   toon_world, has_toon, comes_as_toon, goes_direct, toon_target, other_world, world_leaves, snatch_same, snatch_owner, snatch_ways, snatch_choice, snatch_gone
 
 @ The card view, 0x0800F25C: r0 = the card's stat word, r5 = the mask of its Type; -> r3 = the Type whose name is written. Attribute 7 is a God: Divine-Beast.
         .thumb_func
@@ -333,6 +336,66 @@ own_worth:
         bcc     1f
         movs    r1, #0
 1:      ldr     r0, =0x267
+        bx      lr
+        .pool
+
+@ Toon Kingdom's ID is 0x71A and counts as Toon World's when it leaves the field: 0x08020C84, r0 = where the ID stands; -> r4 = ID, r0 = what the game loads next
+        .thumb_func
+world_leaves:
+        ldrh    r4, [r0]
+        ldr     r0, =0x71A
+        cmp     r4, r0
+        bne     1f
+        ldr     r4, =0x3BA
+1:      ldr     r0, =0x1CD
+        bx      lr
+        .pool
+
+@ Comic Hand is a Snatch Steal to the game wherever that looks at the ID (r0 = where it stands): r2 stays, so do the others but those named
+        .macro  comic reg, free
+        ldrh    \reg, [r0]
+        ldr     \free, =COMIC_ID
+        cmp     \reg, \free
+        bne     1f
+        ldr     \reg, =0x42C
+1:
+        .endm
+        .thumb_func
+snatch_same:                                    @ 0x0801B370, 0x0801B3D2, 0x0803ECAC: ldrh r0, [r0]; cmp r0, r1
+        push    {r3}
+        ldrh    r3, [r0]
+        ldr     r0, =COMIC_ID
+        cmp     r3, r0
+        bne     1f
+        ldr     r3, =0x42C
+1:      movs    r0, r3
+        pop     {r3}
+        cmp     r0, r1
+        bx      lr
+        .thumb_func
+snatch_owner:                                   @ 0x0802086A: ldrh r2, [r0]; ldr r0, =0x42C
+        comic   r2, r3
+        movs    r3, #1                          @ what it always is there
+        ldr     r0, =0x42C
+        bx      lr
+        .thumb_func
+snatch_gone:                                    @ 0x08020B80: ldrh r1, [r0]; ldr r0, =0x447; r3 is free
+        comic   r1, r3
+        ldr     r0, =0x447
+        bx      lr
+        .thumb_func
+snatch_ways:                                    @ 0x08049CFA: ldrh r1, [r0]; ldr r0, =0x403
+        push    {r3}
+        comic   r1, r3
+        pop     {r3}
+        ldr     r0, =0x403
+        bx      lr
+        .thumb_func
+snatch_choice:                                  @ 0x08049F1C, 0x08049FBE: ldrh r1, [r0]; ldr r0, =0x42C
+        push    {r3}
+        comic   r1, r3
+        pop     {r3}
+        ldr     r0, =0x42C
         bx      lr
         .pool
 

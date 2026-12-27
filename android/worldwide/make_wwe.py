@@ -156,7 +156,7 @@ def patch(rom):
     if bytes(rom[CODE:CODE_LIMIT]).strip(b"\0\xff"): sys.exit("The space for the code is not free.")
     rom[CODE:CODE + len(code)] = code
     day_begins, map_step, map_chosen, map_duel_over, make_deck, make_our_pack, new_game, speech_, background = struct.unpack_from("<9I", code)
-    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<80I", code, 36)
+    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<92I", code, 36)
 
     def pointer(at, old, new):
         assert u32(at) == old, hex(at)
@@ -211,8 +211,8 @@ def patch(rom):
     # ---- Convergence Summoning, hack/converge.c ----
     first, last_card = min(new.values()), max(new.values())
     called_ = lambda n: bytes(rom[added_cards.ENGLISH + 64 * n:added_cards.ENGLISH + 64 * n + 64]).split(b"\0")[0].decode("latin1")
-    assert first == 1087 and new["Toon Kingdom"] == 1113 and new["Blazewing Emperor"] == 1114 and len(new) == 96 and new["Slifer the Sky Dragon"] == 1145 and new["Cyber Dragon"] == 1147 and new["Caius the Shadow Monarch"] == 1157 and new["The Winged Dragon of Ra"] == 1158 and new["Temporal Reversal"] == 1159 and new["Dark Magician of Chaos"] == 1160 and new["Dark Magical Circle"] == 1164 and new["Dragon Spirit of White"] == 1165 and new["Kaibaman"] == 1169 and new["Black Metal Dragon"] == 1170 and new["Red-Eyes Darkness Dragon"] == 1174 and new["Harpie Queen"] == 1175 and new["Harpie's Feather Rest"] == 1182 and u32(0xC00000 + 4 * first) >> 18 & 3 == 2, "converge.c: FIRST_CARD, CARDS, STATS, TOON_KINGDOM, COLLECTION"
-    assert sorted(n for c, n in number.items() if ("Toon" in c or "Manga" in c) and c not in ("Toon World", "Toon Kingdom")) == [608, 609, 610, 611, 801], "converge.c: is_toon"
+    assert first == 1087 and new["Toon Kingdom"] == 1113 and new["Blazewing Emperor"] == 1114 and len(new) == 99 and new["Slifer the Sky Dragon"] == 1145 and new["Cyber Dragon"] == 1147 and new["Caius the Shadow Monarch"] == 1157 and new["The Winged Dragon of Ra"] == 1158 and new["Temporal Reversal"] == 1159 and new["Dark Magician of Chaos"] == 1160 and new["Dark Magical Circle"] == 1164 and new["Dragon Spirit of White"] == 1165 and new["Kaibaman"] == 1169 and new["Black Metal Dragon"] == 1170 and new["Red-Eyes Darkness Dragon"] == 1174 and new["Harpie Queen"] == 1175 and new["Harpie's Feather Rest"] == 1182 and new["Toon Dark Magician"] == 1183 and new["Comic Hand"] == 1185 and u32(0xC00000 + 4 * first) >> 18 & 3 == 2, "converge.c: FIRST_CARD, CARDS, STATS, TOON_KINGDOM, COLLECTION"
+    assert sorted(n for c, n in number.items() if ("Toon" in c or "Manga" in c) and c not in new) == [608, 609, 610, 611, 612, 801], "toons.c: is_toon_card"
 
     def calls(old, to, count, far=far):                                      # every call of a routine goes to ours, which calls it itself
         there = far(to)
@@ -234,6 +234,24 @@ def patch(rom):
     rom[0x15344:0x15348] = bl(0x15344, far(rest[OUT + 12]))           # what a monster gives itself: hack/stubs.s
     assert [n for n in range(1, last_card + 1) if "Harpie" in called_(n)] == [675, *range(680, 685), 1175, 1176, 1178, 1180, 1181, 1182] and [number[c] for c in ("Cyber Shield", "Elegant Egotist")] == [317, 909], "mai.c: is_harpie_card"
     calls(0x16898, new_turn, 1)
+    # ---- Toons, hack/toons.c ----
+    calls(0x11B98, rest[OUT + 15], 7)                                # is Toon World there? Toon Kingdom too
+    calls(0x124A4, rest[OUT + 16], 2)                                # has this player a Toon?
+    call(0x11024, 0x10A9C, far(rest[OUT + 17]))                      # it cannot attack in the turn it comes
+    calls(0x57CE8, rest[OUT + 18], 3)                                # may it attack directly?
+    call(0x58FBA, 0x10A9C, far(rest[OUT + 19]))                      # a Toon attacks: the target must be one
+    call(0x20E10, 0x119CC, far(rest[OUT + 20]))                      # Toon World leaves the field: is there another one?
+    def instead(at, words, to, keeps=True):
+        assert rom[at:at + 4] == struct.pack("<HH", *words), hex(at)
+        rom[at:at + 4] = bl(at, (far_keeping if keeps else far)(to))
+    comic = u16(added_cards.NEW_NUMBERS + 2 * new["Comic Hand"])
+    assert comic == 0x762 and u32(0x20CB0) == 0x1CD and u32(0x49D20) == 0x403 and u32(0x49F40) == u32(0x49FE8) == u32(0x2088C) == u32(0x1B3A8) == u32(0x1B408) == u32(0x3ED5C) == 0x42C, "stubs.s"
+    instead(0x20C84, (0x8804, 0x480A), rest[OUT + 21])               # Toon Kingdom leaves as Toon World does
+    for a in (0x1B370, 0x1B3D2, 0x3ECAC): instead(a, (0x8800, 0x4288), rest[OUT + 22])        # Comic Hand takes control as Snatch Steal does
+    instead(0x2086A, (0x8802, 0x4807), rest[OUT + 23], False)       # r12 is in use there, r3 is always 1
+    assert u32(0x20B98) == 0x447; instead(0x20B80, (0x8801, 0x4805), rest[OUT + 26])
+    instead(0x49CFA, (0x8801, 0x4808), rest[OUT + 24])
+    for a, w in ((0x49F1C, 0x4808), (0x49FBE, 0x4809)): instead(a, (0x8801, w), rest[OUT + 25])
     calls(0x57108, may_act, 1)
     calls(0x385A8, destroy_card, 31)
     calls(0x249E8, battle, 4)
@@ -309,7 +327,7 @@ def patch(rom):
     make_gba.PALETTES, make_gba.PICTURES = PALETTE_AT, added_cards.NEW_PICTURES
     thumbs = b"".join(make_gba.thumb(rom, n) for n in range(1, last + 1))
     thumbs += b"".join(with_counters(thumbs[(new["Skilled Dark Magician"] - 1) * len(thumbs) // last:][:len(thumbs) // last], n) for n in (1, 2, 3))
-    assert last == 1182 and not bytes(rom[THUMBS:THUMBS + len(thumbs)]).strip(b"\0\xff"), "pictures.c: CARDS, THUMBS"
+    assert last == 1185 and not bytes(rom[THUMBS:THUMBS + len(thumbs)]).strip(b"\0\xff"), "pictures.c: CARDS, THUMBS"
     rom[THUMBS:THUMBS + len(thumbs)] = thumbs
     for at, there, to in ((0x74E94, "0004020c", rest[5]), (0x74FC0, "0004030c", rest[6]), (0x73B80, "10b512040004000c", rest[7]), (0x89C08, "f0b50904090c1204", rest[8]), (0x896B0, "f0b5474680b40024", rest[10])):
         there = bytes.fromhex(there)
@@ -322,10 +340,9 @@ def patch(rom):
     ids = [u16(added_cards.NEW_NUMBERS + 2 * n) for n in sorted(new.values())]
     assert ids == sorted(ids) and ids[0] > u32(EFFECTS + 24 * COUNT - 24)
     plain = {u16(added_cards.NEW_NUMBERS + 2 * new[c]) for c in OTHERS if "effect" not in OTHERS[c]}
-    spells = {u16(added_cards.NEW_NUMBERS + 2 * new[c]) for c in OTHERS if "attribute" not in OTHERS[c]} | {u16(added_cards.NEW_NUMBERS + 2 * new[c]) for c in ("Power Bond", "Temporal Reversal", "Dedication through Light and Darkness", "Magician's Circle", "Skilled Dark Magician", "Dragon Spirit of White", "Ancient Rules", "Kaibaman", "Black Metal Dragon", "Red-Eyes Spirit", "Inferno Fire Blast", "Icarus Attack", "Harpie Channeler", "Hysteric Sign", "Harpie Dancer", "Harpie's Feather Storm", "Harpie's Feather Rest")}
+    spells = {u16(added_cards.NEW_NUMBERS + 2 * new[c]) for c in OTHERS if "attribute" not in OTHERS[c]} | {u16(added_cards.NEW_NUMBERS + 2 * new[c]) for c in ("Power Bond", "Temporal Reversal", "Dedication through Light and Darkness", "Magician's Circle", "Skilled Dark Magician", "Dragon Spirit of White", "Ancient Rules", "Kaibaman", "Black Metal Dragon", "Red-Eyes Spirit", "Inferno Fire Blast", "Toon Dark Magician", "Toon Table of Contents", "Comic Hand", "Icarus Attack", "Harpie Channeler", "Hysteric Sign", "Harpie Dancer", "Harpie's Feather Storm", "Harpie's Feather Rest")}
     costs = {u16(added_cards.NEW_NUMBERS + 2 * new[c]) for c in ("Dedication through Light and Darkness", "Skilled Dark Magician", "Kaibaman")}
     ids = [u16(added_cards.NEW_NUMBERS + 2 * number[c]) for c in ("Bone Mouse", "Clown Zombie")] + [i for i in ids if i not in plain]
-    yami = [u32(EFFECTS + 24 * i) for i in range(COUNT)].index(0x14E)                          # Toon Kingdom is a Field Spell and resolves like Yami
     metal = u16(added_cards.NEW_NUMBERS + 2 * new["Black Metal Dragon"])
     # a monster is activated in the hand: Thunder Dragon, Cocoon of Evolution, and whatever else the menu offers it for goes the way of the Cocoon, without its price
     assert u16(0x25BC2) == 0xE2DD; struct.pack_into("<H", rom, 0x25BC2, 0xE000 | (0x25BEC - 0x25BC2 - 4) >> 1)
@@ -335,7 +352,10 @@ def patch(rom):
     kingdom = u16(added_cards.NEW_NUMBERS + 2 * new["Toon Kingdom"])
     assert kingdom == 0x71A and added_cards.NEW_NUMBERS == 0xC01400, "wwe.c: TOON_KINGDOM_ID, card_id"
     entries = [struct.unpack_from("<6I", rom, EFFECTS + 24 * i) for i in range(COUNT)]
-    entries += [(i, u32(EFFECTS + 24 * yami + 4) if i == kingdom else resolve, rest[OUT + 7] if i == metal else 0, rest[22] if i in spells else 0, rest[OUT + 5] if i in costs else 0, rest[OUT + 8] if i == metal else 0) for i in ids]
+    entries += [(i, resolve, rest[OUT + 7] if i == metal else 0, rest[22] if i in spells else 0, rest[OUT + 5] if i in costs else 0, rest[OUT + 8] if i == metal else 0) for i in ids]
+    snatch = entries[[e[0] for e in entries].index(0x42C)]
+    assert snatch == (0x42C, 0x803EC55, 0x80343F5, 0, 0, 0x8049C9D)
+    entries = [(comic, resolve, snatch[2], rest[22], 0, snatch[5]) if e[0] == comic else e for e in entries]      # Comic Hand chooses its monster as Snatch Steal does
     entries.sort()
     assert len({e[0] for e in entries}) == COUNT + len(ids)
     table = b"".join(struct.pack("<6I", *e) for e in entries)
@@ -500,7 +520,7 @@ def duel_data(rom, config, duelists, card, ids, string, put, speech, first, limi
     words = [say(p["speaker"], p[w]) for w in ("opens", "draw", "interrupted", "ending")]
     places = tomllib.load(open(os.path.join(HERE, "economy.toml"), "rb"))["map"]["places"]
     pharaoh = struct.pack("<2I4H4B", put(b"".join(duel(q, False) for q in p["trial"])), ids([card(c) for c in p["cards"]]), *words, places.index(p["place"]), PHARAOH_LOOK, 0, 0)
-    masters = tomllib.load(open(os.path.join(HERE, "masters.toml"), "rb"))["master"]; out = b""; played |= set(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["magician"]) | set(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["kaiba"]) | set(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["joey"]) | set(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["mai"]) | {"Thousand Knives"}      # hack/magician.c, kaiba.c, joey.c and mai.c play them
+    masters = tomllib.load(open(os.path.join(HERE, "masters.toml"), "rb"))["master"]; out = b""; played |= set(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["magician"]) | set(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["kaiba"]) | set(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["joey"]) | set(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["mai"]) | set(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["pegasus"]) | {"Thousand Knives"}      # hack/magician.c, kaiba.c, joey.c, mai.c and toons.c play them
     called = lambda n: bytes(rom[added_cards.ENGLISH + 64 * n:added_cards.ENGLISH + 64 * n + 64]).split(b"\0")[0].decode("latin1").strip()
     if len(masters) > 8: sys.exit("masters.toml: eight at most.")
     for i, q in enumerate(masters):

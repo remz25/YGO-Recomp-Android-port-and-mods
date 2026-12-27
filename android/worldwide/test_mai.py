@@ -166,7 +166,7 @@ def sign():
 
 
 def dancer():
-    d = Duel(later=True); learn(d); g = d.g; a, b = small(2); raiza = next(n for n in range(1, 1183) if name_of(n) == "Raiza the Storm Monarch"); L = (0x7B,)
+    d = Duel(later=True); learn(d); g = d.g; a, b = small(2); raiza = next(n for n in range(1, 1186) if name_of(n) == "Raiza the Storm Monarch"); L = (0x7B,)
     d.case([DANCER, LADY], [b], hand=[QUEEN, 22]); ok = monster(d, 0, at=[(0x7F, (0, 0, 1))], lists=L); check("Harpie Dancer: a WIND monster to the hand, another one Normal Summoned", ok and sorted(standing(g)) == sorted([DANCER, QUEEN]) and sorted(in_pile(g, 0, HAND)) == [22, LADY], state(g))
     check("  the turn's own Normal Summon is still there", bool(offered(g, in_pile(g, 0, HAND).index(LADY)) & SUMMON), state(g)); check("  once per turn", not act(d, 0)); d.leave()
     d.case([DANCER, a], [b], hand=[LADY, QUEEN, 22]); play(d, 0, SUMMON); z = on_field(g, 0).index(LADY); ok = monster(d, 0, at=[(0x7F, (0, 0, z))], lists=L); check("  also after the turn's Normal Summon", ok and QUEEN in standing(g) and LADY in in_pile(g, 0, HAND), state(g)); check("    and that one is used up", not offered(g, in_pile(g, 0, HAND).index(LADY)) & SUMMON, state(g)); d.leave()

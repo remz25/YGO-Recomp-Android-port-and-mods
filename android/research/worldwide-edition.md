@@ -14,6 +14,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | The Blue-Eyes Usurper: win five duels with a Blue-Eyes White Dragon (or the Ultimate Dragon) and Kaiba calls you out, once; five cards, or he takes every Blue-Eyes White Dragon | implemented, tested |
 | The Red-Eyes Cup: win five duels with Red-Eyes B. Dragon in the deck and Joey invites you; Rex Raptor in the semi-final, Joey in the final, five Red-Eyes cards | implemented, tested |
 | The Queen of the Sky: win five duels with at least one Harpie card in the deck and Mai Valentine invites you; the eight Harpie cards of the sheet for the winner, nothing lost in defeat | implemented, tested |
+| The Creator's Challenge: win five duels with at least one Toon monster in the deck and Maximillion Pegasus invites you; five Toon cards for the winner, nothing lost in defeat | implemented, tested |
 | Five cards of the Dark Magician, given by Arkana only, who plays them himself: Dark Magician of Chaos, Dedication through Light and Darkness, Magician's Circle, Skilled Dark Magician, Dark Magical Circle | implemented, tested |
 | Overview of the week (SELECT on the map) | implemented, tested |
 | Shadow Encounters: 9 bosses with a deck, a field, a Field Spell, a pack and Convergence Monsters of their own; the first victory gives a Convergence Monster for certain | implemented, tested |
@@ -291,6 +292,9 @@ Main Deck. After the first victory the whole cup can be played again for one mor
 **The fourth one, the Queen of the Sky.** `any = true`: any card with "Harpie" in its name in the Main Deck counts, one victory per duel (`MASTER_ANY`). Mai has her own Harpie deck. The eight cards come together: `reward` holds the first five,
 `more` the other three, all in one store(). Tests in `test_sky.py`.
 
+**The fifth one, the Creator's Challenge.** `any = true` as Mai's: the six Toon monsters (Toon Alligator, Toon Summoned Skull, Manga Ryu-Ran, Toon Mermaid, Blue-Eyes Toon Dragon, Toon Dark Magician) count, Toon World and Toon Kingdom do not.
+A victory brings Toon Dark Magician, Toon Kingdom, Manga Ryu-Ran, Toon Table of Contents and Comic Hand; a rematch brings one more of each. Tests in `test_creator.py`.
+
 **Save.** Who is in the final: one more byte of `More`. Counters: 16 bytes of `Progress`, which were 0. Called, won: two bytes of `More`, which were 0; victory and cards owed are one store(). Eight Card Masters at most.
 
 **Mended with it:** the page of a single card said "A GOD IS WITH YOU" for every card below Slifer's number (signed subtraction), so also for a merchant's.
@@ -351,6 +355,27 @@ Attack and Hysteric Sign. Selected, implemented and tested, all eight. Where the
 - The computer (`mai_spell`, `mai_plan`, `mai_answers`): Sign, then the Hunting Ground when a Harpie Lady can be Summoned and there is something to destroy; it then Summons her face-up in any case. Queen is discarded when another Harpie is there.
   Icarus Attack for two cards, one of them at least as strong as its own Winged Beasts, or when the player's card would destroy something.
 - Found on the way: the search in the game's effect table knew only 256 pairs of places; it now counts in fours. What a monster gives itself (0x08015344) now stops while its effects are switched off.
+
+## Pegasus's Toon cards
+
+`hack/toons.c`, numbers 1183 to 1185 (IDs 0x760 to 0x762) and Toon Kingdom, 1113; tests in `test_toons.py`. Where they stand:
+
+| Card | proposed | selected | implemented | tested |
+|---|---|---|---|---|
+| Toon Dark Magician, Toon Table of Contents, Comic Hand | yes | yes | new | yes |
+| Toon Kingdom | yes | yes | was there before, now with the effect of its picture as well | yes |
+| Manga Ryu-Ran | yes | yes | the game's own card | yes |
+
+Where they differ from the real cards:
+
+- **Toon Kingdom** counts as Toon World, for every card of the game that asks for it. When it is activated the top three cards of the Deck go out of play, face-up. A Toon that would be destroyed, in battle or by an effect, stays, and the top card of the
+  Deck goes out of play instead: always, without a question, and never the last card. The opponent cannot choose the player's Toons. It keeps the 500 ATK and DEF it had here before, which the real card does not give.
+- Another Field Spell in its place destroys the Toons, as Toon World's leaving does. Not if Toon World lies there too.
+- **Toon Dark Magician** needs Toon World and a Tribute, cannot attack in the turn he comes, attacks directly when the opponent has no Toon. Once a turn: discard a Toon card, then a Toon monster out of the Deck, or a "Toon" Spell Card Set out of the Deck.
+- **Comic Hand** is a Snatch Steal to the game's code (hooks at 0x0801B370, 0x0801B3D2, 0x0803ECAC, 0x0802086A, 0x08020B80, 0x08049CFA, 0x08049F1C, 0x08049FBE), without the opponent's 1000 Life Points. It needs Toon World, and goes when that goes.
+- The computer: Table of Contents first, then Kingdom, then Toon World, Comic Hand on a monster of 1500 ATK or more that is at least as strong as its own; Toon Mermaid out of the hand as soon as there is a Toon World; Toon Dark Magician's effect every turn.
+- Found on the way: the game's Dark Hole and Raigeki strike the first monster they find until there is none; protected Toons are hidden from them meanwhile (`toons_hide`). And a bug of 0.17 and 0.18: the computer's Black Metal Dragon and the player's
+  Harpie's Feather Storm out of the hand moved the first card of the hand instead of themselves. Both corrected, test part `places`.
 
 ## The themed duelists
 

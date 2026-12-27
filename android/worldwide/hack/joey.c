@@ -48,7 +48,7 @@ static u32 metal_effect(Entry *e, u32 me, u32 z) {
     if (kind == 0x22) {                                             // the computer's
         u32 i = holds(me, BLACK_METAL);
         if ((on = best_red(me)) > 4 || !i || to < 0) return 0;
-        order(me << 15 | 0xC5, PILE(me, IN_HAND)[i - 1] & 0xFFF, 0x100 | to, 0);
+        order(me << 15 | 0xC5, PILE(me, IN_HAND)[i - 1] & 0xFFF, 0x100 | (i - 1) << 4 | to, 0);
         on = me | on << 8;
     } else {
         on = e->target[0];
