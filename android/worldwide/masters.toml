@@ -100,3 +100,22 @@ say = "Allow me to introduce you to the wonderful world of Toons! Let's see whet
 won = "Oh my! You have defeated my Toons! What a most unexpected ending to our little cartoon! I must admit, your strategy was quite impressive. Perhaps you have a little creative magic of your own! You have earned a special reward. Do take good care of these cards, my dear duelist!"
 lost = "Ha ha ha! And that, my dear duelist, is how the story ends when you challenge the creator! Do not look so disappointed. Every great performer needs a little more practice before the big show! Come back when you are ready for another round. I do enjoy an audience that refuses to give up!"
 deck = {"Toon Dark Magician" = 2, "Toon Summoned Skull" = 2, "Blue-Eyes Toon Dragon" = 1, "Manga Ryu-Ran" = 2, "Toon Mermaid" = 3, "Gemini Elf" = 3, "Dark Elf" = 2, "Slate Warrior" = 1, "Magician of Faith" = 1, "Toon Kingdom" = 3, "Toon World" = 2, "Toon Table of Contents" = 3, "Comic Hand" = 3, "Snatch Steal" = 1, "Change of Heart" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1, "Call Of The Haunted" = 1, "Magic Jammer" = 1}
+
+[[master]]
+name = "The Shadow's Invitation"
+card = "The Winged Dragon of Ra"
+label = "an Egyptian God"
+also = ["Slifer the Sky Dragon", "Obelisk the Tormentor"]
+need = 5
+in_deck = true
+any = true
+rises = true
+opponent = "Marik Ishtar"
+text = "Yami Marik. Ra is his, he says."
+prize = "Five cards around Ra"
+reward = ["Reactor Slime", "Guardian Slime", "Ancient Chant", "Soul Crossing", "The True Sun God"]
+opens = "Hehehe... I've been looking for a strong mind slave, and it looks like you will do nicely. Your will, your cards, your very soul... I wonder how long they'll last once I break you."
+say = "Let me show you the power of Ra!"
+won = "WHAT?! You... you actually defeated me?! Impossible! The power of Ra should have crushed you! Enjoy your victory while you can. The shadows are never finished with you..."
+lost = "Hehehe... That's it. Let the darkness swallow your confidence. You were never strong enough to stand before the might of the Winged Dragon of Ra. Go. Recover your strength. I may have another use for you..."
+deck = {"The Winged Dragon of Ra" = 1, "Reactor Slime" = 3, "Guardian Slime" = 3, "Giant Germ" = 3, "Mother Grizzly" = 2, "Giant Soldier of Stone" = 3, "Kuriboh" = 2, "Nimble Momonga" = 3, "Ancient Chant" = 3, "The True Sun God" = 2, "Soul Crossing" = 2, "Swords of Revealing Light" = 1, "Monster Reborn" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Raigeki" = 1, "Mystical Space Typhoon" = 1, "Messenger of Peace" = 2, "Mirror Force" = 1, "Torrential Tribute" = 1, "Magic Cylinder" = 1, "Dark Hole" = 1, "Premature Burial" = 1}

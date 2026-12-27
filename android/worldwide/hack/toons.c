@@ -10,7 +10,7 @@ enum { ALLIGATOR = 608, TOON_WORLD = 612, TOON_DRAGON = 801 };                 /
 enum { TOON_CARD = 0x97, TOON_MONSTER, TOON_SPELL };                // more for `wanted`
 typedef struct { u16 turn, card; u8 owed[2], saved[2], mode, stood; } Toons;       // owed: one bit a zone that was protected from an effect, one card of the Deck each; saved: from a battle
 #define to_ ((volatile Toons *)0x0202DE80)                          // behind mai.c's
-_Static_assert(sizeof(Mai) <= 0x80, "toons.c begins there");
+_Static_assert(sizeof(Mai) <= 0x80 && sizeof(Toons) <= 0x20, "toons.c begins there, marik.c 0x20 further on");
 
 static u32 toon_mark(u32 n) { return game_toon((u16)card_id(n)) & 0xFFFF || n == TOON_MAGICIAN; }
 static u32 is_toon_card(u32 word) { u32 n = number_of(word); return n - ALLIGATOR <= TOON_WORLD - ALLIGATOR || n == TOON_DRAGON || n == TOON_KINGDOM || n == TOON_MAGICIAN || n == CONTENTS; }
@@ -177,7 +177,8 @@ static u32 comic_worth(void) {                                      // the playe
     return most >= 1500 && (most >= own || !has_toon(0));
 }
 static u32 toons_spell(void) {
-    u32 world = toon_world(1);
+    u32 world = toon_world(1), n = marik_spell();
+    if (n) return n;
     if (holds(1, CONTENTS) && possible(1, SEARCH, TOON_CARD) && SIDE(1, N_DECK, u8) > 8) return CONTENTS;
     if (holds(1, TOON_KINGDOM) && !kingdom(1) && SIDE(1, N_DECK, u8) > 12) return TOON_KINGDOM;
     if (holds(1, TOON_WORLD) && !world && spell_zone(1) >= 0 && SIDE(1, 0, u16) > 2500) return TOON_WORLD;

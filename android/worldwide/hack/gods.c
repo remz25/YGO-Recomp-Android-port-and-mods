@@ -23,9 +23,11 @@ static u32 darkness_action(void);                                    // joey.c
 static u32 double_action(u32 up, u32 special);                       // kaiba.c
 static u32 toon_safe(u32 p, u32 z);                                 // toons.c
 static u32 is_god(u32 word) { u32 n = number_of(word); return n - SLIFER <= OBELISK - SLIFER || n == RA; }
-static u32 god_tributes(u32 p) { u32 n = 0; for (u32 z = 0; z < 5; z++) n += (u16)tributable(p, z) != 0; return n; }
+static u32 can_tribute(void);
+static u32 god_takes(u32 p, u32 z) { return (u16)tributable(p, z) || (number_of(word_at(p, z)) == SLIME_TOKEN && can_tribute()); }      // the game lets no token be Tributed
+static u32 god_tributes(u32 p) { u32 n = 0; for (u32 z = 0; z < 5; z++) n += god_takes(p, z) != 0; return n; }
 static u32 god_ready(u32 p) {
-    return my_turn(p) && (phase_now() == 2 || phase_now() == 4) && !(SIDE(p, 8, u8) & 0x10) && (u16)may_summon(p) && god_tributes(p) >= 3;      // bit 4: Normal Summoned this turn
+    return my_turn(p) && (phase_now() == 2 || phase_now() == 4) && !(SIDE(p, 8, u8) & 0x10) && god_allowed(p) && god_tributes(p) >= 3;      // bit 4: Normal Summoned this turn
 }
 static u32 hand_place(u32 p, u32 number) {                          // + 1
     for (u32 i = 0; i < SIDE(p, N_HAND, u8); i++) if (number_of(PILE(p, IN_HAND)[i]) == number) return i + 1;
@@ -35,14 +37,14 @@ static void god_comes(u32 p, u32 number) {
     u32 i = hand_place(p, number);
     int z = free_zone(p);
     if (!i || z < 0) return;
-    gd->summoning = 1 + p;
+    gd->summoning = 1 + p; ml->by_god = 1;
     summon_from_hand(p, i - 1, z, 7, 1);
     SIDE(p, 8, u8) = SIDE(p, 8, u8) | 0x30;                         // the turn's Normal Summon is used, as the game's own path marks it
 }
 // "Can it be Summoned or Set", for the menu and the computer: never by the game's rules.
 static u32 wasted(u32 card), only_dragons(u32 card);
 static u32 cyber_action(void);
-u32 summonable(u32 p, u32 card) { return is_god(card) || number_of(card) == DARKNESS || (p && (wasted(card) || only_dragons(card))) ? 0 : game_summonable(p, card); }
+u32 summonable(u32 p, u32 card) { return is_god(card) || number_of(card) == DARKNESS || only_tributes(p, card) || (p && (ml->locked[p] || wasted(card) || only_dragons(card))) ? 0 : game_summonable(p, card); }
 
 // The action Summon of the menu, called every frame until bit 1 of MENU is gone.
 void summon_action(u32 up, u32 special) {
@@ -61,7 +63,7 @@ void summon_action(u32 up, u32 special) {
         if (KEYS_NEW & B) { sound(2); goto finish; }
         if (!move_cursor(0xF0)) return;
         u32 z = CURSOR[2];
-        if (CURSOR[0] || CURSOR[1] || !(u16)tributable(0, z)) { sound(3); return; }
+        if (CURSOR[0] || CURSOR[1] || !god_takes(0, z)) { sound(3); return; }
         gd->chosen ^= 1 << z;
         sound(1);
         for (z = 0; z < 5; z++) n += gd->chosen >> z & 1;
@@ -71,7 +73,8 @@ void summon_action(u32 up, u32 special) {
     }
     case 2:
         if (!ANSWER || !god_ready(0)) { gd->chosen = 0; MENU_STEP = MENU_STEP - 4; return; }
-        for (u32 z = 0; z < 5; z++) if (gd->chosen >> z & 1) tribute(0, z);
+        ml->sum[0] = ml->sum[1] = 0;
+        for (u32 z = 0; z < 5; z++) if (gd->chosen >> z & 1) offered(0, z), tribute(0, z);
         break;
     case 3: god_comes(0, card); break;
     default:
@@ -90,6 +93,7 @@ static u32 god_arrived(u32 p, u32 z, u32 how) {
     gd->lost[p][z] = 0; gd->sun_card[p][z] = 0;
     if (how == 5 && mine && number_of(word) == RA) cv->arrived = 1 + p + 2 * z, cv->arrived_card = word;
     gd->doomed &= ~(1 << (5 * p + z)); gd->tired &= ~(1 << (5 * p + z));
+    sun_arrival(p, z, word, how);
     if (how == 7 && is_god(word)) gd->doomed |= 1 << (5 * p + z);
     if ((how == 5 || how == 7) && face_up(p, z) && !(ZONE(p, z)[6] & 1) && gd->dues < 4)
         for (u32 i = 0; i < 5; i++)
@@ -126,7 +130,7 @@ void monster_with_bonus(u32 p, u32 z, Monster *m);
 static u32 weakest(u32 p, u32 but) {                                // the monster of p that is worth least, of those not in `but` that can be Tributed; 5: none
     int best = 99999; u32 at = 5;
     Monster m;
-    for (u32 z = 0; z < 5; z++) if (!(but >> z & 1) && (u16)tributable(p, z)) {
+    for (u32 z = 0; z < 5; z++) if (!(but >> z & 1) && god_takes(p, z)) {
         int atk = (STATS[number_of(word_at(p, z))] >> 9 & 511) * 10;
         if (face_up(p, z)) monster_with_bonus(p, z, &m), atk = m.atk;
         if (atk < best) best = atk, at = z;
@@ -148,7 +152,7 @@ static u32 obelisk_effect(Entry *e, u32 me, u32 me_at) {
         if (KEYS_NEW & B) { sound(2); return 0; }
         if (!move_cursor(0xF0)) return step;
         z = CURSOR[2];
-        if (CURSOR[0] || CURSOR[1] || z == me_at || !(u16)tributable(me, z)) { sound(3); return step; }
+        if (CURSOR[0] || CURSOR[1] || z == me_at || !god_takes(me, z)) { sound(3); return step; }
         sound(1);
         e->target[2] ^= 1 << z;
         u32 n = 0;
@@ -170,7 +174,7 @@ static u32 god_may_act(u32 p, u32 z) {                              // Obelisk's
     u32 n = 0, foe = 0;
     if (!p && number_of(word_at(p, z)) == RA) return stands(p, z, RA) && my_turn(p) && (phase_now() == 2 || phase_now() == 4) && SIDE(p, 0, u16) > 1000;
     if (p || !stands(p, z, OBELISK) || !my_turn(p) || (phase_now() != 2 && phase_now() != 4) || active(0, 0x58A) > 0 || active(1, 0x58A) > 0) return 0;     // Mask of Restrict
-    for (u32 i = 0; i < 5; i++) n += i != z && (u16)tributable(p, i), foe += (word_at(!p, i) & 0xFFF) != 0;
+    for (u32 i = 0; i < 5; i++) n += i != z && god_takes(p, i), foe += (word_at(!p, i) & 0xFFF) != 0;
     return n >= 2 && foe;
 }
 
@@ -199,6 +203,7 @@ static u32 battle_zone(u32 p);
 static u32 can_activate(Entry *e, u32 a, u32 b) {
     u32 n = number_of(e->card), kept[10], chooser = 0;
     int i = effect_of(n);
+    if (spent(e->who & 1, n)) return 0;                             // marik.c
     if (n == TOON_KINGDOM && !((e->who >> 4 & 63) == 10 && face_up(e->who & 1, 10)) && SIDE(e->who & 1, N_DECK, u8) < 3) return 0;       // a condition in the effect table would keep the Field Spell from being carried out
     if (n == MAGIC_CYLINDER || n == ENCHANTED_JAVELIN || n == MASK_OF_WEAKNESS)            // they target the monster that attacks, and look only at the battle
         if (phase_now() == 3) { u32 p = PHASE >> 1 & 1, z = battle_zone(p); if (z < 5 && (stands(p, z, OBELISK) || (p != (e->who & 1) && toon_safe(p, z)))) return 0; }
@@ -224,6 +229,7 @@ static void god_worth(u32 p, u32 z, Monster *m) {                   // p, z: a f
         if (number_of(word) == SLIFER && !switched_off(p, z)) { u32 n = 1000 * SIDE(p, N_HAND, u8); m->atk += n; m->def += n; }
         if (gd->sun_card[p][z] == (word & 0xFFF)) { m->atk += gd->sun[p][z]; m->def += gd->sun[p][z]; }
     }
+    sun_bonus(p, z, m);
     if (gd->lost[p][z] == ((word & 0xFFF) | 0x8000)) m->atk = m->atk > 2000 ? m->atk - 2000 : 0;
 }
 
@@ -245,8 +251,15 @@ static u32 ra_effect(Entry *e, u32 me, u32 z) {
         if (LIFE(me) <= 1000 || (step == 0x7F && KEYS_NEW & B)) { if (step == 0x7F) sound(2); return 0; }
         return point(e, me, (MONSTERS << 16 | MONSTERS) | MUST, 1, ra_strikes, "Select a monster to destroy. (B: stop)", 0);
     }
-    if (!stands(me, z, RA) || LIFE(me) <= 100) return 0;
-    if (!me && step == 0x80) { ask("Pay all but 100 Life Points for ATK and DEF?"); return 0x7F; }
+    if (!stands(me, z, RA)) return 0;
+    if ((step == 0x80 || step == 0x7E) && chant_in_grave(me) && ml->sum[0] + ml->sum[1]) {
+        if (!me && step == 0x80) { ask("Remove Ancient Chant in your Graveyard: ATK and DEF of the Tributes for Ra?"); return 0x7E; }
+        if (me || ANSWER) { send(me, 0xD3, chant_in_grave(me)); ml->born[0] = ml->sum[0]; ml->born[1] = ml->sum[1]; ml->born_card = word_at(me, z) & 0x1FFF; }
+        ml->sum[0] = ml->sum[1] = 0;
+        return 0x7D;
+    }
+    if (LIFE(me) <= 100) return 0;
+    if (!me && (step == 0x80 || step == 0x7D)) { ask("Pay all but 100 Life Points for ATK and DEF?"); return 0x7F; }
     if (!me && !ANSWER) return 0;
     pay(me, n);
     gd->sun[me][z] = n; gd->sun_card[me][z] = word_at(me, z) & 0xFFF;

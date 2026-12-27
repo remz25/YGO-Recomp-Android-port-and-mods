@@ -91,6 +91,7 @@ static void counters_idle(void) {
 
 // ---- what happens around them ----
 static void magician_order(u32 what, u32 a) {                       // every command of the duel, from seen_order
+    sun_order(what, a);
     if ((what & 0x7FFF) == 0x72) spell_begins(a, 1);
     if ((what & 0x7FFF) == 0xB0 && CHAIN_LENGTH > 1) spell_begins(CHAIN_ENTRY(CHAIN_LENGTH - 2)->card, -1);         // its activation is negated
 }

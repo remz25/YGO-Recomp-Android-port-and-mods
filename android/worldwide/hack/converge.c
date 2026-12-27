@@ -16,6 +16,8 @@ enum { ARCANE_SUPPRESSION = 1129, CRIMSON_AVENGER, ABYSSAL_COLLECTOR, LAST_LIGHT
        BLACK_METAL, WYVERN, RED_SPIRIT, INFERNO, DARKNESS,                                          // joey.c
        QUEEN, HUNTING, ICARUS, CHANNELER, SIGN, DANCER, FEATHERS, FEATHER_REST,                                // mai.c
        TOON_MAGICIAN, CONTENTS, COMIC_HAND,                          // toons.c
+       REACTOR, GUARDIAN, CHANT, CROSSING, TRUE_SUN,                                           // marik.c
+       SLIME_TOKEN = 1086,
        BONE_MOUSE = 840, CLOWN_ZOMBIE = 859, SKULL_SERVANT = 1075 };
 
 typedef struct { u16 card, who; u8 flags, _5; u16 p6, p8; u8 count, _B; u16 target[4]; } Entry;     // of the chain; who: bit 0 player, 4-9 zone, 10-15 kind
@@ -113,6 +115,19 @@ u32 destroy_card(u32 p, u32 z);
 enum { MONSTERS = 0xF0, SPELLS_TRAPS = 0x0E, FACE_UP_MONSTERS = 0xE0, FACE_UP_CARDS = 0xEC };
 #define MUST 0x80000000                                             // the effect is not optional: the computer hits its own side if there is nothing else; and it chooses well
 static u32 point(Entry *e, u32 me, u32 places, u32 most, u32 (*act)(Entry *, u32), const char *first, const char *second);
+// ---- marik.c, further below ----
+typedef struct {
+    u32 entry;
+    u16 turn, sum[2], born[2], born_card, metal;                    // sum: original ATK and DEF of what was Tributed for the God; born: what Ra has from it (Ancient Chant); metal: Slime Tokens with 3000 DEF, one bit a zone
+    u16 extra[2], slimed[2], crossed[2], guarded[2], called[2], walled[2];                         // the turn + 1 of each effect
+    u8 locked[2], only[2], acts[2], hurt[2], fallen[2], stood[2], suns[2], by_god, doing, who, guard_from, guard_zone;       // only: what is left is a Tribute Summon; doing: a step of sun_step
+} Marik;
+#define ml ((volatile Marik *)0x0202DEA0)                          // behind toons.c's
+_Static_assert(sizeof(Marik) <= 0x60, "gods.c begins there");
+u32 god_allowed(u32 p);
+static u32 only_tributes(u32 p, u32 card), spent(u32 p, u32 card), chant_in_grave(u32 p), sun_wanted(u32 what, u32 card), reactor_ready(u32 p, u32 z), marik_idle(void), marik_plan(void), marik_spell(void);
+static void offered(u32 p, u32 z), sun_bonus(u32 p, u32 z, Monster *m), sun_order(u32 what, u32 n), sun_arrival(u32 p, u32 z, u32 word, u32 how), counts_act(Entry *e), marik_plays(u32 what);
+static int sun_worth(u32 word);
 #include "gods.c"
 static u32 kind_now(u32 p, u32 z) { Monster m; if (!face_up(p, z)) return 0; if (is_god(word_at(p, z))) return DIVINE; monster_now(p, z, &m); return m.kind; }
 
@@ -190,6 +205,7 @@ u32 menu_actions(void) {
     if (CURSOR[1] == HAND_ROW && !CURSOR[0] && number_of(card_here()) == CYBER_DRAGON && cyber_ready(0)) r |= 0x801;       // Special Summon
     if (CURSOR[1] == HAND_ROW && !CURSOR[0] && is_god(card_here())) r = (r & ~0x30) | (god_ready(0) ? 0x21 : 0);        // Summon, never Set
     if (CURSOR[1] == HAND_ROW && !CURSOR[0] && !(r & 0x20) && double_for(0, card_here())) r |= 0x21;       // Kaiser Sea Horse is enough
+    if (CURSOR[1] == HAND_ROW && !CURSOR[0] && ml->locked[0] && !is_god(card_here())) r &= ~0x20;                       // Reactor Slime: it can still be Set
     if (phase_now() == 3 && !CURSOR[0] && !CURSOR[1] && gd->tired >> CURSOR[2] & 1) r &= ~ATTACK;
     return CURSOR[0] ? r : mai_actions(joey_actions(r));
 }
@@ -315,7 +331,8 @@ static u32 computer(void) {                                         // -> 1 whil
     case 2: tribute(1, cv->zone[1]); return 1;
     case 3: take_out(1); return 1;
     case 4: summon(1); return 1;
-    case 10: case 11: case 12: tribute(1, gd->zone[cv->computer - 11]); return 1;
+    case 10: ml->sum[0] = ml->sum[1] = 0;                           // fall through
+    case 11: case 12: offered(1, gd->zone[cv->computer - 11]); tribute(1, gd->zone[cv->computer - 11]); return 1;
     case 13: god_comes(1, cv->card); return 1;
     case 30: cv->entry = cyber_leaves(1); return 1;
     case 31: { u32 c = cv->entry; if (c) special_summon(1, &c, 1, 1); cv->computer = 0; cv->phase = 0xFF; return 1; }      // then the phase's other plans
@@ -328,6 +345,7 @@ static u32 computer(void) {                                         // -> 1 whil
     case 65: play_spirit(); cv->computer = 0; cv->phase = 0xFF; return 1;
     case 66: queue_trigger((PILE(1, IN_HAND)[holds(1, BLACK_METAL) - 1] & 0xFFF) | 3 << 21 | 0x22 << 25 | 1u << 31, 0); cv->computer = 0; cv->phase = 0xFF; return 1;
     case 70: case 71: case 72: mai_plays(cv->computer - 1); cv->computer = 0; cv->phase = 0xFF; return 1;
+    case 75: case 76: marik_plays(cv->computer - 1); cv->computer = 0; cv->phase = 0xFF; return 1;
     case 73: { u32 i = holds(1, MERMAID), c = i ? PILE(1, IN_HAND)[i - 1] : 0; if (c) send(1, 0xC2, c); cv->entry = c; return 1; }
     case 74: { u32 c = cv->entry; if (c) special_summon(1, &c, 1, 1); cv->computer = 0; cv->phase = 0xFF; return 1; }
     case 51: summon_kaibaman(); cv->computer = 0; cv->phase = 0xFF; return 1;
@@ -357,7 +375,7 @@ u32 idle(void) {
             return 1;
         }
     }
-    if (god_idle() || themed_idle() || magician_idle() || kaiba_idle() || joey_idle() || mai_idle() || toons_idle()) return 1;
+    if (god_idle() || themed_idle() || magician_idle() || kaiba_idle() || joey_idle() || mai_idle() || toons_idle() || marik_idle()) return 1;
     return computer();
 }
 
@@ -453,6 +471,8 @@ u32 may_act(u32 card, u32 p, u32 z) {
     if (number_of(card) == SKILLED) return !p && my_turn(p) && (phase_now() == 2 || phase_now() == 4) && skilled_ready(p, z);
     if (number_of(card) == KAIBAMAN || number_of(card) == DRAGON_SPIRIT) return !p && my_turn(p) && (phase_now() == 2 || phase_now() == 4) && calls_dragon(p, z);
     if (number_of(card) == BLACK_METAL && z < 5) return metal_acts(p);
+    if (spent(p, card)) return 0;
+    if (number_of(card) == REACTOR) return z < 5 && !p && reactor_ready(p, z);
     if (number_of(card) == TOON_MAGICIAN) return z < 5 && !p && toon_ready(p, z);
     if (number_of(card) == CHANNELER || number_of(card) == DANCER) return z < 5 && mai_acts(number_of(card), p, z);
     if (type != BEAST_WARRIOR && type != PLANT) return game_may_act(card, p, z);
@@ -566,6 +586,7 @@ static u32 wanted(u32 me, u32 how, u32 what, u32 place, u32 card) {
     case 0x91: case 0x92: return red_wanted(me, what, place, card);  // RED_MONSTER, RED_CARD
     case 0x93: case 0x94: case 0x95: case 0x96: return mai_wanted(me, what, place, card);
     case 0x97: case 0x98: case 0x99: return toon_wanted(me, what, card);
+    case 0x9A: case 0x9B: case 0x9C: return sun_wanted(what, card);
     default:             return 1;
     }
     if (what == ANY ? t > REPTILE : what >= 0x20 ? s >> 29 != what - 0x20 || t > REPTILE : t != what || s >> 29 == 7) return 0;
@@ -589,7 +610,7 @@ static void computer_chooses(void) {                                // the monst
     int best = -1;
     for (u32 i = 0; i < LIST_COUNT; i++) {
         u32 s = STATS[number_of(LIST[i])];
-        int atk = searching() ? searching() == 2 ? toon_worth(LIST[i]) : harpie_worth(LIST[i]) : (s >> 20 & 31) > REPTILE ? 0 : (int)(s >> 9 & 511);
+        int atk = searching() ? searching() == 3 ? sun_worth(LIST[i]) : searching() == 2 ? toon_worth(LIST[i]) : harpie_worth(LIST[i]) : (s >> 20 & 31) > REPTILE ? 0 : (int)(s >> 9 & 511);
         if (atk > best) best = atk, LIST_AT = i;
     }
 }
@@ -784,6 +805,7 @@ void lost_battle(u32 command, u32 low, u32 high, u32 d) {           // the same 
 }
 u32 run_effect(Entry *e, u32 x, u32 (*effect)(Entry *, u32)) {
     cv->acting = 1 + (e->who & 1);
+    counts_act(e);
     u32 kept[10], which = toons_hide(kept), r = silenced(e) ? 0 : effect(e, x);
     show(which, kept);
     cv->acting = 0;
@@ -813,6 +835,7 @@ static u32 any_card(u32 p) { u32 n = 0; for (u32 z = 0; z < 11; z++) n |= word_a
 #include "joey.c"
 #include "mai.c"
 #include "toons.c"
+#include "marik.c"
 #include "ai.c"
 // The condition of the added Spell and Trap Cards in the game's effect table.
 u32 spell_condition(Entry *e, Entry *below, u32 other) {
@@ -825,6 +848,7 @@ u32 spell_condition(Entry *e, Entry *below, u32 other) {
     case POWER_BOND:           return can_bond(me);
     case TEMPORAL_REVERSAL:    return reversal_ready(e, below, other);
     }
+    if (number_of(e->card) >= REACTOR) return marik_condition(e);
     if (number_of(e->card) >= TOON_MAGICIAN) return toons_condition(e);
     if (number_of(e->card) >= QUEEN) return mai_condition(e);
     if (number_of(e->card) >= BLACK_METAL) return joey_condition(e);
@@ -880,6 +904,7 @@ u32 resolve(Entry *e, Entry *below) {
     if (e->flags & 4) return 0;                                     // negated
     u32 n = number_of(e->card);
     if (is_god(n)) return god_effect(e, me, z);
+    if (n >= REACTOR) return marik_effect(e, me, z, n);
     if (n >= TOON_MAGICIAN || n == TOON_KINGDOM) return toons_effect(e, me, z, n);
     if (n >= QUEEN) return mai_effect(e, me, z, n);
     if (n >= BLACK_METAL) return joey_effect(e, me, z, n);

@@ -612,13 +612,14 @@ static void duel_over(void) {
     MESSAGE = line_of(room->opponent, how + 2);
 }
 
+static void to_the_duel(void);
 static void after(void) {
     Block *b = b_;
     switch (room->after) {
     case TO_MAP: new_mode(MAP_NEW_DAY); break;
     case TO_WEEK: go(P_WEEK); break;
     case TO_CUP: go(P_CUP); break;
-    case TO_DUEL: go(P_DUEL); break;
+    case TO_DUEL: to_the_duel(); break;
     case TO_PACK: if (b->reward_from == SINGLE || b->reward_from == MANY) { room->merchant = 255; give(); go(P_GOT); } else go(P_PACK); break;
     case TO_DONE: go(P_DONE); break;
     case TO_TALKED: quest_talked(); break;

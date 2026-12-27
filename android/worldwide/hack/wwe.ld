@@ -4,5 +4,5 @@ SECTIONS {
     /DISCARD/ : { *(.ARM.*) *(.comment) }
     .none : { *(.data*) *(.bss*) }
     ASSERT(SIZEOF(.none) == 0, "no variables: the module lives in ROM, its memory is `room` in wwe.c")
-    ASSERT(SIZEOF(.all) <= 0x28000, "too long")
+    ASSERT(SIZEOF(.all) <= 0x30000, "too long")
 }

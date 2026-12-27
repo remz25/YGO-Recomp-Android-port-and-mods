@@ -33,7 +33,9 @@ joey = ["Black Metal Dragon", "Red-Eyes Wyvern", "Red-Eyes Spirit", "Inferno Fir
 mai = ["Harpie Queen", "Harpies' Hunting Ground", "Icarus Attack", "Harpie Channeler", "Hysteric Sign", "Harpie Dancer", "Harpie's Feather Storm", "Harpie's Feather Rest"]
 # Pegasus's Toon cards: hack/toons.c. They come from his event (masters.toml) only.
 pegasus = ["Toon Dark Magician", "Toon Table of Contents", "Comic Hand"]
-continuous = ["Thousand-Eyes Offering", "Dark Magical Circle", "Hysteric Sign"]      # Continuous Spell Cards; the others are Normal Spell Cards
+# Yami Marik's cards around Ra: hack/marik.c. They come from his event (masters.toml) only.
+marik = ["Reactor Slime", "Guardian Slime", "Ancient Chant", "Soul Crossing", "The True Sun God"]
+continuous = ["Thousand-Eyes Offering", "Dark Magical Circle", "Hysteric Sign", "The True Sun God"]      # Continuous Spell Cards; the others are Normal Spell Cards
 # The Egyptian Gods, behind all others: hack/gods.c. They come from their quests (quests.toml) only: in no pack, shop, prize or trade.
 gods = ["Slifer the Sky Dragon", "Obelisk the Tormentor"]
 # The themed cards: hack/themed.c. They come from the themed duelists (themed.toml) only.
@@ -585,3 +587,44 @@ spell = "Equip"
 effect = "hack/toons.c"
 art = "pegasus/comic_hand.png"
 text = "Activate only if you control \"Toon World\". Equip to an opponent's monster: take control of it. It becomes a Toon monster and can attack directly if your opponent controls no Toon monster. Destroyed when \"Toon World\" is not on the field."
+
+[[card]]
+name = "Reactor Slime"
+attribute = "WATER"
+type = "Aqua"
+level = 4
+atk = 500
+def = 500
+effect = "hack/marik.c"
+art = "marik/reactor_slime.png"
+text = "Once per turn: you can Special Summon 2 \"Slime Tokens\" (500/500). For the rest of this turn you can only Summon Gods. Once, in your opponent's Battle Phase: you can Tribute this card to Special Summon 1 \"Slime Token\" with 0 ATK and 3000 DEF in Defense Position."
+
+[[card]]
+name = "Guardian Slime"
+attribute = "WATER"
+type = "Aqua"
+level = 10
+atk = 0
+def = 0
+effect = "hack/marik.c"
+art = "marik/guardian_slime.png"
+text = "When you take damage from a battle or an opponent's card: you can Special Summon this card from your hand. When it is sent from your hand or field to the Graveyard: add 1 \"Ancient Chant\" or \"The True Sun God\" from your Deck to your hand. Each effect once per turn."
+
+[[card]]
+name = "Ancient Chant"
+effect = "hack/marik.c"
+art = "marik/ancient_chant.png"
+text = "Add 1 \"The Winged Dragon of Ra\" from your Deck or Graveyard to your hand. You can then Tribute Summon 1 monster this turn in addition to your Normal Summon. When you Tribute Summon Ra: you can remove this card in your Graveyard from play; he gains the original ATK and DEF of the Tributes."
+
+[[card]]
+name = "Soul Crossing"
+spell = "Quick-Play"
+effect = "hack/marik.c"
+art = "marik/soul_crossing.png"
+text = "In a Main Phase: Tribute Summon 1 Egyptian God from your hand. You can Tribute monsters your opponent controls for it. If you do, you can only activate 1 card or effect per turn until the end of the next turn, apart from those of the Gods."
+
+[[card]]
+name = "The True Sun God"
+effect = "hack/marik.c"
+art = "marik/true_sun_god.png"
+text = "When activated: add \"The Winged Dragon of Ra\", \"Ancient Chant\" or \"Guardian Slime\" from your Deck to your hand. Special Summoned monsters cannot attack in that turn, except Ra. When Ra is sent to your Graveyard: you can send this card to the Graveyard to take him back to your hand."

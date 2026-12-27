@@ -232,12 +232,19 @@ static void draw(void) {
     case P_TRIAL: draw_trial(); break;
     case P_MASTERS: draw_masters(); break;
     case P_STAKE: draw_stake(); break;
+    case P_RISE: draw_rise(); break;
     case P_RECIPES: case P_RECIPE: case P_CONTENT: case P_LOAD: case P_NAME: case P_SURE: draw_recipes(); break;
     default: if (room->page >= P_EVENTS) draw_eventful(); else if (room->page >= P_CATALOGUE) draw_catalogue(); else if (room->page >= P_RECORDS) draw_progress(); else if (room->page > P_BACK || room->page == P_PLACES) draw_economy(); else draw_city();
     }
 }
 
 static void begin_duel(u32 what);
+static void duel_page(u32 page) {                                   // keeps what begin_duel has laid down
+    u32 deck = DUEL_DECK, info = DUEL_INFO, match = DUEL_MATCH;
+    go(page);
+    DUEL_DECK = deck; DUEL_INFO = info; DUEL_MATCH = match;
+}
+static void to_the_duel(void) { duel_page(b_->playing == MASTER && city->master[room->ware].how & MASTER_RISES ? P_RISE : P_DUEL); }
 static void economy_leave(void);
 static void begin_with(u32 what, u32 words) {                       // a duel, after what the opponent has to say
     begin_duel(what);
@@ -247,6 +254,7 @@ static void begin_with(u32 what, u32 words) {                       // a duel, a
 }
 static void leave(void) {
     Block *b = b_;
+    if (room->page == P_RISE) { duel_page(P_DUEL); return; }
     if (room->page == P_MASTERS || room->page == P_STAKE) { masters_leave(); return; }
     if (room->page >= P_EVENTS) { eventful_leave(); return; }
     if (room->page >= P_CATALOGUE) { go(P_CITY); room->cursor = M_CATALOGUE; return; }
@@ -333,7 +341,7 @@ static void screen(void) {
         if (room->page >= P_CITY) room->different = different();
         if (room->page >= P_CATALOGUE && room->page < P_EVENTS) catalogue_begin();
         draw();
-        REG(0) = 0x0100;
+        REG(0) = room->page == P_RISE ? 0x0300 : 0x0100;
         room->light = 16; room->step = 1;
         break;
     case 1:
@@ -341,7 +349,7 @@ static void screen(void) {
         if (room->light) room->light -= 2; else room->step = 2;
         break;
     case 2:
-        keys();
+        if (room->page == P_RISE) rise(); else keys();
         if (room->dirty) draw(), room->dirty = 0;
         if (room->leave) room->step = 3;
         break;

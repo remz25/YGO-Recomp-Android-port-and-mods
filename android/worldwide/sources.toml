@@ -60,6 +60,9 @@ cards = ["Harpie Lady", "Harpie Lady Sisters", "Cyber Harpie", "Harpie's Pet Dra
 name = "Toons"
 cards = ["Toon World", "Toon Kingdom", "Toon Alligator", "Toon Mermaid", "Toon Summoned Skull", "Blue-Eyes Toon Dragon", "Manga Ryu-Ran", "Toon Dark Magician", "Toon Table of Contents", "Comic Hand"]
 [[theme]]
+name = "Egyptian Gods"
+cards = ["Slifer the Sky Dragon", "Obelisk the Tormentor", "The Winged Dragon of Ra", "Reactor Slime", "Guardian Slime", "Ancient Chant", "Soul Crossing", "The True Sun God"]
+[[theme]]
 name = "Moths"
 cards = ["Petit Moth", "Larvae Moth", "Cocoon of Evolution", "Great Moth", "Perfectly Ultimate Great Moth"]
 [[theme]]

@@ -15,6 +15,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | The Red-Eyes Cup: win five duels with Red-Eyes B. Dragon in the deck and Joey invites you; Rex Raptor in the semi-final, Joey in the final, five Red-Eyes cards | implemented, tested |
 | The Queen of the Sky: win five duels with at least one Harpie card in the deck and Mai Valentine invites you; the eight Harpie cards of the sheet for the winner, nothing lost in defeat | implemented, tested |
 | The Creator's Challenge: win five duels with at least one Toon monster in the deck and Maximillion Pegasus invites you; five Toon cards for the winner, nothing lost in defeat | implemented, tested |
+| The Shadow's Invitation: win five duels with an Egyptian God in the deck and Yami Marik invites you; five cards around Ra for the winner, nothing lost in defeat | implemented, tested |
 | Five cards of the Dark Magician, given by Arkana only, who plays them himself: Dark Magician of Chaos, Dedication through Light and Darkness, Magician's Circle, Skilled Dark Magician, Dark Magical Circle | implemented, tested |
 | Overview of the week (SELECT on the map) | implemented, tested |
 | Shadow Encounters: 9 bosses with a deck, a field, a Field Spell, a pack and Convergence Monsters of their own; the first victory gives a Convergence Monster for certain | implemented, tested |
@@ -295,6 +296,10 @@ Main Deck. After the first victory the whole cup can be played again for one mor
 **The fifth one, the Creator's Challenge.** `any = true` as Mai's: the six Toon monsters (Toon Alligator, Toon Summoned Skull, Manga Ryu-Ran, Toon Mermaid, Blue-Eyes Toon Dragon, Toon Dark Magician) count, Toon World and Toon Kingdom do not.
 A victory brings Toon Dark Magician, Toon Kingdom, Manga Ryu-Ran, Toon Table of Contents and Comic Hand; a rematch brings one more of each. Tests in `test_creator.py`.
 
+**The sixth one, the Shadow's Invitation.** `any = true`: The Winged Dragon of Ra, Slifer the Sky Dragon and Obelisk the Tormentor count, a card that only names Ra does not. The words are those of the proposal. `rises = true`: between his last
+words and the duel the card appears in its own light (`P_RISE`, `draw_rise` in `hack/masters.c`), just under two seconds, any key goes on. His deck has 40 cards. Not in this game, so not in it: Ra's Disciple (Giant Germ does the same work), Battle
+Fader, Planet Pathfinder, Marshmallon, Mystical Shine Ball, Mound of the Bound Creator, Blaze Cannon, Millennium Revelation, Foolish Burial, Metal Reflect Slime, Sun God Unification, Call of the Haunted.
+
 **Save.** Who is in the final: one more byte of `More`. Counters: 16 bytes of `Progress`, which were 0. Called, won: two bytes of `More`, which were 0; victory and cards owed are one store(). Eight Card Masters at most.
 
 **Mended with it:** the page of a single card said "A GOD IS WITH YOU" for every card below Slifer's number (signed subtraction), so also for a merchant's.
@@ -376,6 +381,19 @@ Where they differ from the real cards:
 - The computer: Table of Contents first, then Kingdom, then Toon World, Comic Hand on a monster of 1500 ATK or more that is at least as strong as its own; Toon Mermaid out of the hand as soon as there is a Toon World; Toon Dark Magician's effect every turn.
 - Found on the way: the game's Dark Hole and Raigeki strike the first monster they find until there is none; protected Toons are hidden from them meanwhile (`toons_hide`). And a bug of 0.17 and 0.18: the computer's Black Metal Dragon and the player's
   Harpie's Feather Storm out of the hand moved the first card of the hand instead of themselves. Both corrected, test part `places`.
+
+## Yami Marik's cards around Ra
+
+`hack/marik.c`, numbers 1186 to 1190 (IDs 0x763 to 0x767); tests in `test_marik.py` and `test_shadow.py`. All five: proposed, selected, implemented, tested. Where they differ from the real cards:
+
+- **Reactor Slime**: two Slime Tokens (500/500) once a turn, then only Gods can be Summoned this turn; Setting is allowed. Metal Reflect Slime is not in the game: once in the opponent's Battle Phase he can be Tributed for a Slime Token with 0 ATK and 3000 DEF.
+- **Slime Tokens** can be Tributed for a God (and for Obelisk's effect). The game itself lets no token be Tributed for anything, and that stays so for every other monster.
+- **Guardian Slime** comes out of the hand after battle damage or damage by an opponent's card, once a turn; into the Graveyard from hand or field he brings Ancient Chant or The True Sun God, once a turn.
+- **Ancient Chant** takes Ra from Deck or Graveyard and gives one more Tribute Summon this turn. In the Graveyard it can be removed when Ra is Tribute Summoned: he gains the original ATK and DEF of the Tributes, besides what is paid in Life Points.
+- **Soul Crossing** Tributes three monsters of either side for a God in the hand, in a Main Phase; the Normal Summon stays. With a monster of the opponent's among them: one card or effect a turn until the end of the next turn, the Gods' own excepted.
+- **The True Sun God** finds Ra, Ancient Chant or Guardian Slime. Special Summoned monsters other than Ra cannot attack in that turn. Ra's Sphere Mode is not in the game: when Ra goes to the Graveyard, this card can be sent there to take him back to the hand.
+- The computer: The True Sun God, then Ancient Chant if Ra is not in its hand; Reactor Slime's tokens when a God waits or nothing else is to be Summoned; Soul Crossing for two monsters of the player's, or one that is too strong. It pays for Ra from 4000 Life
+  Points on, or for the winning blow.
 
 ## The themed duelists
 

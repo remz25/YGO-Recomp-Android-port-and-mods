@@ -107,6 +107,43 @@ static void draw_stake(void) {
     text(22, 103, WHITE, "Do you accept the duel?");
     help("A Accept the duel     B Not now");
 }
+// The card of the duel in a flare of its light, for a moment, after what the opponent has said: any key goes on.
+#define RISE_X 84
+#define RISE_Y 28
+#define RISE_FRAMES 110
+static void art(u32 on);
+static void draw_rise(void) {
+    volatile u16 *colour = (volatile u16 *)0x05000000;
+    for (u32 k = 0; k < 48; k++) {                                  // 48 rays from the middle of the picture to the edge of the screen
+        s32 at = 20 * k, x = at < 240 ? at : at < 400 ? 239 : at < 640 ? 639 - at : 0, y = at < 240 ? 0 : at < 400 ? at - 240 : at < 640 ? 159 : at < 800 ? 799 - at : -1;
+        if (y < 0) break;
+        for (s32 i = 20; i < 120; i++) {
+            s32 px = 120 + ((x - 120) * i * 546 >> 16), py = 68 + ((y - 68) * i * 546 >> 16);
+            if (px >= RISE_X - 3 && px < RISE_X + 75 && py >= RISE_Y - 3 && py < RISE_Y + 83) continue;
+            for (s32 w = 0; w <= i >> 5; w++) pixel(px + w, py, k & 1 ? YELLOW : RED);
+        }
+    }
+    for (u32 i = 0; i < 78; i++) pixel(RISE_X - 3 + i, RISE_Y - 3, WHITE), pixel(RISE_X - 3 + i, RISE_Y + 82, WHITE);
+    for (u32 i = 0; i < 86; i++) pixel(RISE_X - 3, RISE_Y - 3 + i, WHITE), pixel(RISE_X + 74, RISE_Y - 3 + i, WHITE);
+    fill(0, 128, 240, 16, DARK);
+    const char *t = economy->card[city->master[room->ware].card[0]];
+    u32 w = 0;
+    for (const char *c = t; *c;) w += letter(0, 0, 0, (u8)*c++);
+    text(120 - (w >> 1), 132, WHITE, t);
+    sh->card = city->master[room->ware].card[0]; sh->art = 0;
+    art(1);
+    REG(0x14) = (8 - RISE_X) & 511; REG(0x16) = (16 - RISE_Y) & 511;
+    colour[NONE] = 0x1402; colour[DARK] = 0x0C01;                   // purple, nearly black
+    colour[YELLOW] = 0x12BD; colour[RED] = 0x0D54;                  // two tones of gold
+}
+static void rise(void) {
+    volatile u16 *colour = (volatile u16 *)0x05000000;
+    u32 t = ++room->cursor, up = t & 16 ? 15 - (t & 15) : t & 15;   // the light swells and fades
+    colour[YELLOW] = (0x15 + (up >> 1)) | (0x11 + (up >> 1)) << 5 | (2 + (up >> 1)) << 10;
+    colour[RED] = (0x1C - (up >> 1)) | (0x13 - (up >> 1)) << 5 | 3 << 10;
+    if (t == 1) sound(1);
+    if (t >= RISE_FRAMES || (t > 8 && KEYS_NEW)) room->leave = DO_DUEL;
+}
 static u32 master_ready(u32 i) { return master_called(i) && !master_done(i) && master_fits(i) && DECK_SIZE >= 40 && b_->reward == NOTHING; }
 static void masters_leave(void) {
     if (room->page == P_STAKE) { u32 i = room->ware; if (room->leave != DO_DUEL) { go(P_MASTERS); room->cursor = i; return; } }

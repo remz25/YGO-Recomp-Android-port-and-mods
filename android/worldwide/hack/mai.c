@@ -285,8 +285,21 @@ static u32 dance(Entry *e, u32 me, u32 z) {
 }
 
 // ---- Hysteric Sign ----
+static u32 fetch(u32 me, u32 what, const char *question) {           // the one card wanted, out of the Graveyard or the Deck
+    u32 deck = possible(me, SEARCH, what), grave = possible(me, TO_HAND, what), c;
+    if (STEP == 0x80 && !me && deck && grave && question) return ask(question), 0x7F;
+    if (grave && (!deck || me || !question || (STEP == 0x7F && ANSWER))) {
+        gather(me, TO_HAND, what); c = LIST[0];
+        show_grave_card(me, card_id(number_of(c))); grave_to_hand(me, c & 0xFFF);
+    } else if (deck) {
+        gather(me, SEARCH, what); c = LIST[0];
+        grave_to_hand(me, c & 0xFFF); show_deck_card(me, card_id(number_of(c)));
+        send(me, 0x60, 0);
+    }
+    return 0;
+}
 static u32 sign(Entry *e, u32 me) {
-    u32 deck, grave, r;
+    u32 r;
     if (e->who >> 10 == 0x1E) {                                     // the End Phase
         if (STEP == 0x80) ma->taken[0] = ma->taken[1] = ma->taken[2] = 0, ma->signed_[me] = TURN + 1;
         ma->choosing = 1;
@@ -296,17 +309,7 @@ static u32 sign(Entry *e, u32 me) {
         return r;
     }
     ma->signed_[me] = TURN + 1;
-    deck = possible(me, SEARCH, EGOTIST_); grave = possible(me, TO_HAND, EGOTIST_);
-    if (STEP == 0x80 && !me && deck && grave) return ask("Take \"Elegant Egotist\" from your Graveyard? (No: from your Deck)"), 0x7F;
-    if (grave && (!deck || me || (STEP == 0x7F && ANSWER))) {
-        gather(me, TO_HAND, EGOTIST_);
-        show_grave_card(me, card_id(EGOTIST)); grave_to_hand(me, LIST[0] & 0xFFF);
-    } else if (deck) {
-        gather(me, SEARCH, EGOTIST_);
-        grave_to_hand(me, LIST[0] & 0xFFF); show_deck_card(me, card_id(EGOTIST));
-        send(me, 0x60, 0);
-    }
-    return 0;
+    return fetch(me, EGOTIST_, "Take \"Elegant Egotist\" from your Graveyard? (No: from your Deck)");
 }
 static void signs_look(void) {                                      // one more in a Graveyard and one less in hands and on the field: it was sent there from one of them
     u32 on = 0;
@@ -447,7 +450,8 @@ static u32 mai_spell(void) {                                        // what it p
     return 0;
 }
 static u32 mai_plan(void) {                                         // -> what to do in `computer`
-    u32 n = 0, magician = toons_plan();
+    u32 n = marik_plan(), magician = toons_plan();
+    if (n) return n;
     if (toon_world(1) && holds(1, MERMAID) && (u16)may_summon(1) && free_zones(1) > 0) return 73;      // the game has her come before it plays its Spells only
     if (magician < 5) { ma->dances = magician; return 71; }
     for (u32 z = 0; z < 5; z++) if (stands(1, z, DANCER) && dance_ready(1, z) && dance_partner(z) < 5) { ma->dances = z; return 71; }
