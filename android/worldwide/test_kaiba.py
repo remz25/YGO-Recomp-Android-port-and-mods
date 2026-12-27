@@ -22,7 +22,7 @@ def state(g): return on_field(g, 0), on_field(g, 1), in_pile(g, 0, HAND), in_pil
 
 def shown():
     d = Duel(later=True); learn(d); g = d.g
-    for c, w, t, l in ((SPIRIT, (2500, 2000), 1, 8), (STONE, (300, 250), 1, 1), (KAISER, (1700, 1650), 5, 4), (MAN, (200, 700), 15, 3)):
+    for c, w, t, l in ((SPIRIT, (2500, 2000), 1, 8), (STONE, (300, 200), 1, 1), (KAISER, (1700, 1600), 5, 4), (MAN, (200, 700), 15, 3)):
         d.case([c, 1]); s = stat(c); check(f"{name_of(c)}: {w}, LIGHT, Type and Level", d.worth(0, 0) == w and (s >> 29, s >> 20 & 31, s >> 25 & 15) == (LIGHT, t, l), (d.worth(0, 0), s >> 29, s >> 20 & 31, s >> 25 & 15))
     for c in range(SPIRIT, MAN + 1): d.case(hand=[c]); to(g, 0, 11, 0); g.shot(); g.press("a", 60); g.press("a", 90); g.shot(); g.press("down", 40); g.shot(); g.press("b", 60)
     g.sheet("kaiba_shown", 6)

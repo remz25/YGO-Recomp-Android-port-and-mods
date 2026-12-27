@@ -45,6 +45,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | Computer opponents that look for the winning blow, use Monarchs for their effect, plan Power Bond, and have a style each (`styles.toml`, `hack/ai.c`) | implemented, tested |
 | Balance: a gentler start of the bosses, cheaper Convergence Monsters, see "Balance" | implemented, measured |
 | Build 0.14.1 (Arkana in place of the Rare Hunter; data only, the same code) | not the full run: `test_masters.py`, ten parts, and the 61 parts that read the same data | no failure |
+| Full run of build 0.16 (The Blue-Eyes Usurper) | 328 parts, 1980 checks, 1 failed: The White Stone of Legend (DEF 250) and Kaiser Sea Horse (1650) had no full hundreds. Now 200 and 1600, two bytes of the ROM; after that the 33 parts about these cards, stats, catalogue and Card Masters again: 0 failed |
 | Full run of build 0.15 (the Dark Magician's cards) | 312 parts, 1878 checks, 0 failed |
 | Full run of build 0.14 (Card Masters) | 299 parts, 1781 checks, 0 failed; ten of the parts are `test_masters.py` |
 | Full run of build 0.13 (the opening) | 289 parts, 1734 checks, no failure left; `test_opening.py` 42 checks. 7 parts failed at first because the tests pressed blindly through the old title and closed the next page; corrected and repeated on the same build |
@@ -305,6 +306,7 @@ each deck beside the numbers; counter and call begin anew. `once`: after the vic
 
 - **Dragon Spirit of White**: in the opponent's turn the player is asked once, when the Battle Phase begins, not at any moment. In the own turn it is an action of its menu. It is a Normal Monster for Ancient Rules only.
 - **The White Stone of Legend** has no Tuner, because there are no Synchro Monsters. The dragon is fetched once nothing else is being carried out, wherever the Stone came from.
+- DEF in full hundreds, as every monster here: The White Stone of Legend 200, Kaiser Sea Horse 1600.
 - **Kaiser Sea Horse**: the game asks whether he alone shall be Tributed; No leaves two others, as always. LIGHT monsters of Level 7 and more, not Blue-Eyes Toon Dragon. He cannot be used to Set.
 - The computer uses all five (`kaiba_plan`): Kaibaman or the Spirit when a dragon is in its hand, Kaiser Sea Horse, Ancient Rules for the strongest.
 
