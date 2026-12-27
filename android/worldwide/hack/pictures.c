@@ -3,7 +3,7 @@
 // And the animations of the key cards, by ../../gba/animations.h, with what adds their sounds to the game's.
 typedef unsigned char u8; typedef signed char s8; typedef unsigned short u16; typedef unsigned int u32;
 
-enum { CARDS = 1172, SKILLED = 1163, WITH_COUNTERS = 1169, W = 16, H = 25, COLOURS = 11, FIRST_OURS = 1087, TOON_KINGDOM = 1113, LAST_CONVERGENCE = 1128 };
+enum { CARDS = 1177, SKILLED = 1163, WITH_COUNTERS = 1174, W = 16, H = 25, COLOURS = 11, FIRST_OURS = 1087, TOON_KINGDOM = 1113, LAST_CONVERGENCE = 1128 };
 typedef struct {
     u16 colour[COLOURS];
     u8 count[COLOURS + 3];                                      // how much of the picture each has, 0-255
@@ -82,7 +82,7 @@ static void crimson(u16 *row) {                                 // the coloured 
         TINT((t) - THUMBS + 1, frame_); \
         own_row(d, t, frame_, row, as); \
     } while (0)
-// Skilled Dark Magician shows his Spell Counters: pictures 1170 to 1172 are his with one, two and three of them (make_wwe.py).
+// Skilled Dark Magician shows his Spell Counters: pictures 1175 to 1177 are his with one, two and three of them (make_wwe.py).
 #define SPELL_COUNTERS ((volatile u8 *)(0x0202DF80 + 33))          // Themed.counters, converge.c
 #define PLACE_OF(p, z) ((const int *)(0x0823BD00 + 128 * (p) + 8 * (z)))
 static u32 look_at(u32 card, u32 column, u32 line) {

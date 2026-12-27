@@ -17,7 +17,7 @@
 @ opening.c
         .word   thanks, title_picture, title_appears, title_choice, title_leaves
 @ magician.c
-        .word   out_by_effect, out_as_tribute, out_otherwise, out_by_battle, to_elsewhere, magician_cost, computer_wants
+        .word   out_by_effect, out_as_tribute, out_otherwise, out_by_battle, to_elsewhere, magician_cost, computer_wants, equip_takes, equip_choice, may_equip
 
 @ The card view, 0x0800F25C: r0 = the card's stat word, r5 = the mask of its Type; -> r3 = the Type whose name is written. Attribute 7 is a God: Divine-Beast.
         .thumb_func

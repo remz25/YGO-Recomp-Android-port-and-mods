@@ -207,6 +207,7 @@ static u32 magician_spell(void) {
     while (z < 10 && !stands(1, z, DARK_CIRCLE)) z++;
     if (z > 9 && holds(1, DARK_CIRCLE)) return DARK_CIRCLE;
     if (holds(1, ANCIENT_RULES) && (u16)may_summon(1) && free_zones(1) > 0 && gather_called(1, 3)) return ANCIENT_RULES;      // kaiba.c
+    if (blast_wanted()) return INFERNO;                             // joey.c
     if (magician_zone(1) > 4) return 0;
     if (holds(1, KNIVES) && free_zones(0) < 5) return KNIVES;
     return holds(1, DEDICATION) && can_tribute() && gather_called(1, 1) ? DEDICATION : 0;

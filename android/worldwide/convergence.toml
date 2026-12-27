@@ -27,6 +27,8 @@ others = [
 magician = ["Dark Magician of Chaos", "Dedication through Light and Darkness", "Magician's Circle", "Skilled Dark Magician", "Dark Magical Circle"]
 # Those of the Blue-Eyes White Dragon: hack/kaiba.c. They come from Kaiba (masters.toml) only.
 kaiba = ["Dragon Spirit of White", "Ancient Rules", "The White Stone of Legend", "Kaiser Sea Horse", "Kaibaman"]
+# Those of the Red-Eyes B. Dragon: hack/joey.c. They come from the Red-Eyes Cup (masters.toml) only.
+joey = ["Black Metal Dragon", "Red-Eyes Wyvern", "Red-Eyes Spirit", "Inferno Fire Blast", "Red-Eyes Darkness Dragon"]
 continuous = ["Thousand-Eyes Offering", "Dark Magical Circle"]      # Continuous Spell Cards; the other four are Normal Spell Cards
 # The Egyptian Gods, behind all others: hack/gods.c. They come from their quests (quests.toml) only: in no pack, shop, prize or trade.
 gods = ["Slifer the Sky Dragon", "Obelisk the Tormentor"]
@@ -436,3 +438,49 @@ def = 700
 effect = "hack/kaiba.c"
 art = "kaiba/kaibaman.png"
 text = "You can Tribute this card to Special Summon 1 \"Blue-Eyes White Dragon\" from your hand."
+
+[[card]]
+name = "Black Metal Dragon"
+attribute = "DARK"
+type = "Dragon"
+level = 1
+atk = 600
+def = 600
+effect = "hack/joey.c"
+art = "joey/black_metal.png"
+text = "From your hand or your side of the field, you can equip this card to 1 \"Red-Eyes\" monster you control. It gains 600 ATK. When this card is sent from the field to the Graveyard: add 1 \"Red-Eyes\" card from your Deck to your hand."
+
+[[card]]
+name = "Red-Eyes Wyvern"
+attribute = "WIND"
+type = "Dragon"
+level = 4
+atk = 1800
+def = 1600
+effect = "hack/joey.c"
+art = "joey/wyvern.png"
+text = "Once per turn, in your End Phase, if you did not Normal Summon or Set a monster this turn: you can remove this card in your Graveyard from play to Special Summon 1 other \"Red-Eyes\" monster from your Graveyard."
+
+[[card]]
+name = "Red-Eyes Spirit"
+spell = "Trap"
+effect = "hack/joey.c"
+art = "joey/spirit.png"
+text = "Special Summon 1 \"Red-Eyes\" monster from your Graveyard."
+
+[[card]]
+name = "Inferno Fire Blast"
+effect = "hack/joey.c"
+art = "joey/inferno.png"
+text = "If you control a face-up \"Red-Eyes B. Dragon\": inflict damage to your opponent equal to its original ATK. \"Red-Eyes B. Dragon\" cannot attack in the turn you activate this card."
+
+[[card]]
+name = "Red-Eyes Darkness Dragon"
+attribute = "DARK"
+type = "Dragon"
+level = 9
+atk = 2400
+def = 2000
+effect = "hack/joey.c"
+art = "joey/darkness.png"
+text = "Cannot be Normal Summoned or Set. Can only be Special Summoned from your hand by Tributing 1 face-up \"Red-Eyes B. Dragon\". Gains 300 ATK for each Dragon in your Graveyard."

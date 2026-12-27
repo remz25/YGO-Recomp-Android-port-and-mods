@@ -19,7 +19,7 @@ typedef struct {
     u8 once, told, once_stage[8]; u16 cleared;                      // once: won; told: was announced; cleared: weekly events won
     u8 week_told, week_was_told;                                    // the same of the weekly ones as a whole
     u8 masters, masters_told;                                       // masters.c: one bit for each: won, was announced
-    u8 later[72];
+    u8 finals, later[71];                                           // finals: masters.c, the semi-final is won
     u32 sum;
 } More;
 _Static_assert(sizeof(More) == 112, "the block has 144 of 256 bytes");

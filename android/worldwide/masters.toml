@@ -5,6 +5,7 @@
 # In the duel it must be in the Main Deck. reward: one to five cards of the first victory; a rematch brings one more of each owned fewer than three times.
 # in_deck: it also counts when the card, or one named in `also`, is only in the Main or Fusion Deck. takes: who loses, loses every copy of the card (a page warns first), and has to be
 # called again. once: after the victory the duel never comes back.
+# [master.semi]: a competition of two duels. Its duel comes first; who wins it meets `opponent` in the final, who loses either begins anew.
 # title: of progress.toml. text, prize: a line each, as wide as the page allows. Decks: as in themed.toml.
 
 [[master]]
@@ -38,3 +39,27 @@ say = "Prepare yourself. You're about to learn why nobody can stand against Seto
 won = "What?! Impossible! How could you... defeat me with the very dragon that should belong to me? Tch. Don't get too comfortable. This changes nothing. You're still not worthy of standing beside me! Take these cards. Consider them a reward for managing to surprise me. But understand something: the next time we duel, I won't make the same mistake twice!"
 lost = "Pathetic! Did you really think you could call yourself a Blue-Eyes duelist? That dragon deserves a better master! As promised, I'll be taking those Blue-Eyes cards. You clearly don't know what to do with them. Perhaps now you'll understand. There is only one true master of the Blue-Eyes White Dragon... ME! SETO KAIBA!"
 deck = {"Blue-Eyes White Dragon" = 3, "Dragon Spirit of White" = 2, "The White Stone of Legend" = 3, "Kaiser Sea Horse" = 3, "Kaibaman" = 3, "Vorse Raider" = 3, "La Jinn the Mystical Genie of the Lamp" = 2, "Slate Warrior" = 1, "Ancient Rules" = 3, "Polymerization" = 2, "Raigeki" = 1, "Dark Hole" = 1, "Harpie's Feather Duster" = 1, "Heavy Storm" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Megamorph" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1, "Negate Attack" = 1, "Call Of The Haunted" = 1, "Blue-Eyes Ultimate Dragon" = 2}
+
+[[master]]
+name = "The Red-Eyes Cup"
+card = "Red-Eyes B. Dragon"
+also = ["Red-Eyes Black Metal Dragon"]
+need = 5
+in_deck = true
+opponent = "Joey Wheeler"
+text = "His own Red-Eyes, gear and a lot of luck."
+prize = "Five Red-Eyes cards"
+reward = ["Black Metal Dragon", "Red-Eyes Wyvern", "Red-Eyes Spirit", "Inferno Fire Blast", "Red-Eyes Darkness Dragon"]
+opens = "Hey! Hold it right there! So the rumours are true, huh? You're runnin' around Battle City with a Red-Eyes Black Dragon in your deck! That dragon means a lot to me. Red-Eyes isn't just some big monster you throw down to scare people. It's got heart, and it gets stronger when you believe in it! Listen, there's a competition, just for Red-Eyes duelists. The winner takes home five Red-Eyes cards! Win your semi-final, and I'll be waitin' for ya in the final!"
+say = "Don't think I'm gonna let you show me up! I've got my own Red-Eyes, a few tricks up my sleeve, and enough luck to turn this whole duel around! I'll power up my monsters with Equip Cards, roll the dice, flip the coin, and leave the rest to fate! C'mon, partner, let's duel!"
+won = "Aw, man! You got me! Guess your Red-Eyes has got some serious firepower! Heh, don't go thinkin' I'm down for the count. Sometimes ya win, sometimes ya lose. That's the luck of the draw! You clearly care about that dragon, so here, take these. A duelist's gotta have the right gear and a little luck on their side!"
+lost = "YES! That's what I'm talkin' about! Never underestimate a little luck and a whole lotta heart! Your Red-Eyes put up a good fight, though. Keep trainin' and don't give up on that dragon. Next time, the cards might fall your way!"
+deck = {"Red-Eyes B. Dragon" = 3, "Red-Eyes Wyvern" = 3, "Red-Eyes Darkness Dragon" = 2, "Black Metal Dragon" = 3, "Baby Dragon" = 2, "Axe Raider" = 3, "Alligator's Sword" = 2, "Time Wizard" = 2, "Inferno Fire Blast" = 2, "Axe of Despair" = 1, "Dragon Treasure" = 2, "Black Pendant" = 1, "Mage Power" = 1, "Graceful Dice" = 2, "Skull Dice" = 2, "Fairy Box" = 1, "Gamble" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Jar of Greed" = 1, "Upstart Goblin" = 1, "Red-Eyes Spirit" = 2, "Monster Reborn" = 1, "Raigeki" = 1, "Dark Hole" = 1}
+
+[master.semi]
+opponent = "Rex Raptor"
+text = "He lost Red-Eyes once and wants it back."
+say = "A Red-Eyes, huh? That dragon used to be MINE, until Joey Wheeler won it from me! I entered this competition to take back what belongs to me. My dinosaurs will stomp you flat before you even smell the final!"
+won = "Extinct again! Go on, then, the final is yours. Wheeler is waiting for you. Do me a favour and wipe that grin off his face!"
+lost = "Stomped! The final is mine! Come back when that dragon of yours has grown some real teeth. You start again from the beginning, just like everybody else!"
+deck = {"Two-Headed King Rex" = 3, "Crawling Dragon #2" = 3, "Uraby" = 3, "Mad Sword Beast" = 3, "Gilasaurus" = 3, "Megazowler" = 2, "Sword Arm of Dragon" = 3, "Giant Soldier of Stone" = 3, "Serpent Night Dragon" = 1, "Red-Eyes B. Dragon" = 2, "Polymerization" = 2, "Wasteland" = 2, "Rush Recklessly" = 2, "Axe of Despair" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Swords of Revealing Light" = 1, "Fissure" = 2, "Trap Hole" = 3, "Bracchio-raidus" = 2}

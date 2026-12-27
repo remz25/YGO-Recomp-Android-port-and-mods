@@ -56,7 +56,7 @@ PROGRESS_AT, MORE = 0x2400, dict(counter=(4, "I"), day=(10, "H"), promised=(12, 
     champion=(276, "B"), quests=(277, "B"), challenges=(278, "B"), quiet=(279, "B"), queue=(280, "64B"), task_from=(344, "3I"), task_week=(356, "H"), tasks=(358, "B"), card_wins=(364, "8B"), card_promised=(372, "8B"))
 ALL = 0xFFFFFFFF
 # behind each copy of the first block (More in hack/events.h)
-BEHIND = dict(counter=(4, "I"), challenges=(8, "I"), trials=(12, "I"), week=(16, "H"), stage=(18, "B"), state=(19, "B"), once=(20, "B"), told=(21, "B"), once_stage=(22, "8B"), cleared=(30, "H"), week_told=(32, "B"), week_was_told=(33, "B"), masters=(34, "B"), masters_told=(35, "B"))
+BEHIND = dict(counter=(4, "I"), challenges=(8, "I"), trials=(12, "I"), week=(16, "H"), stage=(18, "B"), state=(19, "B"), once=(20, "B"), told=(21, "B"), once_stage=(22, "8B"), cleared=(30, "H"), week_told=(32, "B"), week_was_told=(33, "B"), masters=(34, "B"), masters_told=(35, "B"), finals=(36, "B"))
 def behind(**values):                                               # as a rule every event was announced: no speech in between
     c = bytearray(112); struct.pack_into("<2I", c, 0, 0x524F4D57, 1)
     for k, v in {**dict(told=255, week_told=1, week_was_told=1), **values}.items(): struct.pack_into("<" + BEHIND[k][1], c, BEHIND[k][0], *(v if isinstance(v, (tuple, list)) else (v,)))
@@ -161,7 +161,7 @@ class Game:
     def day(self): return self.u16(SAVE + 0x2150)
     def cards(self):
         n = 0
-        for (t,) in struct.iter_unpack("<I", self.read(SAVE + 8, 4 * 1170)[4:]): n += (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3)
+        for (t,) in struct.iter_unpack("<I", self.read(SAVE + 8, 4 * 1175)[4:]): n += (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3)
         return n
     def progress(self, chip=None):
         """The same of the second block. -> None if there is none"""

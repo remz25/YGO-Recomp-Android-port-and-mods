@@ -12,6 +12,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | The opening: a thank-you to Kazuki Takahashi in place of the makers' logos, then the title *Yu-Gi-Oh! Battle City Worldwide Edition* with Press Start, New Game and Continue | implemented, tested |
 | Card Masters: win five duels with the Dark Magician and Arkana calls you out; five cards and a title | implemented, tested |
 | The Blue-Eyes Usurper: win five duels with a Blue-Eyes White Dragon (or the Ultimate Dragon) and Kaiba calls you out, once; five cards, or he takes every Blue-Eyes White Dragon | implemented, tested |
+| The Red-Eyes Cup: win five duels with Red-Eyes B. Dragon in the deck and Joey invites you; Rex Raptor in the semi-final, Joey in the final, five Red-Eyes cards | implemented, tested |
 | Five cards of the Dark Magician, given by Arkana only, who plays them himself: Dark Magician of Chaos, Dedication through Light and Darkness, Magician's Circle, Skilled Dark Magician, Dark Magical Circle | implemented, tested |
 | Overview of the week (SELECT on the map) | implemented, tested |
 | Shadow Encounters: 9 bosses with a deck, a field, a Field Spell, a pack and Convergence Monsters of their own; the first victory gives a Convergence Monster for certain | implemented, tested |
@@ -280,7 +281,11 @@ the five cards below and the title Master of the Dark Arts, a rematch one more o
 says how many copies are at stake, then he speaks. Who loses, loses all copies of both pictures in Main Deck, Side Deck and trunk, through the game's own routines (0x0808B0E4, B170, B094), because it keeps a list of
 each deck beside the numbers; counter and call begin anew. `once`: after the victory there is no second duel. A duel that is switched off takes nothing. With fewer than 40 cards left the referee sends the player away, as always.
 
-**Save.** Counters: 16 bytes of `Progress`, which were 0. Called, won: two bytes of `More`, which were 0; victory and cards owed are one store(). Eight Card Masters at most.
+**The third one, the Red-Eyes Cup.** A competition: `[master.semi]` is a duel that comes before the real one, with an opponent, a deck and speeches of its own (`master_duel`). Who wins it is in the final, which stays so
+when the game is switched off; who loses either duel begins with the semi-final again, at once, and loses nothing else. A draw is played again. A victory counts with Red-Eyes B. Dragon or Red-Eyes Black Metal Dragon in the
+Main Deck. After the first victory the whole cup can be played again for one more of each card owned fewer than three times. Joey's deck: the Red-Eyes cards, dice and other luck, Equip Cards, cards that draw. Tests in `test_cup.py`.
+
+**Save.** Who is in the final: one more byte of `More`. Counters: 16 bytes of `Progress`, which were 0. Called, won: two bytes of `More`, which were 0; victory and cards owed are one store(). Eight Card Masters at most.
 
 **Mended with it:** the page of a single card said "A GOD IS WITH YOU" for every card below Slifer's number (signed subtraction), so also for a merchant's.
 
@@ -311,6 +316,18 @@ each deck beside the numbers; counter and call begin anew. `once`: after the vic
 - The computer uses all five (`kaiba_plan`): Kaibaman or the Spirit when a dragon is in its hand, Kaiser Sea Horse, Ancient Rules for the strongest.
 
 Found on the way: the computer's Tribute Summon (0x080642F8 with 0x90 | zone) always means player 1's monster. For the player the monster is Tributed first and the card Summoned afterwards.
+
+## The Red-Eyes cards
+
+`hack/joey.c`, numbers 1170 to 1174, tests in `test_joey.py`. "Red-Eyes" monsters are Red-Eyes B. Dragon, Red-Eyes Black Metal Dragon, Red-Eyes Wyvern and Red-Eyes Darkness Dragon.
+
+- **Black Metal Dragon** is an Equip Card out of the hand or from the Monster Zone (Activate). Sent from the field to the Graveyard, as a monster or as an Equip Card, it fetches one of the four monsters or Red-Eyes Spirit. It cannot equip face-down
+  monsters. The game knows by a list which Equip Card takes which monster (0x08033948); all seven calls ask `may_equip` first.
+- **Red-Eyes Wyvern** asks once at the end of the own turn if nothing was Normal Summoned or Set in it. It is removed from play before the monster is chosen.
+- **Red-Eyes Spirit and Wyvern** cannot bring back Red-Eyes Black Metal Dragon (a rule of the game for this monster) or Red-Eyes Darkness Dragon.
+- **Inferno Fire Blast** cannot be activated after a Red-Eyes B. Dragon has attacked in this turn; after it none of them attacks.
+- **Red-Eyes Darkness Dragon**: Special Summon in the menu of the hand, as with Cyber Dragon. With several face-up Red-Eyes B. Dragons the first one is Tributed.
+- The computer uses all five (`joey_plan`): Darkness Dragon as soon as it can, the Spirit in its own Main Phase, Black Metal Dragon on its strongest Red-Eyes, Inferno Fire Blast to win or when something at least as strong as the dragon stands there.
 
 ## The themed duelists
 

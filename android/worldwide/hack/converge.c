@@ -13,6 +13,7 @@ enum { A_LIGHT = 1, A_DARK, A_WATER, A_FIRE, A_EARTH, A_WIND };
 enum { ARCANE_SUPPRESSION = 1129, CRIMSON_AVENGER, ABYSSAL_COLLECTOR, LAST_LIGHT, SERVANT_LORD, RITUAL_CALLING, SACRIFICIAL_OFFERING, RITUAL_RECOVERY, THOUSAND_EYES, GRAVEYARD_REBIRTH,
        CHAOS_MAGICIAN = 1160, DEDICATION, MAGICIANS_CIRCLE, SKILLED, DARK_CIRCLE,     // magician.c
        DRAGON_SPIRIT, ANCIENT_RULES, WHITE_STONE, KAISER, KAIBAMAN,                                 // kaiba.c
+       BLACK_METAL, WYVERN, RED_SPIRIT, INFERNO, DARKNESS,                                          // joey.c
        BONE_MOUSE = 840, CLOWN_ZOMBIE = 859, SKULL_SERVANT = 1075 };
 
 typedef struct { u16 card, who; u8 flags, _5; u16 p6, p8; u8 count, _B; u16 target[4]; } Entry;     // of the chain; who: bit 0 player, 4-9 zone, 10-15 kind
@@ -124,12 +125,16 @@ typedef struct {
     u16 skilled[2][5], fresh[2][5];                                 // the card the counters lie on; Dark Magician of Chaos, summoned in this turn
     u16 fresh_turn, looked[2], banished[2];                         // Dark Magical Circle: the turn of each effect + 1
     u16 omen; u8 stones[2], sea, calling;                           // kaiba.c: the Battle Phase looked at; White Stones in each Graveyard; Kaiser Sea Horse in the menu; the Spirit calls the dragon
+    u16 scorched[2], struck[2], wyvern; u8 metal_grave[2], metals;  // joey.c: the turn + 1 of Inferno Fire Blast, of the Dragon's attack, of the Wyvern; Black Metal Dragons in each Graveyard and on the field
 } Themed;
 #define td ((volatile Themed *)0x0202DF80)
 static void magician_arrival(u32 p, u32 z, u32 word, u32 how), magician_order(u32 what, u32 a);
 static u32 magician_idle(void), magician_spell(void), skilled_ready(u32 p, u32 z), skilled_plan(void), is_mage(u32 word), any_card(u32 p);
 static u32 kaiba_idle(void), kaiba_plan(void), double_for(u32 p, u32 word), calls_dragon(u32 p, u32 z);
 static void kaiba_arrival(u32 p, u32 z, u32 word, u32 how), double_summon(u32 p, u32 i), summon_kaibaman(void);
+static u32 joey_idle(void), joey_plan(void), joey_actions(u32 r), metal_acts(u32 p), metal_bonus(u32 p, u32 z), darkness_bonus(u32 p, u32 z), darkness_leaves(u32 p), dragon_zone(u32 p), scorched(u32 p, u32 z);
+static u32 red_wanted(u32 me, u32 what, u32 place, u32 card), darkness_action(void), blast_wanted(void);
+static void play_spirit(void), joey_order(u32 what);
 static u32 cyber_ready(u32 p);
 static u32 cyber_leaves(u32 p);
 static u32 cyber_action(void);
@@ -175,7 +180,7 @@ u32 menu_actions(void) {
     if (CURSOR[1] == HAND_ROW && !CURSOR[0] && is_god(card_here())) r = (r & ~0x30) | (god_ready(0) ? 0x21 : 0);        // Summon, never Set
     if (CURSOR[1] == HAND_ROW && !CURSOR[0] && !(r & 0x20) && double_for(0, card_here())) r |= 0x21;       // Kaiser Sea Horse is enough
     if (phase_now() == 3 && !CURSOR[0] && !CURSOR[1] && gd->tired >> CURSOR[2] & 1) r &= ~ATTACK;
-    return r;
+    return joey_actions(r);
 }
 static u32 matches(u32 p) {                                         // exactly two, still face-up, both of what the card asks for
     u32 n = 0;
@@ -276,6 +281,7 @@ static u32 computer_plans(void) {
     }
     return best > 0;
 }
+static u32 holds(u32 p, u32 number);
 static u32 computer(void) {                                         // -> 1 while it is at it
     if (!cv->computer) {
         u32 phase = PHASE & 0x1E, changed = phase != cv->phase;
@@ -288,6 +294,7 @@ static u32 computer(void) {                                         // -> 1 whil
         else if (god_plan()) cv->computer = 10;
         else if (skilled_plan()) cv->computer = 40;
         else if ((cv->computer = kaiba_plan())) ;
+        else if ((cv->computer = joey_plan())) ;
         else if (in_fusion_deck(1) && computer_plans()) cv->computer = 1;
         else return 0;
     }
@@ -303,6 +310,11 @@ static u32 computer(void) {                                         // -> 1 whil
     case 40: tribute(1, cv->zone[0]); return 1;
     case 41: queue_trigger(cv->entry | cv->zone[0] << 16 | 3 << 21 | 0x22 << 25 | 1u << 31, 0); cv->computer = 0; cv->phase = 0xFF; return 1;
     case 45: td->calling = 3; queue_trigger(cv->entry | cv->zone[0] << 16 | 2 << 21 | 0x22 << 25 | 1u << 31, 0); cv->computer = 0; cv->phase = 0xFF; return 1;
+    case 60: tribute(1, dragon_zone(1)); return 1;
+    case 61: cv->entry = darkness_leaves(1); return 1;
+    case 62: { u32 c = cv->entry; if (c) special_summon(1, &c, 1, 1); cv->computer = 0; cv->phase = 0xFF; return 1; }
+    case 65: play_spirit(); cv->computer = 0; cv->phase = 0xFF; return 1;
+    case 66: queue_trigger((PILE(1, IN_HAND)[holds(1, BLACK_METAL) - 1] & 0xFFF) | 3 << 21 | 0x22 << 25 | 1u << 31, 0); cv->computer = 0; cv->phase = 0xFF; return 1;
     case 51: summon_kaibaman(); cv->computer = 0; cv->phase = 0xFF; return 1;
     case 50: double_summon(1, cv->entry); cv->computer = 0; cv->phase = 0xFF; return 1;
     case 20: queue_trigger((word_at(1, gd->hit.z) & 0xFFF) | gd->hit.z << 16 | 2 << 21 | 0x22 << 25 | 1u << 31, 0); return 1;
@@ -330,7 +342,7 @@ u32 idle(void) {
             return 1;
         }
     }
-    if (god_idle() || themed_idle() || magician_idle() || kaiba_idle()) return 1;
+    if (god_idle() || themed_idle() || magician_idle() || kaiba_idle() || joey_idle()) return 1;
     return computer();
 }
 
@@ -407,7 +419,7 @@ void monster_with_bonus(u32 p, u32 z, Monster *m) {
         for (u32 i = 0; i < 5; i++)
             if (i != z && face_up(p, i) && boss_of(word_at(p, i)) == now && !switched_off(p, i)) bonus += now == FAIRY ? 500 : 300;
     if (field_spell_now() == TOON_KINGDOM_ID && is_toon(number_of(card))) bonus += 500, m->def += 500;
-    m->atk += bonus + themed_bonus(p, z);
+    m->atk += bonus + themed_bonus(p, z) + metal_bonus(p, z) + darkness_bonus(p, z);
     god_worth(p, z, m);
 }
 
@@ -425,6 +437,7 @@ u32 may_act(u32 card, u32 p, u32 z) {
     if (number_of(card) == OBELISK || number_of(card) == RA) return god_may_act(p, z);
     if (number_of(card) == SKILLED) return !p && my_turn(p) && (phase_now() == 2 || phase_now() == 4) && skilled_ready(p, z);
     if (number_of(card) == KAIBAMAN || number_of(card) == DRAGON_SPIRIT) return !p && my_turn(p) && (phase_now() == 2 || phase_now() == 4) && calls_dragon(p, z);
+    if (number_of(card) == BLACK_METAL && z < 5) return metal_acts(p);
     if (type != BEAST_WARRIOR && type != PLANT) return game_may_act(card, p, z);
     return !p && my_turn(p) && !switched_off(p, z) && ZONE(p, z)[7] & 0x20 && (type != PLANT || others(p, PLANT, z));
 }
@@ -531,6 +544,7 @@ static u32 wanted(u32 me, u32 how, u32 what, u32 place, u32 card) {
     case RITUAL_SPELL:   return t == SPELL && (s >> 17 & 7) == 6;
     case SMALL:          return t <= REPTILE && level <= 4 && (u16)may_revive(me, place);
     case 0x90:           return is_mage(card);                       // MAGE
+    case 0x91: case 0x92: return red_wanted(me, what, place, card);  // RED_MONSTER, RED_CARD
     default:             return 1;
     }
     if (what == ANY ? t > REPTILE : what >= 0x20 ? s >> 29 != what - 0x20 || t > REPTILE : t != what || s >> 29 == 7) return 0;
@@ -656,7 +670,7 @@ u32 attack_cursor(u32 places) {
 }
 // The computer: is an attack by its monster z worth it, and on which target? to[0]: bit 1 directly, bits 7-9 the target.
 u32 computer_target(u32 z, u16 *to) {
-    u32 r = gd->tired >> (5 + z) & 1 ? 0 : way_of_attack(game_target(z, to), z, to);
+    u32 r = gd->tired >> (5 + z) & 1 || scorched(1, z) ? 0 : way_of_attack(game_target(z, to), z, to);
     int knight = guarded(0);
     Monster m, k;
     if (!(u16)r || knight < 0 || to[0] & 2 || (to[0] >> 7 & 7) == knight) return r;
@@ -774,6 +788,7 @@ static u32 any_card(u32 p) { u32 n = 0; for (u32 z = 0; z < 11; z++) n |= word_a
 #include "magician.c"
 #include "kaiba.c"
 #include "reversal.c"
+#include "joey.c"
 #include "ai.c"
 // The condition of the added Spell and Trap Cards in the game's effect table.
 u32 spell_condition(Entry *e, Entry *below, u32 other) {
@@ -786,6 +801,7 @@ u32 spell_condition(Entry *e, Entry *below, u32 other) {
     case POWER_BOND:           return can_bond(me);
     case TEMPORAL_REVERSAL:    return reversal_ready(e, below, other);
     }
+    if (number_of(e->card) >= BLACK_METAL) return joey_condition(e);
     if (number_of(e->card) >= DRAGON_SPIRIT) return kaiba_condition(e);
     if (number_of(e->card) >= CHAOS_MAGICIAN) return magician_condition(e, other);
     return 1;
@@ -838,6 +854,7 @@ u32 resolve(Entry *e, Entry *below) {
     if (e->flags & 4) return 0;                                     // negated
     u32 n = number_of(e->card);
     if (is_god(n)) return god_effect(e, me, z);
+    if (n >= BLACK_METAL) return joey_effect(e, me, z, n);
     if (n >= DRAGON_SPIRIT) return kaiba_effect(e, me, z, n);
     if (n >= CHAOS_MAGICIAN) return magician_effect(e, me, z, n);
     if (n == POWER_BOND) return bond(e, me);

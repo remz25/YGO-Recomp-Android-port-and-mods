@@ -4,6 +4,7 @@
 static u32 master_called(u32 i) { return mo->masters_told >> i & 1; }
 static u32 master_won(u32 i) { return mo->masters >> i & 1; }
 static u32 master_missing(u32 i) { u32 n = 0; for (const u16 *c = city->master[i].duel.reward; *c; c++) n += copies(*c) < 3; return n; }
+static const ThemedDuel *master_duel(u32 i) { const Master *m = &city->master[i]; return m->before && !(mo->finals >> i & 1) ? m->before : &m->duel; }
 static u32 is_masters(u32 i, u32 n) {                               // each picture has a number of its own; and those that count as well
     const u16 *c = city->master[i].card;
     for (u32 k = 0; k < 2; k++, c++) for (; *c; c++) if (*c == n) return 1;
@@ -38,7 +39,12 @@ static u32 master_news(void) {
 static void master_over(u32 how) {                                  // 1 won, 2 lost, 3 draw
     Block *b = b_;
     u32 i = room->ware;
-    const ThemedDuel *d = &city->master[i].duel;
+    const ThemedDuel *d = master_duel(i);
+    if (city->master[i].before) {                                   // a competition: on to the final, or all over again. A draw is played again
+        u32 semi = d == city->master[i].before;
+        if (semi && how == 1) { mo->finals |= 1 << i; end_day(); store(); song(0x18); say(d->won, TO_MASTER); return; }
+        if (how != 3) mo->finals &= ~(1 << i);
+    }
     if (how == 1) {
         u32 first = !master_won(i), n = 0;
         earn(first ? city->challenge_first : city->challenge_again); pay_dp(first ? DP_CHALLENGE_FIRST : DP_CHALLENGE_AGAIN);
@@ -63,7 +69,7 @@ static void draw_masters(void) {
         u32 k = top + i, y = 19 + 11 * i, open = master_called(k);
         if (k == here) text(8, y, YELLOW, ">");
         text(18, y, k == here ? YELLOW : open ? WHITE : GREY, open ? city->master[k].duel.name : "? ? ?");
-        if (master_won(k)) text_right(230, y, GREEN, "won"); else if (open) text_right(230, y, YELLOW, "waits");
+        if (mo->finals >> k & 1) text_right(230, y, YELLOW, "final"); else if (master_won(k)) text_right(230, y, GREEN, "won"); else if (open) text_right(230, y, YELLOW, "waits");
         else if (pg->card_wins[k]) part(210, y, GREY, pg->card_wins[k], city->master[k].need);
     }
     const Master *m = &city->master[here];
@@ -72,8 +78,9 @@ static void draw_masters(void) {
         else { text(10, 76, GREY, "Win again and again with a famous card."); text(10, 89, GREY, "Somebody may notice."); }
         help("B Back"); return;
     }
-    x = text(10, 76, GREY, "Opponent:"); text(x + 4, 76, WHITE, data->duelist[m->duel.duelist]);
-    text(10, 88, WHITE, m->duel.text);
+    const ThemedDuel *d = master_duel(here);
+    x = text(10, 76, GREY, !m->before ? "Opponent:" : d == &m->duel ? "Final:" : "Semi-final:"); text(x + 4, 76, WHITE, data->duelist[d->duelist]);
+    text(10, 88, WHITE, d->text);
     x = text(10, 103, GREY, "In your deck:"); text(x + 4, 103, master_fits(here) ? GREEN : RED, m->name);
     if (!master_won(here)) { x = text(10, 118, GREY, "Victory:"); text(x + 4, 118, YELLOW, m->duel.prize); }
     else if (master_done(here)) text(10, 118, GREEN, "He will not challenge you again.");
@@ -101,5 +108,5 @@ static void masters_leave(void) {
     if (room->page == P_STAKE) { u32 i = room->ware; if (room->leave != DO_DUEL) { go(P_MASTERS); room->cursor = i; return; } }
     else if (room->leave != DO_DUEL) { go(P_CITY); room->cursor = M_MASTERS; return; }
     else { room->ware = room->cursor; if (city->master[room->ware].how & MASTER_TAKES) { go(P_STAKE); return; } }
-    begin_with(MASTER, SPEECH + 6 * city->master[room->ware].duel.say);
+    begin_with(MASTER, SPEECH + 6 * master_duel(room->ware)->say);
 }

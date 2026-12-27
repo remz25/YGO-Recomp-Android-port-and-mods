@@ -28,7 +28,7 @@ def city(g, menu):
 def look(g, row): line(g, row); g.press("a", 40); return g.until(lambda: g.on(P_EVENT), "", 20)
 def monsters(*n):                                                   # -> change of a save: a deck of 40 of these cards and nothing else
     def change(x):
-        for i in range(1, 1170): a = 8 + 4 * i; struct.pack_into("<I", x, a, struct.unpack_from("<I", x, a)[0] & 1023)
+        for i in range(1, 1175): a = 8 + 4 * i; struct.pack_into("<I", x, a, struct.unpack_from("<I", x, a)[0] & 1023)
         l = [c for c in n for _ in range(3)][:40]
         for c in set(l): a = 8 + 4 * c; struct.pack_into("<I", x, a, struct.unpack_from("<I", x, a)[0] & 1023 | l.count(c) << 10)
         x[0x2008:0x2008 + 80] = struct.pack("<40H", *l); struct.pack_into("<3H", x, 0x20C8, 40, 0, 0)

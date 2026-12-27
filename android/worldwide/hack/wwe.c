@@ -489,7 +489,7 @@ static void more_load(void) {
 }
 #include "converge.c"
 #include "opening.c"
-static const u16 *quest_deck(void) { return b_->playing == EVENT_ ? bout_now()->cards : b_->playing == MASTER ? city->master[room->ware].duel.cards : b_->playing == PHARAOH ? trial_duel()->cards : b_->playing == THEMED ? city->duel[room->ware].cards : stage_of(room->ware)->cards; }
+static const u16 *quest_deck(void) { return b_->playing == EVENT_ ? bout_now()->cards : b_->playing == MASTER ? master_duel(room->ware)->cards : b_->playing == PHARAOH ? trial_duel()->cards : b_->playing == THEMED ? city->duel[room->ware].cards : stage_of(room->ware)->cards; }
 static u32 win_worth(void) { return city->win; }
 static u32 city_title(void) { return city->title; }
 
@@ -504,7 +504,7 @@ static void begin_duel(u32 what) {
     else if (what == QUEST) duelist = stage_of(room->ware)->duelist, deck = stage_of(room->ware)->deck;
     else if (what == THEMED) duelist = city->duel[room->ware].duelist, deck = city->duel[room->ware].deck;
     else if (what == EVENT_) duelist = bout_now()->duelist, deck = bout_now()->deck;
-    else if (what == MASTER) duelist = city->master[room->ware].duel.duelist, deck = city->master[room->ware].duel.deck;
+    else if (what == MASTER) duelist = master_duel(room->ware)->duelist, deck = master_duel(room->ware)->deck;
     else if (what == PHARAOH) duelist = trial_duel()->duelist, deck = trial_duel()->deck;
     else duelist = b->who[cup_opponent()], deck = deck_of(duelist, 0) & 0xFF;
     room->opponent = duelist; room->placed = 0;

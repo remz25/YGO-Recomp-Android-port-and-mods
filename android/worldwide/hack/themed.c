@@ -79,7 +79,7 @@ static u32 themed_bonus(u32 p, u32 z) { u32 w = word_at(p, z) & 0xFFF; return td
 // Every command of the duel, from seen_order. 0x33: an attack at a monster, 0x34 directly, 0x31: the battle is fought.
 static u32 battle_zone(u32 p);
 static void themed_order(u32 what, u32 a) {
-    magician_order(what, a);
+    magician_order(what, a); joey_order(what);
     u32 p = what >> 15 & 1, z;
     switch (what & 0x7FFF) {
     case 0x33: case 0x34: z = battle_zone(p); td->golem = z < 5 && stands(p, z, GEAR_GOLEM) ? 1 + p : 0; td->golem_zone = z; td->fought = 0; break;
@@ -90,7 +90,7 @@ static u32 held_back(Entry *e) {                                    // no Spell 
     u32 p = e->who & 1;
     return td->golem == 2 - p && phase_now() == 3 && (STATS[number_of(e->card)] >> 20 & 31) > REPTILE && stands(!p, td->golem_zone, GEAR_GOLEM);
 }
-u32 not_special(u32 card) { return number_of(card) == GEAR_GOLEM || number_of(card) == RA ? 1 : game_no_special(card); }
+u32 not_special(u32 card) { return number_of(card) == GEAR_GOLEM || number_of(card) == RA || number_of(card) == DARKNESS ? 1 : game_no_special(card); }
 
 // ---- Cyber Dragon: out of the hand, if only the opponent has a monster ----
 static u32 cyber_ready(u32 p) {
