@@ -23,6 +23,8 @@
         .word   ladies, hand_way, own_worth, asks_position, position
 @ toons.c
         .word   toon_world, has_toon, comes_as_toon, goes_direct, toon_target, other_world, world_leaves, snatch_same, snatch_owner, snatch_ways, snatch_choice, snatch_gone
+@ bakura.c
+        .word   room_for_letter, board_speaks, all_spoken, tributable, step_choice, step_choice_2, step_choice_3, attack_declared, computer_sets, pile_opens
 
 @ The card view, 0x0800F25C: r0 = the card's stat word, r5 = the mask of its Type; -> r3 = the Type whose name is written. Attribute 7 is a God: Divine-Beast.
         .thumb_func

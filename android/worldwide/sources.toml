@@ -63,6 +63,9 @@ cards = ["Toon World", "Toon Kingdom", "Toon Alligator", "Toon Mermaid", "Toon S
 name = "Egyptian Gods"
 cards = ["Slifer the Sky Dragon", "Obelisk the Tormentor", "The Winged Dragon of Ra", "Reactor Slime", "Guardian Slime", "Ancient Chant", "Soul Crossing", "The True Sun God"]
 [[theme]]
+name = "Destiny Board"
+cards = ["Destiny Board", 'Spirit Message "I"', 'Spirit Message "N"', 'Spirit Message "A"', 'Spirit Message "L"', "Dark Necrofear", "Dark Spirit's Mastery", "Sentence of Doom", "Dark Sanctuary", "Curse Necrofear", "Dark Spirit of Banishment", "Dark Spirit of Malice"]
+[[theme]]
 name = "Moths"
 cards = ["Petit Moth", "Larvae Moth", "Cocoon of Evolution", "Great Moth", "Perfectly Ultimate Great Moth"]
 [[theme]]

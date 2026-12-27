@@ -36,8 +36,8 @@ typedef struct {
 static u32 card_id(u32 number) { return ((const u16 *)0x08C01400)[number]; }
 enum { SLIFER = 1145, OBELISK, RA = 1158, TEMPORAL_REVERSAL };                                    // gods.c
 enum { CYBER_DRAGON = 1147, CYBER_TWIN, CYBER_END, POWER_BOND, GEAR_GOLEM, ZABORG, GRANMARG, MOBIUS, THESTALOS, RAIZA, CAIUS, THEMED_END };      // themed.c
-enum { TOON_KINGDOM = 1113, TOON_KINGDOM_ID = 0x71A, TOON_LOOK = 15 };     // the game's backgrounds: 0 to 14
-u32 look_of(u32 id) { return id == TOON_KINGDOM_ID ? TOON_LOOK : ((u32 (*)(u32))0x08011831)(id == card_id(1176) ? 0x14B : id); }  // the number of a Field Spell's background
+enum { TOON_KINGDOM = 1113, TOON_KINGDOM_ID = 0x71A, TOON_LOOK = 15, SANCTUARY_LOOK, YAMI = 991 };     // the game's backgrounds: 0 to 14
+u32 look_of(u32 id) { return id == TOON_KINGDOM_ID ? TOON_LOOK : id == card_id(1193) ? SANCTUARY_LOOK : ((u32 (*)(u32))0x08011831)(id == card_id(1176) ? 0x14B : id); }  // the number of a Field Spell's background
 
 // Our dialogues have numbers far beyond the game's. A number stands for six languages there, so for six numbers here.
 #define SPEECH 0x4000
@@ -335,12 +335,15 @@ void make_our_pack(u16 *to, u32 type) {
 
 // The boss's Field Spell shows the boss's own field instead of the common one.
 static const void *under_field(void);
-static u32 event_field(void);
+static u32 event_field(void), in_shadow(void);
+static const void *dark_field(void);
 const void *background(u32 n) {
     if (!n && b_->mark == BLOCK_MARK && b_->mat && b_->mat <= data->bosses) return data->boss[b_->mat - 1].picture;       // the mat the player chose
     if (!n && ours() && b_->playing == UNDER) return under_field();
     if (!n && ours() && b_->playing == EVENT_ && event_field()) return data->boss[event_field() - 1].picture;
     if (n && ours() && b_->playing == BOSS && n == look_of(card_id(data->boss[room->boss].field))) return data->boss[room->boss].picture;
+    if (n == SANCTUARY_LOOK) return dark_field();
+    if (!n && ours() && b_->playing == MASTER && in_shadow()) for (u32 i = 0; i < BOSSES; i++) if (data->boss[i].field == YAMI) return data->boss[i].picture;       // Yami Bakura's own
     if (n == TOON_LOOK)
         for (u32 i = 0; i < BOSSES; i++) if (data->boss[i].field == TOON_KINGDOM) return data->boss[i].picture;
     return ((const void *const *)0x081752AC)[n < TOON_LOOK ? n : 0];

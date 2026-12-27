@@ -2,7 +2,8 @@
 // Type and Attribute: the cards carry Attribute 7 and an ordinary Type (Reptile), because the game takes Type 24, its own unused "Divine-Beast", for no monster in 94
 // places. On the field and in the card view they are DIVINE and Divine-Beast (make_wwe.py, stubs.s).
 enum { DIVINE = 24 | 7 << 5, MASK_OF_WEAKNESS = 381, ENCHANTED_JAVELIN = 831, MAGIC_CYLINDER = 879 };
-F(tributable, 0x11F9C, u32, u32, u32);
+F(game_tributable, 0x11F9C, u32, u32, u32);
+u32 tributable(u32 p, u32 z) { return message_at(p & 1, z) ? 0 : game_tributable(p, z); }              // no Spirit Message
 F(free_zone, 0x11F74, int, u32);
 F(card_here, 0x710C8, u32, void);                                   // under the cursor
 F(game_summon, 0x53CE8, void, u32, u32);                            // the actions Summon and Set
@@ -44,13 +45,14 @@ static void god_comes(u32 p, u32 number) {
 // "Can it be Summoned or Set", for the menu and the computer: never by the game's rules.
 static u32 wasted(u32 card), only_dragons(u32 card);
 static u32 cyber_action(void);
-u32 summonable(u32 p, u32 card) { return is_god(card) || number_of(card) == DARKNESS || only_tributes(p, card) || (p && (ml->locked[p] || wasted(card) || only_dragons(card))) ? 0 : game_summonable(p, card); }
+u32 summonable(u32 p, u32 card) { return is_god(card) || number_of(card) == DARKNESS || number_of(card) == CURSE || only_tributes(p, card) || (p && (ml->locked[p] || wasted(card) || only_dragons(card))) ? 0 : game_summonable(p, card); }
 
 // The action Summon of the menu, called every frame until bit 1 of MENU is gone.
 void summon_action(u32 up, u32 special) {
     u32 card = number_of(DUEL(0x1B28, u16)), n = 0;
     if (card == CYBER_DRAGON && special) { if (!cyber_action()) MENU = MENU & ~2; return; }
     if (card == DARKNESS && special) { if (!darkness_action()) MENU = MENU & ~2; return; }
+    if (card == CURSE && special) { curse_action(); MENU = MENU & ~2; return; }
     if (!is_god(card)) { if (!double_action(up, special)) game_summon(up, special); return; }
     switch (MENU_STEP >> 2 & 0xFF) {
     case 0:
@@ -186,7 +188,7 @@ static u32 sees_him(u32 chooser) { chooser &= ~1; return !chooser || chooser == 
 static u32 hide(u32 me, u32 chooser, u32 *kept) {                   // -> which zones
     u32 which = 0;
     for (u32 p = 0; p < 2; p++) for (u32 z = 0; z < 5; z++) {
-        if (!stands(p, z, OBELISK) && (p == me || !toon_safe(p, z))) continue;
+        if (!stands(p, z, OBELISK) && !message_at(p, z) && (p == me || !toon_safe(p, z))) continue;
         if (p == me && ((chooser & ~1) == 0x08049C9C || (chooser & ~1) == 0x0804A810)) continue;     // take control: they need a free zone, and his is none
         kept[5 * p + z] = word_at(p, z); which |= 1 << (5 * p + z);
         *(volatile u32 *)ZONE(p, z) = kept[5 * p + z] & ~0xFFF;

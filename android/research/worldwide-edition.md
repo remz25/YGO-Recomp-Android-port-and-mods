@@ -16,6 +16,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | The Queen of the Sky: win five duels with at least one Harpie card in the deck and Mai Valentine invites you; the eight Harpie cards of the sheet for the winner, nothing lost in defeat | implemented, tested |
 | The Creator's Challenge: win five duels with at least one Toon monster in the deck and Maximillion Pegasus invites you; five Toon cards for the winner, nothing lost in defeat | implemented, tested |
 | The Shadow's Invitation: win five duels with an Egyptian God in the deck and Yami Marik invites you; five cards around Ra for the winner, nothing lost in defeat | implemented, tested |
+| Destiny's Meeting: win five duels with Destiny Board, Dark Necrofear or Curse Necrofear in the deck and Yami Bakura meets you in the street; his six cards for the winner, nothing lost in defeat | implemented, tested |
 | Five cards of the Dark Magician, given by Arkana only, who plays them himself: Dark Magician of Chaos, Dedication through Light and Darkness, Magician's Circle, Skilled Dark Magician, Dark Magical Circle | implemented, tested |
 | Overview of the week (SELECT on the map) | implemented, tested |
 | Shadow Encounters: 9 bosses with a deck, a field, a Field Spell, a pack and Convergence Monsters of their own; the first victory gives a Convergence Monster for certain | implemented, tested |
@@ -302,6 +303,9 @@ A victory brings Toon Dark Magician, Toon Kingdom, Manga Ryu-Ran, Toon Table of 
 words and the duel the card appears in its own light (`P_RISE`, `draw_rise` in `hack/masters.c`), just under two seconds, any key goes on. His deck has 40 cards. Not in this game, so not in it: Ra's Disciple (Giant Germ does the same work), Battle
 Fader, Planet Pathfinder, Marshmallon, Mystical Shine Ball, Mound of the Bound Creator, Blaze Cannon, Millennium Revelation, Foolish Burial, Metal Reflect Slime, Sun God Unification, Call of the Haunted.
 
+**The seventh one, Destiny's Meeting.** `any = true`: Destiny Board, Dark Necrofear and Curse Necrofear count; the proposal names no condition, this one follows the others. The words are those of the proposal. `shadow = true`: in place of the card
+the Millennium Ring glows (`draw_ring`), and the duel has the field of the boss Yami Bakura. His deck has 40 cards around Destiny Board. Tests in `test_destiny.py`, with three duels played through.
+
 **Save.** Who is in the final: one more byte of `More`. Counters: 16 bytes of `Progress`, which were 0. Called, won: two bytes of `More`, which were 0; victory and cards owed are one store(). Eight Card Masters at most.
 
 **Mended with it:** the page of a single card said "A GOD IS WITH YOU" for every card below Slifer's number (signed subtraction), so also for a merchant's.
@@ -396,6 +400,18 @@ Where they differ from the real cards:
 - **The True Sun God** finds Ra, Ancient Chant or Guardian Slime. Special Summoned monsters other than Ra cannot attack in that turn. Ra's Sphere Mode is not in the game: when Ra goes to the Graveyard, this card can be sent there to take him back to the hand.
 - The computer: The True Sun God, then Ancient Chant if Ra is not in its hand; Reactor Slime's tokens when a God waits or nothing else is to be Summoned; Soul Crossing for two monsters of the player's, or one that is too strong. It pays for Ra from 4000 Life
   Points on, or for the winning blow.
+
+## Yami Bakura's cards around Destiny Board
+
+`hack/bakura.c`, numbers 1191 to 1196 (IDs 0x768 to 0x76D); tests in `test_bakura.py` and `test_destiny.py`. All six: proposed, selected, implemented, tested. Destiny Board, its four Spirit Messages and Dark Necrofear were in the game. Where they differ from the real cards:
+
+- **Destiny Board**: the game's own card. Its message now comes when nothing else is being carried out, from the Deck, else from the hand; the Board, all four messages, in the Monster Zone or not, win. If one of the set leaves the field, the others go too, wherever they are.
+- **Dark Sanctuary**: a message as a monster is 0/0, DARK, Fiend (the screen shows no Level). It cannot be destroyed, chosen, attacked, moved or Tributed, and it is no Convergence material. The player is asked each time while there is room for both; with full Spell & Trap Zones it goes to the Monster Zone by itself. The coin is tossed for every attack.
+- **Sentence of Doom**: Set, as any Trap; when it is face-up, its effects are used in the owner's own Main Phase only.
+- **Dark Spirit's Mastery**: its second effect is on the menu of the player's own Graveyard (A), which appears only when it can be used; else A shows the pile at once, as before.
+- **Dark Spirit of Malice** answers after the opponent's card has been carried out, not before. Neither Dark Spirit can call a Fiend that cannot be Summoned from the Graveyard, such as a Dark Necrofear that never was on the field.
+- **Curse Necrofear**: with exactly three Fiends out of play they are taken without a question.
+- The computer keeps zones free for the messages, uses Monster Zones for them while it has more than one, fetches Destiny Board first, and calls a Fiend with Dark Spirit of Banishment when the attack would hurt.
 
 ## The themed duelists
 
@@ -552,6 +568,8 @@ It first plays its battle through in thought. Only if it cannot win it tries 53 
 - 0x02015BEC holds how the computer plays (bit 0 smarter, 0x100 burning, 0x200 Exodia). Bosses did not set it, so the last opponent's stayed; now they always play the smarter way.
 
 ## Found
+
+- The game's list of limited cards (0x23F6F4) forbids IDs that no card of this edition has, 0x76D to 0x778 among them: every copy was thrown out of the deck when a duel began. make_wwe.py allows them, since Dark Spirit of Malice is 0x76D.
 
 | | 2004, Europe | Worldwide Edition | Proof |
 |---|---|---|---|

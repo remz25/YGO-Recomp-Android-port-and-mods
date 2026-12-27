@@ -5,6 +5,7 @@
 # In the duel it must be in the Main Deck. reward: one to eight cards of the first victory; a rematch brings one more of each owned fewer than three times.
 # in_deck: it also counts when the card, or one named in `also`, is only in the Main or Fusion Deck. takes: who loses, loses every copy of the card (a page warns first), and has to be
 # called again. once: after the victory the duel never comes back.
+# shadow: a Shadow Game: the Millennium Ring glows in place of the card, and the duel field is dark.
 # any: for the duel one of those in `also` is enough. label: written instead of the card's name.
 # [master.semi]: a competition of two duels. Its duel comes first; who wins it meets `opponent` in the final, who loses either begins anew.
 # title: of progress.toml. text, prize: a line each, as wide as the page allows. Decks: as in themed.toml.
@@ -119,3 +120,23 @@ say = "Let me show you the power of Ra!"
 won = "WHAT?! You... you actually defeated me?! Impossible! The power of Ra should have crushed you! Enjoy your victory while you can. The shadows are never finished with you..."
 lost = "Hehehe... That's it. Let the darkness swallow your confidence. You were never strong enough to stand before the might of the Winged Dragon of Ra. Go. Recover your strength. I may have another use for you..."
 deck = {"The Winged Dragon of Ra" = 1, "Reactor Slime" = 3, "Guardian Slime" = 3, "Giant Germ" = 3, "Mother Grizzly" = 2, "Giant Soldier of Stone" = 3, "Kuriboh" = 2, "Nimble Momonga" = 3, "Ancient Chant" = 3, "The True Sun God" = 2, "Soul Crossing" = 2, "Swords of Revealing Light" = 1, "Monster Reborn" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Raigeki" = 1, "Mystical Space Typhoon" = 1, "Messenger of Peace" = 2, "Mirror Force" = 1, "Torrential Tribute" = 1, "Magic Cylinder" = 1, "Dark Hole" = 1, "Premature Burial" = 1}
+
+[[master]]
+name = "Destiny's Meeting"
+card = "Destiny Board"
+label = "Board or Necrofear"
+also = ["Dark Necrofear", "Curse Necrofear"]
+need = 5
+in_deck = true
+any = true
+rises = true
+shadow = true
+opponent = "Bakura Ryou"
+text = "He waits by an alley. His Ring glints."
+prize = "Six cards of the Destiny Board"
+reward = ["Dark Spirit's Mastery", "Sentence of Doom", "Dark Sanctuary", "Curse Necrofear", "Dark Spirit of Banishment", "Dark Spirit of Malice"]
+opens = "Well, well... so it's you. Hehehe... I should have known our paths would cross again. It seems destiny has brought us together at last."
+say = "Then there is only one thing left to do... We shall duel! And when I have crushed your spirit, I'll banish you to the Shadow Realm! AHAHAHAHAHAHA!"
+won = "No...! This wasn't how it was supposed to end... You may have escaped the shadows today, but destiny is far from finished with you..."
+lost = "Hehehehe... just as destiny foretold! The shadows welcome you. Remember this feeling... for you belong to them now!"
+deck = {"Destiny Board" = 3, 'Spirit Message "I"' = 1, 'Spirit Message "N"' = 1, 'Spirit Message "A"' = 1, 'Spirit Message "L"' = 1, "Dark Sanctuary" = 3, "Dark Spirit's Mastery" = 3, "Sentence of Doom" = 2, "Curse Necrofear" = 3, "Dark Spirit of Banishment" = 3, "Dark Spirit of Malice" = 3, "Dark Necrofear" = 2, "Giant Germ" = 3, "Headless Knight" = 2, "The Earl of Demise" = 1, "Sangan" = 1, "Mask of Darkness" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Dark Hole" = 1, "Raigeki" = 1, "Monster Reborn" = 1, "Swords of Revealing Light" = 1}

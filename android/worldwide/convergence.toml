@@ -35,6 +35,8 @@ mai = ["Harpie Queen", "Harpies' Hunting Ground", "Icarus Attack", "Harpie Chann
 pegasus = ["Toon Dark Magician", "Toon Table of Contents", "Comic Hand"]
 # Yami Marik's cards around Ra: hack/marik.c. They come from his event (masters.toml) only.
 marik = ["Reactor Slime", "Guardian Slime", "Ancient Chant", "Soul Crossing", "The True Sun God"]
+# Yami Bakura's cards around Destiny Board: hack/bakura.c. They come from his event (masters.toml) only.
+bakura = ["Dark Spirit's Mastery", "Sentence of Doom", "Dark Sanctuary", "Curse Necrofear", "Dark Spirit of Banishment", "Dark Spirit of Malice"]
 continuous = ["Thousand-Eyes Offering", "Dark Magical Circle", "Hysteric Sign", "The True Sun God"]      # Continuous Spell Cards; the others are Normal Spell Cards
 # The Egyptian Gods, behind all others: hack/gods.c. They come from their quests (quests.toml) only: in no pack, shop, prize or trade.
 gods = ["Slifer the Sky Dragon", "Obelisk the Tormentor"]
@@ -628,3 +630,56 @@ name = "The True Sun God"
 effect = "hack/marik.c"
 art = "marik/true_sun_god.png"
 text = "When activated: add \"The Winged Dragon of Ra\", \"Ancient Chant\" or \"Guardian Slime\" from your Deck to your hand. Special Summoned monsters cannot attack in that turn, except Ra. When Ra is sent to your Graveyard: you can send this card to the Graveyard to take him back to your hand."
+
+[[card]]
+name = "Dark Spirit's Mastery"
+effect = "hack/bakura.c"
+art = "bakura/dark_spirits_mastery.png"
+text = "Discard 1 card; add 1 \"Destiny Board\" or 1 Level 8 Fiend from your Deck or Graveyard to your hand. In a later turn, remove this card in your Graveyard from play: put \"Destiny Board\" and \"Spirit Message\" cards with different names from your hand or Graveyard under your Deck, then draw as many. Each once per turn."
+
+[[card]]
+name = "Sentence of Doom"
+spell = "Continuous Trap"
+effect = "hack/bakura.c"
+art = "bakura/sentence_of_doom.png"
+text = "Once per turn, one of these: add your Fiends in the Graveyard or out of play to your hand, up to the number of \"Destiny Board\" and \"Spirit Message\" cards you control; or send this card to the Graveyard and place 1 \"Spirit Message\" from your hand, Deck or Graveyard, as Destiny Board would."
+
+[[card]]
+name = "Dark Sanctuary"
+spell = "Field"
+effect = "hack/bakura.c"
+art = "bakura/dark_sanctuary.png"
+text = "A \"Spirit Message\" can be Special Summoned as a Normal Monster (Fiend, DARK, 0/0). Only Destiny Board affects it; it cannot be attacked, and direct attacks are still possible. When an opponent's monster attacks, toss a coin. Heads: the attack is negated and your opponent takes damage equal to half its ATK."
+
+[[card]]
+name = "Curse Necrofear"
+attribute = "DARK"
+type = "Fiend"
+level = 8
+atk = 2800
+def = 2200
+effect = "hack/bakura.c"
+art = "bakura/curse_necrofear.png"
+text = "Cannot be Normal Summoned or Set. Return 3 of your Fiends out of play to the Deck: Special Summon this card from your hand. In the End Phase of a turn an opponent's card destroyed it: Special Summon it from the Graveyard, then destroy up to 1 opponent's card for each different face-up Spell or Trap you control."
+
+[[card]]
+name = "Dark Spirit of Banishment"
+attribute = "DARK"
+type = "Fiend"
+level = 3
+atk = 1600
+def = 0
+effect = "hack/bakura.c"
+art = "bakura/dark_spirit_of_banishment.png"
+text = "When an opponent's monster attacks: send this card from your hand or field to the Graveyard; Special Summon 1 Level 8 Fiend from your Graveyard without its effects, and the attack goes to it. When a Level 8 Fiend goes to your Graveyard while this card is there: return this card to your hand. Each once per turn."
+
+[[card]]
+name = "Dark Spirit of Malice"
+attribute = "DARK"
+type = "Fiend"
+level = 3
+atk = 1600
+def = 0
+effect = "hack/bakura.c"
+art = "bakura/dark_spirit_of_malice.png"
+text = "When your opponent has activated a card or effect: send this card from your hand or field to the Graveyard; Special Summon 1 Level 8 Fiend from your Graveyard without its effects. When a Level 8 Fiend goes to your Graveyard while this card is there: return this card to your hand. Each once per turn."

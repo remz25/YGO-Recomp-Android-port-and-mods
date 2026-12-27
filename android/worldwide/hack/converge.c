@@ -17,6 +17,8 @@ enum { ARCANE_SUPPRESSION = 1129, CRIMSON_AVENGER, ABYSSAL_COLLECTOR, LAST_LIGHT
        QUEEN, HUNTING, ICARUS, CHANNELER, SIGN, DANCER, FEATHERS, FEATHER_REST,                                // mai.c
        TOON_MAGICIAN, CONTENTS, COMIC_HAND,                          // toons.c
        REACTOR, GUARDIAN, CHANT, CROSSING, TRUE_SUN,                                           // marik.c
+       MASTERY, SENTENCE, SANCTUARY, CURSE, BANISHMENT, MALICE,                               // bakura.c
+       BOARD = 68, LETTER_I = 364, LETTER_L, LETTER_N, LETTER_A, NECROFEAR = 503,
        SLIME_TOKEN = 1086,
        BONE_MOUSE = 840, CLOWN_ZOMBIE = 859, SKULL_SERVANT = 1075 };
 
@@ -128,8 +130,23 @@ u32 god_allowed(u32 p);
 static u32 only_tributes(u32 p, u32 card), spent(u32 p, u32 card), chant_in_grave(u32 p), sun_wanted(u32 what, u32 card), reactor_ready(u32 p, u32 z), marik_idle(void), marik_plan(void), marik_spell(void);
 static void offered(u32 p, u32 z), sun_bonus(u32 p, u32 z, Monster *m), sun_order(u32 what, u32 n), sun_arrival(u32 p, u32 z, u32 word, u32 how), counts_act(Entry *e), marik_plays(u32 what);
 static int sun_worth(u32 word);
+// ---- bakura.c, further below ----
+typedef struct {
+    u32 entry;
+    u16 turn, mastered[2], below[2], doomed[2], cursed[2], avenged[2], used[2][2], returned[2][2];        // the turn + 1 of each effect
+    u16 fallen[2], came, spared;                                    // Curse Necrofear, destroyed by the opponent in this turn; the Fiend a Dark Spirit has brought; messages an effect would have destroyed, one bit a zone
+    u8 spelled[2], eights[2], there[2][2], masteries[2], sent[2], heard[2], back, passing;                 // what lay there at the last look; sent: Masteries of this turn; passing: cards on their way through the Graveyard
+    u8 due, letter, doing, who, stage, heads;                       // due: 1 + player whose message comes; letter: which, + 1; stage: of attack_declared
+} Bakura;
+#define bk ((volatile Bakura *)0x0202D500)                          // free: events.h's More ends before it, recipes.c begins at 0x0202D600
+_Static_assert(sizeof(Bakura) <= 0x100, "recipes.c begins there");
+u32 message_at(u32 p, u32 z);
+static u32 bakura_wanted(u32 me, u32 what, u32 place, u32 card), bakura_idle(void), bakura_plan(void), bakura_spell(void), bakura_actions(u32 r), curse_action(void), letters_hide(u32 p, u32 *kept);
+static u32 any_of_hand(u32 p, u32 c), board_worth(u32 word), hand_worth(u32 word), banishment_worth(void), letters_as_monsters(void);
+static void bakura_plays(u32 what), curse_falls(u32 p, u32 word), heard(Entry *e), below_begins(u32 p);
+u32 grave_menu(void);
 #include "gods.c"
-static u32 kind_now(u32 p, u32 z) { Monster m; if (!face_up(p, z)) return 0; if (is_god(word_at(p, z))) return DIVINE; monster_now(p, z, &m); return m.kind; }
+static u32 kind_now(u32 p, u32 z) { Monster m; if (!face_up(p, z) || message_at(p, z)) return 0; if (is_god(word_at(p, z))) return DIVINE; monster_now(p, z, &m); return m.kind; }
 
 // ---- themed.c, further below ----
 typedef struct {
@@ -207,7 +224,7 @@ u32 menu_actions(void) {
     if (CURSOR[1] == HAND_ROW && !CURSOR[0] && !(r & 0x20) && double_for(0, card_here())) r |= 0x21;       // Kaiser Sea Horse is enough
     if (CURSOR[1] == HAND_ROW && !CURSOR[0] && ml->locked[0] && !is_god(card_here())) r &= ~0x20;                       // Reactor Slime: it can still be Set
     if (phase_now() == 3 && !CURSOR[0] && !CURSOR[1] && gd->tired >> CURSOR[2] & 1) r &= ~ATTACK;
-    return CURSOR[0] ? r : mai_actions(joey_actions(r));
+    return CURSOR[0] ? r : bakura_actions(mai_actions(joey_actions(r)));
 }
 static u32 matches(u32 p) {                                         // exactly two, still face-up, both of what the card asks for
     u32 n = 0;
@@ -223,7 +240,9 @@ static void summon(u32 p) {
 }
 // The action Fusion of the menu, called every frame until bit 1 of MENU is gone. Nothing in the duel changes before the answer in step 4.
 void fusion_action(void) {
-    if ((DUEL(0x1B33, u8) >> 2 | (DUEL(0x1B34, u8) & 1) << 6) != FUSION_ROW) { game_fusion_gate(); return; }
+    u32 row = DUEL(0x1B33, u8) >> 2 | (DUEL(0x1B34, u8) & 1) << 6;
+    if (row == 14) { if (!(MENU_STEP >> 2 & 0xFF) && grave_menu()) below_begins(0); MENU = MENU & ~2; return; }         // Activate, on the Graveyard: Dark Spirit's Mastery
+    if (row != FUSION_ROW) { game_fusion_gate(); return; }
     switch (MENU_STEP >> 2 & 0xFF) {
     case 0:
         if (cv->used & 1) message("You have already Convergence Summoned this turn.");
@@ -346,6 +365,7 @@ static u32 computer(void) {                                         // -> 1 whil
     case 66: queue_trigger((PILE(1, IN_HAND)[holds(1, BLACK_METAL) - 1] & 0xFFF) | 3 << 21 | 0x22 << 25 | 1u << 31, 0); cv->computer = 0; cv->phase = 0xFF; return 1;
     case 70: case 71: case 72: mai_plays(cv->computer - 1); cv->computer = 0; cv->phase = 0xFF; return 1;
     case 75: case 76: marik_plays(cv->computer - 1); cv->computer = 0; cv->phase = 0xFF; return 1;
+    case 77: case 78: case 79: case 80: case 81: bakura_plays(cv->computer - 1); cv->computer = 0; cv->phase = 0xFF; return 1;
     case 73: { u32 i = holds(1, MERMAID), c = i ? PILE(1, IN_HAND)[i - 1] : 0; if (c) send(1, 0xC2, c); cv->entry = c; return 1; }
     case 74: { u32 c = cv->entry; if (c) special_summon(1, &c, 1, 1); cv->computer = 0; cv->phase = 0xFF; return 1; }
     case 51: summon_kaibaman(); cv->computer = 0; cv->phase = 0xFF; return 1;
@@ -375,7 +395,7 @@ u32 idle(void) {
             return 1;
         }
     }
-    if (god_idle() || themed_idle() || magician_idle() || kaiba_idle() || joey_idle() || mai_idle() || toons_idle() || marik_idle()) return 1;
+    if (god_idle() || themed_idle() || magician_idle() || kaiba_idle() || joey_idle() || mai_idle() || toons_idle() || marik_idle() || bakura_idle()) return 1;
     return computer();
 }
 
@@ -444,6 +464,7 @@ void monster_with_bonus(u32 p, u32 z, Monster *m) {
     monster_now(p, z, m);
     p &= 1;
     if (z > 4 || !face_up(p, z)) return;
+    if (message_at(p, z)) { m->kind = FIEND | A_DARK << 5; m->atk = m->def = 0; return; }           // unaffected by whatever else is there
     u32 card = word_at(p, z), now = m->kind & 31, bonus = 0;
     if (is_ours(card) && !switched_off(p, z)) bonus = own_bonus(card, p, z);
     if (number_of(card) == SERVANT_LORD && !switched_off(p, z)) bonus = servants_bonus(p);
@@ -485,6 +506,7 @@ static void monster_destroyed(u32 p) {
         if (face_up(!p, z) && boss_of(word_at(!p, z)) == REPTILE && !switched_off(!p, z) && cv->bites[!p][z] < 9) cv->bites[!p][z]++;
 }
 u32 destroy_card(u32 p, u32 z) {
+    if (message_at(p, z)) { bk->spared |= 1 << (5 * p + z); return 0; }
     if (z < 5 && toon_stays(p, z)) return 0;
     if (z < 5 && word_at(p, z) & 0xFFF) monster_destroyed(p);
     return destroy(p, z);
@@ -511,7 +533,7 @@ void won_battle(u32 loser, u32 x) {
 
 // ---------------------------------------------------------------- Arrival Effects
 
-static u32 may_point(u32 p, u32 row, u32 z, u32 places) { return !(row == 0 && (stands(p, z, OBELISK) || (cv->acting && cv->acting != 1 + p && toon_safe(p, z)))) && (u16)may_point_at(p, row, z, places) != 0; }
+static u32 may_point(u32 p, u32 row, u32 z, u32 places) { return !(row == 0 && (stands(p, z, OBELISK) || message_at(p, z) || (cv->acting && cv->acting != 1 + p && toon_safe(p, z)))) && (u16)may_point_at(p, row, z, places) != 0; }
 static int first_place(u32 p, u32 places) {
     for (u32 z = 0; z < 11; z++)
         if (may_point(p, z < 5 ? 0 : z < 10 ? 5 : 10, z < 5 ? z : z < 10 ? z - 5 : 0, places)) return p | z << 8;
@@ -587,6 +609,7 @@ static u32 wanted(u32 me, u32 how, u32 what, u32 place, u32 card) {
     case 0x93: case 0x94: case 0x95: case 0x96: return mai_wanted(me, what, place, card);
     case 0x97: case 0x98: case 0x99: return toon_wanted(me, what, card);
     case 0x9A: case 0x9B: case 0x9C: return sun_wanted(what, card);
+    case 0x9D: case 0x9E: return bakura_wanted(me, what, place, card);
     default:             return 1;
     }
     if (what == ANY ? t > REPTILE : what >= 0x20 ? s >> 29 != what - 0x20 || t > REPTILE : t != what || s >> 29 == 7) return 0;
@@ -712,7 +735,9 @@ u32 attack_cursor(u32 places) {
 }
 // The computer: is an attack by its monster z worth it, and on which target? to[0]: bit 1 directly, bits 7-9 the target.
 u32 computer_target(u32 z, u16 *to) {
-    u32 r = gd->tired >> (5 + z) & 1 || scorched(1, z) || heavy(1, z) ? 0 : way_of_attack(game_target(z, to), z, to);
+    if (message_at(1, z)) return 0;
+    u32 kept[10], which = letters_hide(0, kept), r = gd->tired >> (5 + z) & 1 || scorched(1, z) || heavy(1, z) ? 0 : way_of_attack(game_target(z, to), z, to);
+    show(which, kept);
     int knight = guarded(0);
     Monster m, k;
     if (!(u16)r || knight < 0 || to[0] & 2 || (to[0] >> 7 & 7) == knight) return r;
@@ -795,17 +820,19 @@ static void gone(u32 p, u32 z, u32 c, u32 by_effect) {
 }
 void to_graveyard(u32 command, u32 z, u32 cause, u32 d) {
     u32 p = command >> 15 & 1;
+    if (z < 5 && (command & 0xFF) == 0x79 && cause && cv->acting == 2 - p) curse_falls(p, word_at(p, z));
     gone(p, z, word_at(p, z), (command & 0xFF) == 0x79 && cause);
     order(command, z, cause, d);
 }
 void lost_battle(u32 command, u32 low, u32 high, u32 d) {           // the same for a monster destroyed by battle: the order has the card itself
     u32 p = command >> 15 & 1;
+    curse_falls(p, low);
     gone(p, battle_zone(p), low, 0);
     order(command, low, high, d);
 }
 u32 run_effect(Entry *e, u32 x, u32 (*effect)(Entry *, u32)) {
     cv->acting = 1 + (e->who & 1);
-    counts_act(e);
+    counts_act(e); heard(e);
     u32 kept[10], which = toons_hide(kept), r = silenced(e) ? 0 : effect(e, x);
     show(which, kept);
     cv->acting = 0;
@@ -836,6 +863,7 @@ static u32 any_card(u32 p) { u32 n = 0; for (u32 z = 0; z < 11; z++) n |= word_a
 #include "mai.c"
 #include "toons.c"
 #include "marik.c"
+#include "bakura.c"
 #include "ai.c"
 // The condition of the added Spell and Trap Cards in the game's effect table.
 u32 spell_condition(Entry *e, Entry *below, u32 other) {
@@ -848,6 +876,7 @@ u32 spell_condition(Entry *e, Entry *below, u32 other) {
     case POWER_BOND:           return can_bond(me);
     case TEMPORAL_REVERSAL:    return reversal_ready(e, below, other);
     }
+    if (number_of(e->card) >= MASTERY) return bakura_condition(e);
     if (number_of(e->card) >= REACTOR) return marik_condition(e);
     if (number_of(e->card) >= TOON_MAGICIAN) return toons_condition(e);
     if (number_of(e->card) >= QUEEN) return mai_condition(e);
@@ -904,6 +933,7 @@ u32 resolve(Entry *e, Entry *below) {
     if (e->flags & 4) return 0;                                     // negated
     u32 n = number_of(e->card);
     if (is_god(n)) return god_effect(e, me, z);
+    if (n >= MASTERY) return bakura_effect(e, me, z, n);
     if (n >= REACTOR) return marik_effect(e, me, z, n);
     if (n >= TOON_MAGICIAN || n == TOON_KINGDOM) return toons_effect(e, me, z, n);
     if (n >= QUEEN) return mai_effect(e, me, z, n);

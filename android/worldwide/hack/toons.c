@@ -46,7 +46,7 @@ static u32 toon_stays(u32 p, u32 z) {                               // it would 
 // Dark Hole and Raigeki destroy the first monster they find until there is none left: one that has been protected from the effect is not there any more.
 static u32 toons_hide(u32 *kept) {                                  // -> which zones, for `show` in gods.c
     u32 which = 0;
-    for (u32 p = 0; p < 2; p++) for (u32 z = 0; z < 5; z++) if (to_->owed[p] >> z & 1) {
+    for (u32 p = 0; p < 2; p++) for (u32 z = 0; z < 5; z++) if (to_->owed[p] >> z & 1 || bk->spared >> (5 * p + z) & 1) {
         kept[5 * p + z] = word_at(p, z); which |= 1 << (5 * p + z);
         *(volatile u32 *)ZONE(p, z) = kept[5 * p + z] & ~0xFFF;
     }

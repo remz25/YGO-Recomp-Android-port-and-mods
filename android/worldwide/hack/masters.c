@@ -15,6 +15,8 @@ static u32 master_in_deck(u32 i) {                                  // Main or F
     if (city->master[i].how & MASTER_DECK) for (u32 k = 0; k < 2; k++, c++) for (; *c; c++) if (TRUNK(*c) >> 10 & 3 || TRUNK(*c) >> 14 & 3) return 1;
     return 0;
 }
+static const void *dark_field(void) { return city->sanctuary; }
+static u32 in_shadow(void) { return city->master[room->ware].how & MASTER_SHADOW; }          // the duel is a Shadow Game: a dark field, and the Ring glows before it
 static u32 at_stake(u32 i) { u32 n = 0; for (const u16 *c = city->master[i].card; *c; c++) n += copies(*c); return n; }
 static u32 master_done(u32 i) { return master_won(i) && city->master[i].how & MASTER_ONCE; }
 static void master_takes(u32 i) {                                   // every copy, wherever it is; and he has to be called again
@@ -112,8 +114,31 @@ static void draw_stake(void) {
 #define RISE_Y 28
 #define RISE_FRAMES 110
 static void art(u32 on);
+// The Millennium Ring: a circle, the triangle with its eye, five pointers below.
+static void thick(s32 x, s32 y, s32 to_x, s32 to_y, u32 c) {
+    for (s32 i = 0; i <= 64; i++) { s32 px = x + ((to_x - x) * i >> 6), py = y + ((to_y - y) * i >> 6); for (u32 k = 0; k < 4; k++) pixel(px + (k & 1), py + (k >> 1), c); }
+}
+static void draw_ring(void) {
+    volatile u16 *colour = (volatile u16 *)0x05000000;
+    static const s8 tip[5][4] = {{-40, 22, -54, 42}, {-24, 38, -31, 63}, {0, 45, 0, 72}, {24, 38, 31, 63}, {40, 22, 54, 42}};
+    for (s32 y = -50; y <= 50; y++) for (s32 x = -50; x <= 50; x++) {
+        s32 d = x * x + y * y;
+        if (d <= 45 * 45 && d >= 38 * 38) pixel(120 + x, 66 + y, d >= 44 * 44 || d <= 39 * 39 ? RED : YELLOW);
+        else if (d <= 49 * 49 && d > 47 * 47 && (x + y) & 1) pixel(120 + x, 66 + y, RED);              // its glow
+    }
+    thick(120, 36, 94, 82, YELLOW); thick(120, 36, 146, 82, YELLOW); thick(94, 82, 146, 82, YELLOW);
+    for (s32 x = -14; x <= 14; x++) { s32 h = (196 - x * x) * 7 / 196; for (s32 y = -h; y <= h; y++) pixel(120 + x, 68 + y, x * x + y * y <= 9 ? DARK : x * x + y * y <= 25 ? RED : YELLOW); }
+    for (u32 k = 0; k < 5; k++) {                                   // each narrows towards its tip
+        s32 dx = tip[k][2] - tip[k][0], dy = tip[k][3] - tip[k][1];
+        for (s32 i = 0; i <= 32; i++) { s32 w = (32 - i) >> 3, px = 120 + tip[k][0] + (dx * i >> 5), py = 66 + tip[k][1] + (dy * i >> 5); for (s32 q = -w; q <= w; q++) pixel(px + q, py, q == -w || q == w ? RED : YELLOW); }
+    }
+    text(120 - 41, 144, WHITE, "The Millennium Ring glows...");
+    colour[NONE] = 0x1402; colour[DARK] = 0x0C01;
+    colour[YELLOW] = 0x12BD; colour[RED] = 0x0D54;
+}
 static void draw_rise(void) {
     volatile u16 *colour = (volatile u16 *)0x05000000;
+    if (in_shadow()) { draw_ring(); return; }
     for (u32 k = 0; k < 48; k++) {                                  // 48 rays from the middle of the picture to the edge of the screen
         s32 at = 20 * k, x = at < 240 ? at : at < 400 ? 239 : at < 640 ? 639 - at : 0, y = at < 240 ? 0 : at < 400 ? at - 240 : at < 640 ? 159 : at < 800 ? 799 - at : -1;
         if (y < 0) break;

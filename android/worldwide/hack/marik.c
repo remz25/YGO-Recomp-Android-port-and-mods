@@ -242,7 +242,8 @@ static u32 marik_condition(Entry *e) {
 // ---- the computer ----
 static u32 ra_affordable(void) { return SIDE(1, 0, u16) >= 4000 || (int)SIDE(1, 0, u16) - 100 >= (int)SIDE(0, 0, u16); }
 static u32 marik_spell(void) {
-    u32 n = 0;
+    u32 n = bakura_spell();
+    if (n) return n;
     if (holds(1, TRUE_SUN) && !stands_any(1, TRUE_SUN) && spell_zone(1) >= 0 && possible(1, SEARCH, SUN_CARD)) return TRUE_SUN;
     if (holds(1, CHANT) && !holds(1, RA) && (possible(1, SEARCH, SUN) || possible(1, TO_HAND, SUN))) return CHANT;
     for (u32 z = 0; z < 5; z++) n += god_takes(0, z) != 0;
@@ -250,7 +251,8 @@ static u32 marik_spell(void) {
     return 0;
 }
 static u32 marik_plan(void) {                                       // -> what to do in `computer`
-    u32 z = reactor_zone(1), i = holds(1, REACTOR), god = from_hand(1, gods_in_hand);
+    u32 z = reactor_zone(1), i = holds(1, REACTOR), god = from_hand(1, gods_in_hand), n = bakura_plan();
+    if (n) return n;
     if (z < 5 && reactor_ready(1, z) && (SIDE(1, 8, u8) & 0x10 || god)) return 75;
     if (i && god && z > 4 && !(SIDE(1, 8, u8) & 0x10) && !ml->only[1] && (u16)may_summon(1) && free_zones(1) >= 3 && god_tributes(1) < 3) return 76;
     return 0;
