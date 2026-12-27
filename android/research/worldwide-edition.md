@@ -10,7 +10,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | | State |
 |---|---|
 | The opening: a thank-you to Kazuki Takahashi in place of the makers' logos, then the title *Yu-Gi-Oh! Battle City Worldwide Edition* with Press Start, New Game and Continue | implemented, tested |
-| Card Masters: win five duels with the Dark Magician and the Rare Hunter calls you out; five cards and a title | implemented, tested |
+| Card Masters: win five duels with the Dark Magician and Arkana calls you out; five cards and a title | implemented, tested |
 | Overview of the week (SELECT on the map) | implemented, tested |
 | Shadow Encounters: 9 bosses with a deck, a field, a Field Spell, a pack and Convergence Monsters of their own; the first victory gives a Convergence Monster for certain | implemented, tested |
 | Grand Championship: groups, semi-finals, final best of three; an interrupted duel is replayed; never a Convergence Monster as prize | implemented, tested |
@@ -42,6 +42,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | Events: one a week, eight special ones; weekly tasks; boss trials (`events.toml`, `hack/events.c`) | implemented, tested |
 | Computer opponents that look for the winning blow, use Monarchs for their effect, plan Power Bond, and have a style each (`styles.toml`, `hack/ai.c`) | implemented, tested |
 | Balance: a gentler start of the bosses, cheaper Convergence Monsters, see "Balance" | implemented, measured |
+| Build 0.14.1 (Arkana in place of the Rare Hunter; data only, the same code) | not the full run: `test_masters.py`, ten parts, and the 61 parts that read the same data | no failure |
 | Full run of build 0.14 (Card Masters) | 299 parts, 1781 checks, 0 failed; ten of the parts are `test_masters.py` |
 | Full run of build 0.13 (the opening) | 289 parts, 1734 checks, no failure left; `test_opening.py` 42 checks. 7 parts failed at first because the tests pressed blindly through the old title and closed the next page; corrected and repeated on the same build |
 | Full run of build 0.12 | 289 parts, 1734 checks, no failure left. One check expected the original's way to attack from an opponent who now plays defensively, 26 compared a number that now also holds the style: tests corrected, repeated on the same build |
@@ -268,7 +269,7 @@ In duels played to the end the computer Summoned Obelisk and Ra from these decks
 **What counts.** The card, whichever of its pictures it has (the Dark Magician is three numbers, 789 to 791), Summoned by the player in any way, not Set; a Spell or Trap Card when it is activated. `arrived` and `seen_order` note it in `Counting`,
 the duel's result decides. Every duel against the computer counts; those of the game's own days once the game has saved the day, like the other counters. Counting begins with this build.
 
-**The call.** With the fifth victory the Rare Hunter speaks once, then his invitation is shown; it waits in the menu. The card must be in the Main Deck. Lost or drawn: only the day is gone. The first victory brings
+**The call.** With the fifth victory Arkana speaks once, then his invitation is shown; it waits in the menu. The card must be in the Main Deck. Lost or drawn: only the day is gone. The first victory brings
 Dark Magician Girl, Magician of Black Chaos, Dark Magic Ritual, Thousand Knives and Buster Blader and the title Master of the Dark Arts, a rematch one more of each owned fewer than three times.
 
 **Save.** Counters: 16 bytes of `Progress`, which were 0. Called, won: two bytes of `More`, which were 0; victory and cards owed are one store(). Eight Card Masters at most.

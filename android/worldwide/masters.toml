@@ -9,12 +9,12 @@
 name = "Master of the Dark Arts"
 card = "Dark Magician"
 need = 5
-opponent = "Rare Hunter"
-text = "He says your Dark Magician is no luck."
+opponent = "Arkana"
+text = "He calls himself the true master."
 prize = "Five cards of the Dark Magician"
 reward = ["Dark Magician Girl", "Magician of Black Chaos", "Dark Magic Ritual", "Thousand Knives", "Buster Blader"]
-opens = "You there. Yes, you. Five victories, and the Dark Magician stood on your side in every one of them. That is no luck, that is skill. We hold a small event tonight, for a few chosen duelists. Bring your Dark Magician, and show me whether he truly obeys you!"
-say = "So you came. My Dark Magician was taken from a man who did not deserve him. Yours, they say, serves you of his own will. Let us see whose magic is the darker one!"
-won = "He answered you, every time you called... I have hunted rare cards all my life, and never have I seen this. Take these, they belong at his side. From this day on, you are a Master of the Dark Arts!"
-lost = "A great magician, and a student who holds his staff. The invitation stands. Come back when he listens to you, and not only to your cards."
+opens = "Welcome, welcome! I am Arkana, master of illusions. Five victories, and the Dark Magician stood on your side in every one of them. That is no luck, that is skill! I am holding a small event for duelists like you. Bring your Dark Magician, and we shall see whom he truly obeys!"
+say = "So you came! There can be only one true master of the Dark Magician, and he stands before you. I know every one of his secrets. Let the show begin!"
+won = "Impossible... My own magician bowed to yours! You trust him, and he trusts you. That is the one trick I never learned. Take these cards, they belong at his side. From this day on, you are a Master of the Dark Arts!"
+lost = "The curtain falls, and the applause is mine! Your magician has talent, but he needs a better master. The invitation stands. Come back when you have practiced!"
 deck = {"Dark Magician" = 3, "Dark Magician Girl" = 1, "Gemini Elf" = 3, "Neo the Magic Swordsman" = 3, "Vorse Raider" = 3, "Summoned Skull" = 2, "Cannon Soldier" = 1, "Magician of Faith" = 1, "Witch of the Black Forest" = 1, "Sangan" = 1, "Mystic Tomato" = 2, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Swords of Revealing Light" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Mage Power" = 1, "Mystical Space Typhoon" = 1, "Heavy Storm" = 1, "Mirror Force" = 1, "Call Of The Haunted" = 1, "Magic Cylinder" = 1, "Negate Attack" = 1, "Trap Hole" = 2, "Torrential Tribute" = 1}

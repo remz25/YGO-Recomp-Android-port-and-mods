@@ -66,7 +66,7 @@ def results():
 def call():
     g = game(wins=0, told=0); g.map(); page(g); g.shot()
     g = game(wins=4, told=0); g.map(); g.run(60); check("4 victories: nobody calls", g.behind()["masters_told"] == 0); check("  the page opens and gives nothing away", page(g)); g.shot(); g.press("a", 60); check("  and no duel begins", g.on(P_MASTERS))
-    g = game(wins=5, told=0); ok = g.until(lambda: g.page() == P_SAY, "", 200, 5); g.run(260); g.shot(); [(g.press("a", 90), g.shot()) for _ in range(2)]; c = g.chip(); there = g.until(lambda: g.on(P_MASTERS)); g.shot(); check("5 victories: the Rare Hunter speaks, then his invitation is shown", ok and there and g.u8(CURSOR) == 0)
+    g = game(wins=5, told=0); ok = g.until(lambda: g.page() == P_SAY, "", 200, 5); g.run(260); g.shot(); [(g.press("a", 90), g.shot()) for _ in range(2)]; c = g.chip(); there = g.until(lambda: g.on(P_MASTERS)); g.shot(); check("5 victories: Arkana speaks, then his invitation is shown", ok and there and g.u8(CURSOR) == 0)
     n = g.day(); g.press("b", 60); g.map(); check("  B: later. No day passes", g.day() == n and g.behind()["masters_told"] == 1, g.behind())
     for x in (c, g.chip()):
         g = T.Game(chip=x); said = g.until(lambda: g.page() == P_SAY or calm(g) and g.u8(0x030048B8) == 3, "a", 120, 5) and g.page() == P_SAY; check("switched off: he does not call twice", not said)
@@ -126,7 +126,7 @@ def plays():
     import test_opponents as O
     g = begin()
     if not g.until(g.dueling, "a", 300, 10): return check("the duel starts", False)
-    O.through(g, "the Rare Hunter")
+    O.through(g, "Arkana")
 
 
 def before():
