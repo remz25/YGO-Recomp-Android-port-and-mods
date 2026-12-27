@@ -53,9 +53,9 @@ static u32 is_masters(u32 i, u32 n);                                // masters.c
 static void played(u32 n) { if (cd->mark == COUNTING && cd->live) for (u32 i = 0; i < city->masters; i++) if (is_masters(i, n)) cd->played |= 1 << i; }
 #define FOUGHT(o, t) (*(volatile t *)(0x02018150 + (o)))            // the battle being fought: zone of the turn player's monster, damage of each side
 // Every command of the duel passes here before it is queued; bit 15: the computer's.
-static void themed_order(u32 what), themed_tributes(u32 p, u32 tributes), themed_fusion(u32 p);      // themed.c
+static void themed_order(u32 what, u32 a), themed_tributes(u32 p, u32 tributes), themed_fusion(u32 p);      // themed.c
 void seen_order(u32 what, u32 a, u32 b) {
-    themed_order(what & 0xFFFF);
+    themed_order(what & 0xFFFF, a);
     if (cd->mark != COUNTING || !cd->live) return;
     u32 now = SIDE(0, 0, u16);
     if (now && now < cd->low) cd->low = now;                        // 0 before the duel has begun; and who has none left does not win

@@ -11,6 +11,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 |---|---|
 | The opening: a thank-you to Kazuki Takahashi in place of the makers' logos, then the title *Yu-Gi-Oh! Battle City Worldwide Edition* with Press Start, New Game and Continue | implemented, tested |
 | Card Masters: win five duels with the Dark Magician and Arkana calls you out; five cards and a title | implemented, tested |
+| Five cards of the Dark Magician, given by Arkana only, who plays them himself: Dark Magician of Chaos, Dedication through Light and Darkness, Magician's Circle, Skilled Dark Magician, Dark Magical Circle | implemented, tested |
 | Overview of the week (SELECT on the map) | implemented, tested |
 | Shadow Encounters: 9 bosses with a deck, a field, a Field Spell, a pack and Convergence Monsters of their own; the first victory gives a Convergence Monster for certain | implemented, tested |
 | Grand Championship: groups, semi-finals, final best of three; an interrupted duel is replayed; never a Convergence Monster as prize | implemented, tested |
@@ -270,11 +271,27 @@ In duels played to the end the computer Summoned Obelisk and Ra from these decks
 the duel's result decides. Every duel against the computer counts; those of the game's own days once the game has saved the day, like the other counters. Counting begins with this build.
 
 **The call.** With the fifth victory Arkana speaks once, then his invitation is shown; it waits in the menu. The card must be in the Main Deck. Lost or drawn: only the day is gone. The first victory brings
-Dark Magician Girl, Magician of Black Chaos, Dark Magic Ritual, Thousand Knives and Buster Blader and the title Master of the Dark Arts, a rematch one more of each owned fewer than three times.
+the five cards below and the title Master of the Dark Arts, a rematch one more of each owned fewer than three times.
 
 **Save.** Counters: 16 bytes of `Progress`, which were 0. Called, won: two bytes of `More`, which were 0; victory and cards owed are one store(). Eight Card Masters at most.
 
 **Mended with it:** the page of a single card said "A GOD IS WITH YOU" for every card below Slifer's number (signed subtraction), so also for a merchant's.
+
+## The Dark Magician's cards
+
+`hack/magician.c`, numbers 1160 to 1164, tests in `test_magician.py`. Only Arkana gives them; his deck (41 cards) is built of Spellcasters around three Dark Magicians.
+
+| Card | How it works here | Different from the real card |
+|---|---|---|
+| Dark Magician of Chaos | In the End Phase of the turn he was Normal or Special Summoned, one Spell Card from the Graveyard to the hand, if wanted. What he destroys in battle is removed from play, and so is he, face-up, whenever he would leave the field: destroyed, Tributed, returned to hand or Deck | nothing known |
+| Dedication through Light and Darkness | Quick-Play. The Tribute is the cost; Chaos from the hand, Deck or Graveyard | a face-up Dark Magician; with several the first one is Tributed |
+| Magician's Circle | At the attack of a Spellcaster of either player. Its owner chooses first, then the other | not usable if its own player has no fitting monster in the Deck |
+| Skilled Dark Magician | One Spell Counter for each Spell Card that was activated and not negated, three at most; they are drawn on his small card. With three he offers his effect | none for a Spell Card while he is face-down |
+| Dark Magical Circle | A look at the top three cards and one to the hand; whenever Dark Magician comes, one card of the opponent's out of play. Each once per turn | the cards left keep their order; the real card lets the player order them anew |
+
+**Out of play.** Where a card leaves the field the game asks for Banisher of the Light (0x11BFC); four of these calls ask `stays_out` first, the two ways to hand and Deck go through `to_elsewhere`.
+**Spell Counters** are not in this game: `Themed.counters`, cleared with the zone. Pictures 1165 to 1167 are his with one to three orbs.
+**The computer** plays the Circle first, then Thousand Knives while its Dark Magician is there, then Dedication; it uses three counters at once, and Magician's Circle at every attack that allows it.
 
 ## The themed duelists
 

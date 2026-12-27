@@ -161,7 +161,7 @@ class Game:
     def day(self): return self.u16(SAVE + 0x2150)
     def cards(self):
         n = 0
-        for (t,) in struct.iter_unpack("<I", self.read(SAVE + 8, 4 * 1160)[4:]): n += (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3)
+        for (t,) in struct.iter_unpack("<I", self.read(SAVE + 8, 4 * 1165)[4:]): n += (t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3)
         return n
     def progress(self, chip=None):
         """The same of the second block. -> None if there is none"""

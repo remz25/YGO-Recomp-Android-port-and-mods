@@ -11,6 +11,7 @@ enum { A_LIGHT = 1, A_DARK, A_WATER, A_FIRE, A_EARTH, A_WIND };
 #define COLLECTED 15
 // The other added cards and three of the game's own; make_wwe.py checks the numbers.
 enum { ARCANE_SUPPRESSION = 1129, CRIMSON_AVENGER, ABYSSAL_COLLECTOR, LAST_LIGHT, SERVANT_LORD, RITUAL_CALLING, SACRIFICIAL_OFFERING, RITUAL_RECOVERY, THOUSAND_EYES, GRAVEYARD_REBIRTH,
+       CHAOS_MAGICIAN = 1160, DEDICATION, MAGICIANS_CIRCLE, SKILLED, DARK_CIRCLE,     // magician.c
        BONE_MOUSE = 840, CLOWN_ZOMBIE = 859, SKULL_SERVANT = 1075 };
 
 typedef struct { u16 card, who; u8 flags, _5; u16 p6, p8; u8 count, _B; u16 target[4]; } Entry;     // of the chain; who: bit 0 player, 4-9 zone, 10-15 kind
@@ -104,6 +105,7 @@ static void ask(const char *text) { message(text); with_answer(1, 0, 0); }
 static void send(u32 p, u32 what, u32 card) { order(p << 15 | what, card & 0xFFFF, card >> 16, 0); }
 u32 destroy_card(u32 p, u32 z);
 // Places the game's own cursor may stand on: one bit per kind of card, << 16 for player 1.
+#define TOP_OF_DECK(p, i) (PILE(p, DECK)[i])
 enum { MONSTERS = 0xF0, SPELLS_TRAPS = 0x0E, FACE_UP_MONSTERS = 0xE0, FACE_UP_CARDS = 0xEC };
 #define MUST 0x80000000                                             // the effect is not optional: the computer hits its own side if there is nothing else; and it chooses well
 static u32 point(Entry *e, u32 me, u32 places, u32 most, u32 (*act)(Entry *, u32), const char *first, const char *second);
@@ -117,8 +119,13 @@ typedef struct {
     u8 bonding, coming, tributed, golem;                            // each 1 + player; golem: attacks, until its battle is over
     u8 golem_zone, fought;
     u16 plan_turn; u8 plans;                                        // ai.c
+    u8 counters[2][5], pending[2][5];                               // magician.c: Spell Counters; those to come when the chain is over. pictures.c reads the first
+    u16 skilled[2][5], fresh[2][5];                                 // the card the counters lie on; Dark Magician of Chaos, summoned in this turn
+    u16 fresh_turn, looked[2], banished[2];                         // Dark Magical Circle: the turn of each effect + 1
 } Themed;
 #define td ((volatile Themed *)0x0202DF80)
+static void magician_arrival(u32 p, u32 z, u32 word, u32 how), magician_order(u32 what, u32 a);
+static u32 magician_idle(void), magician_spell(void), skilled_ready(u32 p, u32 z), skilled_plan(void), is_mage(u32 word), any_card(u32 p);
 static u32 cyber_ready(u32 p);
 static u32 cyber_leaves(u32 p);
 static u32 cyber_action(void);
@@ -274,6 +281,7 @@ static u32 computer(void) {                                         // -> 1 whil
         if (cyber_ready(1)) cv->computer = 30;
         else if (obelisk_plan() || ra_plan()) cv->computer = 20;
         else if (god_plan()) cv->computer = 10;
+        else if (skilled_plan()) cv->computer = 40;
         else if (in_fusion_deck(1) && computer_plans()) cv->computer = 1;
         else return 0;
     }
@@ -286,6 +294,8 @@ static u32 computer(void) {                                         // -> 1 whil
     case 13: god_comes(1, cv->card); return 1;
     case 30: cv->entry = cyber_leaves(1); return 1;
     case 31: { u32 c = cv->entry; if (c) special_summon(1, &c, 1, 1); cv->computer = 0; cv->phase = 0xFF; return 1; }      // then the phase's other plans
+    case 40: tribute(1, cv->zone[0]); return 1;
+    case 41: queue_trigger(cv->entry | cv->zone[0] << 16 | 3 << 21 | 0x22 << 25 | 1u << 31, 0); cv->computer = 0; cv->phase = 0xFF; return 1;
     case 20: queue_trigger((word_at(1, gd->hit.z) & 0xFFF) | gd->hit.z << 16 | 2 << 21 | 0x22 << 25 | 1u << 31, 0); return 1;
     }
     return cv->computer = 0;
@@ -311,7 +321,7 @@ u32 idle(void) {
             return 1;
         }
     }
-    if (god_idle() || themed_idle()) return 1;
+    if (god_idle() || themed_idle() || magician_idle()) return 1;
     return computer();
 }
 
@@ -404,6 +414,7 @@ void new_turn(void) {
 u32 may_act(u32 card, u32 p, u32 z) {
     u32 type = boss_of(card);
     if (number_of(card) == OBELISK || number_of(card) == RA) return god_may_act(p, z);
+    if (number_of(card) == SKILLED) return !p && my_turn(p) && (phase_now() == 2 || phase_now() == 4) && skilled_ready(p, z);
     if (type != BEAST_WARRIOR && type != PLANT) return game_may_act(card, p, z);
     return !p && my_turn(p) && !switched_off(p, z) && ZONE(p, z)[7] & 0x20 && (type != PLANT || others(p, PLANT, z));
 }
@@ -509,6 +520,7 @@ static u32 wanted(u32 me, u32 how, u32 what, u32 place, u32 card) {
     case RITUAL_MONSTER: return t <= REPTILE && kind == 3;
     case RITUAL_SPELL:   return t == SPELL && (s >> 17 & 7) == 6;
     case SMALL:          return t <= REPTILE && level <= 4 && (u16)may_revive(me, place);
+    case 0x90:           return is_mage(card);                       // MAGE
     default:             return 1;
     }
     if (what == ANY ? t > REPTILE : what >= 0x20 ? s >> 29 != what - 0x20 || t > REPTILE : t != what || s >> 29 == 7) return 0;
@@ -749,6 +761,7 @@ u32 activable(Entry *e, u32 a, u32 b) {
     return suppressed(e) ? 0 : can_activate(e, a, b);               // here the entry is complete, and its kind matters: what a Trap answers
 }
 static u32 any_card(u32 p) { u32 n = 0; for (u32 z = 0; z < 11; z++) n |= word_at(p, z) & 0xFFF; return n != 0; }
+#include "magician.c"
 #include "reversal.c"
 #include "ai.c"
 // The condition of the added Spell and Trap Cards in the game's effect table.
@@ -762,6 +775,7 @@ u32 spell_condition(Entry *e, Entry *below, u32 other) {
     case POWER_BOND:           return can_bond(me);
     case TEMPORAL_REVERSAL:    return reversal_ready(e, below, other);
     }
+    if (number_of(e->card) >= CHAOS_MAGICIAN) return magician_condition(e, other);
     return 1;
 }
 // The computer tries Pot of Greed first of all, and then these.
@@ -812,6 +826,7 @@ u32 resolve(Entry *e, Entry *below) {
     if (e->flags & 4) return 0;                                     // negated
     u32 n = number_of(e->card);
     if (is_god(n)) return god_effect(e, me, z);
+    if (n >= CHAOS_MAGICIAN) return magician_effect(e, me, z, n);
     if (n == POWER_BOND) return bond(e, me);
     if (n == TEMPORAL_REVERSAL) return reversal(e, below);
     if (is_monarch(n)) return monarch(e, me, n);

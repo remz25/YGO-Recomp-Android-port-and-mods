@@ -23,7 +23,9 @@ others = [
     "Ritual Calling", "Sacrificial Offering", "Forbidden Ritual Recovery", "Thousand-Eyes Offering", "Graveyard Rebirth",
     "Ember Fox", "Lantern Jelly", "Moss Golem", "Volt Manta", "Clockwork Owl", "Void Serpent",
 ]
-continuous = ["Thousand-Eyes Offering"]                             # Continuous Spell Card; the other four are Normal Spell Cards
+# The Dark Magician's cards: hack/magician.c. They come from Arkana (masters.toml) only.
+magician = ["Dark Magician of Chaos", "Dedication through Light and Darkness", "Magician's Circle", "Skilled Dark Magician", "Dark Magical Circle"]
+continuous = ["Thousand-Eyes Offering", "Dark Magical Circle"]      # Continuous Spell Cards; the other four are Normal Spell Cards
 # The Egyptian Gods, behind all others: hack/gods.c. They come from their quests (quests.toml) only: in no pack, shop, prize or trade.
 gods = ["Slifer the Sky Dragon", "Obelisk the Tormentor"]
 # The themed cards: hack/themed.c. They come from the themed duelists (themed.toml) only.
@@ -340,3 +342,45 @@ name = "Temporal Reversal"
 effect = "hack/reversal.c"
 art = "temporal_reversal.png"
 text = "When your opponent activates a Magic or Trap Card that would destroy a card on your side of the field: negate the activation of that card and destroy it."
+
+[[card]]
+name = "Dark Magician of Chaos"
+attribute = "DARK"
+type = "Spellcaster"
+level = 8
+atk = 2800
+def = 2600
+effect = "hack/magician.c"
+art = "magician/dark_magician_of_chaos.png"
+text = "During the End Phase of the turn this card was Normal or Special Summoned: you can add 1 Magic Card from your Graveyard to your hand. A monster this card destroys in battle is removed from play. If this face-up card would leave the field, it is removed from play instead."
+
+[[card]]
+name = "Dedication through Light and Darkness"
+spell = "Quick-Play"
+effect = "hack/magician.c"
+art = "magician/dedication.png"
+text = "Tribute 1 face-up \"Dark Magician\". Special Summon 1 \"Dark Magician of Chaos\" from your hand, Deck or Graveyard."
+
+[[card]]
+name = "Magician's Circle"
+spell = "Trap"
+effect = "hack/magician.c"
+art = "magician/magicians_circle.png"
+text = "Activate only when a Spellcaster-Type monster declares an attack. Each player Special Summons 1 Spellcaster-Type monster with an ATK of 2000 or less from their Deck in Attack Position."
+
+[[card]]
+name = "Skilled Dark Magician"
+attribute = "DARK"
+type = "Spellcaster"
+level = 4
+atk = 1900
+def = 1700
+effect = "hack/magician.c"
+art = "magician/skilled_dark_magician.png"
+text = "Each time a Magic Card is activated and resolves, place 1 Spell Counter on this card (max. 3). You can Tribute this card with 3 Spell Counters on it to Special Summon 1 \"Dark Magician\" from your hand, Deck or Graveyard."
+
+[[card]]
+name = "Dark Magical Circle"
+effect = "hack/magician.c"
+art = "magician/dark_magical_circle.png"
+text = "When activated: look at the top 3 cards of your Deck. You can add 1 \"Dark Magician\" or 1 Magic or Trap Card that names it to your hand. When \"Dark Magician\" is Normal or Special Summoned on your side: you can remove 1 card your opponent controls from play. Each effect once per turn."

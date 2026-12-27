@@ -16,6 +16,8 @@
         .word   computer_answers, ai_fight
 @ opening.c
         .word   thanks, title_picture, title_appears, title_choice, title_leaves
+@ magician.c
+        .word   out_by_effect, out_as_tribute, out_otherwise, out_by_battle, to_elsewhere, magician_cost, computer_wants
 
 @ The card view, 0x0800F25C: r0 = the card's stat word, r5 = the mask of its Type; -> r3 = the Type whose name is written. Attribute 7 is a God: Divine-Beast.
         .thumb_func
@@ -67,6 +69,42 @@ type_in_list:
         bx      lr
 1:      movs    r3, #84
         bx      lr
+
+@ Dark Magician of Chaos. Four places where a card leaves the field first ask how many of Banisher of the Light player 0 has, 0x08011BFC(0, 0x453). -> more
+@ than 0: it goes out of play. Whose card, and which zone, is in other registers at each.
+        .thumb_func
+out_by_effect:                  @ 0x08020A1A
+        movs    r0, r6
+        mov     r1, sl
+        b       1f
+        .thumb_func
+out_as_tribute:                 @ 0x0802171E
+        movs    r0, r5
+        movs    r1, r7
+        b       1f
+        .thumb_func
+out_otherwise:                  @ 0x08021990
+        movs    r0, r6
+        mov     r1, r8
+1:      movs    r2, #0
+        b       2f
+        .thumb_func
+out_by_battle:                  @ 0x08021D66
+        movs    r0, r5
+        movs    r1, r7
+        movs    r2, #1
+2:      push    {r4, lr}
+        bl      stays_out
+        cmp     r0, #0
+        bne     3f
+        ldr     r1, =0x453
+        ldr     r4, =0x08011BFD
+        bl      4f
+3:      pop     {r4}
+        pop     {r3}
+        bx      r3
+4:      bx      r4
+        .pool
 
 @ Link trade, right after a card was chosen from the trunk: r0 = its place (r1 + r2), r3 = its number, 0 = none. A card that we added counts as
 @ none: Convergence Monsters come from the Shadow Encounters only, and the original game knows none of them.

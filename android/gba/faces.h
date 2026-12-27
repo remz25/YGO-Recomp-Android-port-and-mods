@@ -1,3 +1,6 @@
+#ifndef FACE_CARD
+#define FACE_CARD(card, column, line) (card)                       // Worldwide Edition: Spell Counters
+#endif
 // Each card's own picture on the small cards of a duel, for the ROMs: hack.c (2004) and ../worldwide/hack/pictures.c include this. Both
 // games have the same engine and the same video memory layout, with other addresses. Before it: Thumb, State S and the constants.
 
@@ -206,7 +209,7 @@ static Face *field_face(u32 card, u32 original, u32 palette) {
 
 // Does the work of the game's routine for 4x4 tiles, with ours in the middle. 0: let the game do it.
 u32 draw_field_card(u32 column, u32 line, u32 first) {
-    const u32 original = first & 1023, card = S.magic == MAGIC ? FIELD_CARD : 0;
+    const u32 original = first & 1023, card = S.magic == MAGIC ? FACE_CARD(FIELD_CARD, column, line) : 0;
     FIELD_CARD = 0;
     if (card < 1 || card > CARDS || original < FIELD_FACES || original >= FIELD_FACES + ALL_FACES) return 0;
     Face *f = field_face(card, original, first >> 12 & 15);

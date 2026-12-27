@@ -101,7 +101,7 @@ static u32 plan_monarch(void) {
     return best > 0;
 }
 #define AI_CHOICE (*(volatile u8 *)0x02015BF6)                      // 200: the card of the hand in 0x02015BFB is played next
-static u32 ai_waits(void) { return WAY & PLANS && AI_CHOICE == 200; }
+static u32 ai_waits(void) { return (WAY & PLANS || (td->plans && td->plan_turn == TURN)) && AI_CHOICE == 200; }
 static u32 play_spell(u32 number) {                                 // the choice, and the step that carries it out; the routine begins anew after it
     if (!game_try_spell(card_id(number))) return 0;
     AI_STEP = 4;
@@ -109,12 +109,15 @@ static u32 play_spell(u32 number) {                                 // the choic
 }
 // At the start of Main Phase 1, before the game's own plans. -> 1: something begins; 2: a Spell is chosen, and the game's own routine plays it (AI_CHOICE)
 static u32 ai_plans(void) {
-    if (!(WAY & PLANS) || phase_now() != 2) return 0;
+    u32 n;
+    if (phase_now() != 2) return 0;
     if (td->plan_turn != TURN) td->plan_turn = TURN, td->plans = 0;
     if (td->plans >= 6) return 0;                                   // whatever goes wrong: no endless loop
+    if ((n = magician_spell())) { td->plans++; if (play_spell(n)) return 2; }        // whoever has them, plans or not
+    if (!(WAY & PLANS)) return 0;
     td->plans++;
     if (bond_worth() && play_spell(POWER_BOND)) return 2;
-    u32 n = plan_spell();
+    n = plan_spell();
     if (n && play_spell(n)) return 2;
     if (WAY & FUSES) for (n = POLYMERIZATION; n <= POLYMERIZATION + 1; n++) if (holds(1, n) && play_spell(n)) return 2;
     if (plan_monarch()) { u32 z = cv->zone[0]; summon_from_hand(1, cv->entry, z, 0x90 | z, 1); return 1; }

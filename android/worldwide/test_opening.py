@@ -80,7 +80,7 @@ def title():
     g.press("b", 10); check("B goes back to Press Start", g.where() == was and g.screen()["title"] == 0); g.press("start", 10)
     save = g.chip(); g.press("a", 0); check("A goes on with the campaign", g.to(DAY) and not g.run(200) and g.map(), g.where()); g.shot()
     check("day, points and cards are those of the save", g.day() == T.struct.unpack_from("<H", BASE, 0x2150)[0] and g.cards() == cards(BASE) and g.chip()[:0x2150] == save[:0x2150], (g.day(), g.cards(), cards(BASE)))
-def cards(x): return sum((t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3) for (t,) in T.struct.iter_unpack("<I", x[12:8 + 4 * 1160]))
+def cards(x): return sum((t & 1023) + (t >> 10 & 3) + (t >> 12 & 3) + (t >> 14 & 3) for (t,) in T.struct.iter_unpack("<I", x[12:8 + 4 * 1165]))
 
 def new_game():
     for what, chip in (("no save", NEW), ("a damaged save", BASE[:0x300] + bytes([BASE[0x300] ^ 0x55]) + BASE[0x301:])):
