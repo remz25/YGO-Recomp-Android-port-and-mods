@@ -14,6 +14,21 @@ A free, fan-made expansion of *Yu-Gi-Oh! Worldwide Edition: Stairway to the Dest
 
 The result has SHA-1 `806d5dd54e6cdad8997c1b52fbfd15369393c5a8`. In the game, press SELECT on the map to find everything new.
 
+## Updating without losing your save
+Your progress is not in the game file. The emulator keeps it in a file of its own, usually ending in `.sav`, and a new version carries on with it.
+
+1. Save inside the game, then close the emulator.
+2. Copy your `.sav` file somewhere safe.
+3. Apply the new patch to your **original** game, not to the version you already patched.
+4. Give the new `.gba` file exactly the same name as your old one and put it in the same folder, in place of the old one.
+5. Open it and choose **Continue**.
+
+You can also keep the new name and rename the save to match: `Battle City 0.21.gba` needs `Battle City 0.21.sav`.
+
+- **The game starts as if new?** The names don't match. Your save is still there: close the emulator and rename it.
+- **Don't use save states** (the emulator's own quick save and load) from an older version. They can crash or bring back old data.
+- **Don't go back:** a save from a newer version should not be loaded in an older one.
+
 ## What's in it
 - An opening of its own: a thank-you to Kazuki Takahashi, then a new title screen
 - 110 new cards, among them 41 Convergence Monsters, Slifer, Obelisk, Ra, Cyber Dragon and the Monarchs
@@ -29,7 +44,7 @@ The result has SHA-1 `806d5dd54e6cdad8997c1b52fbfd15369393c5a8`. In the game, pr
 ## Good to know
 - This was called *Worldwide Edition Expanded* until 0.12.
 - Tested in the emulator mGBA only. Real hardware, other emulators and trading between two consoles are untested. Added cards cannot be traded.
-- Back up your save. Saves from 0.12 and 0.13 carry on in this version. Don't load a save in an older build.
+- Saves from 0.12 and 0.13 carry on in this version.
 
 This is an unofficial fan project, not connected with or approved by Konami or the owners of Yu-Gi-Oh!. All names belong to their owners. Not for sale.
 
