@@ -40,7 +40,7 @@ def literals(rom):
 def emblem(name):                                                   # for a picture that is not in the repository: a sign of our own, from the letters of the file's name
     from PIL import Image, ImageDraw
     image = Image.new("RGB", (72, 80)); d = ImageDraw.Draw(image); seed = sum(ord(c) * (i + 3) for i, c in enumerate(name)); tone = [90 + seed * k % 130 for k in (7, 13, 29)]
-    for y in range(80): d.line((0, y, 71, y), [t * (110 - y) // 150 for t in tone])
+    for y in range(80): d.line((0, y, 71, y), tuple(t * (110 - y) // 150 for t in tone))
     for k in range(3 + seed % 4, 0, -1): r = 7 * k; d.regular_polygon((36, 40, r), 3 + (seed + k) % 5, seed * k % 90, fill=tuple(min(255, t + 18 * k) if k % 2 else t // 3 for t in tone))
     return image
 
