@@ -57,14 +57,16 @@ static u32 vagabond_meets(u32 kind) {
 static void vagabond_over(u32 how) {                                // 1 won, 2 lost, 3 draw
     u32 i = room->ware;
     const ThemedDuel *d = &vagabond()->duel;
+    Block *b = b_;
     if (how == 1) {
         u32 first = !mo->won[i];
         earn(first ? city->challenge_first : city->challenge_again); gain_dp(first ? city->vagabond_first : city->vagabond_again);
         if (mo->won[i] < 255) mo->won[i]++;
+        three_of(d->cards + 1, b);                                  // of the deck just beaten; its first entry is how to play it
     }
     if (how == 2 && mo->lost[i] < 255) mo->lost[i]++;
     end_day();
     store();
     song(how == 1 ? 0x18 : 0x19);
-    say(how == 1 ? d->won : d->lost, TO_MAP);
+    say(how == 1 ? d->won : d->lost, b->reward == OWED ? TO_PACK : TO_MAP);
 }

@@ -1,5 +1,5 @@
 # The Vagabonds: hack/vagabonds.c. Six duelists, one for each attribute, who stand on the map like the game's own: a star, their face, their name, victories and defeats.
-# Each day they are at other places; any order. The leader comes once every one of the six was beaten, with a deck of the player's own making.
+# Each day they are at other places; any order. Every victory gives three different cards of the deck just beaten, first those the player has the fewest of. The leader comes once every one of the six was beaten, with a deck of the player's own making.
 first = 500                                                         # DP for the first victory over each
 again = 200                                                         # and for every other one
 music = "Kaiba Seto"                                                # whose music; they are nobody in the records

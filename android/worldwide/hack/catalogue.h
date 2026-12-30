@@ -1,6 +1,6 @@
 // The card catalogue, where every card comes from, and what the save remembers of the collection. ../sources.py lays down `Catalogue`.
 
-enum { SRC_BOOSTER, SRC_SHOP, SRC_BOSS, SRC_CONVERGENCE, SRC_SINGLE, SRC_CHALLENGE, SRC_EXCLUSIVE, SRC_THEMED, SRC_QUEST, SRC_STARTER, SRC_HIDDEN, SRC_MIX, SRC_TEST, SRC_PASSWORD, SRC_EVENT, SRC_ONCE, SRC_MASTER, SRC_RIVAL, SRC_KINDS };
+enum { SRC_BOOSTER, SRC_SHOP, SRC_BOSS, SRC_CONVERGENCE, SRC_SINGLE, SRC_CHALLENGE, SRC_EXCLUSIVE, SRC_THEMED, SRC_QUEST, SRC_STARTER, SRC_HIDDEN, SRC_MIX, SRC_TEST, SRC_PASSWORD, SRC_EVENT, SRC_ONCE, SRC_MASTER, SRC_RIVAL, SRC_VAGABOND, SRC_KINDS };
 typedef struct { u8 type; u8 rule; u16 what; const char *name, *how; } Booster;                    // one of the game's own packs; type: its number there; rule, what: when it can be had
 enum { ALWAYS, OWNS, POINTS_, EVERYBODY, EVERYBODY_10, SATURDAYS, SPECIAL_10, IN_A_ROW, ON_MONDAY, COPIES, HALF, BY_CHANCE };
 typedef struct { const char *name; const u16 *cards; } Theme;

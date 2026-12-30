@@ -576,6 +576,7 @@ def duel_data(rom, config, duelists, card, ids, string, put, speech, first, limi
     for q in there:
         if width(rom, q["name"]) > 80: sys.exit(f"{q['name']}: too long for the map.")
         strangers += duel({**q, "deck": q["cards"], "opponent": g["music"], "speaker": q["portrait"], "text": ""}, False, "rival" if q is there[-1] and len(there) == 7 else "themed") + struct.pack("<I2H", put(portraits.face(q["portrait"])), say(q["portrait"], q["again"], q["place"]), 0)
+    for i, q in enumerate(there): sources.note("vagabond", i, [card(c) for c in q["cards"]])
     strangers = struct.pack("<I4H", put(strangers), len(there), g["first"], g["again"], 0)
     return (struct.pack("<I2BH", put(duels), len(t["duel"]), 0, opens) + struct.pack("<I", put(pharaoh)), struct.pack("<2I", put(out), len(masters)),
             struct.pack("<I2BH2I", put(who), len(v["stage"]), v["every"], v["again"], ids(pool), len(v["deck"])) + strangers, said)

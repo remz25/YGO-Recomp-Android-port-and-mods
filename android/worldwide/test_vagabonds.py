@@ -8,6 +8,7 @@ from test_quests import name_of
 from test_progress import record
 from test_economy import blk
 from test_pharaoh import P_NEWS
+from test_quests import P_GOT
 V = tomllib.load(open(os.path.join(T.HERE, "vagabonds.toml"), "rb")); P = tomllib.load(open(os.path.join(T.HERE, "progress.toml"), "rb")); WHO = V["vagabond"]; HERE_ = [q for q in WHO if "cards" in q]
 VAGABOND, KIND, MAP = 14, 5, 0x0201F8B0                             # playing, hack/wwe.c; a kind of the map's own list
 
@@ -31,6 +32,13 @@ def brought(won):                                                   # DP of the 
     six = sum(w > 0 for w in won[:6]); done = (six > 0, six > 2, six > 5, won[6] > 0, sum(won) >= 20, min(won) > 2)
     return P["duel"] + sum(f["dp"] for f, d in zip(P["feat"][32:], done) if d)
 def into(g): g.run(60); g.shot(); return g.until(g.dueling, "a", 200, 12)
+def owned(g, l): return [g.u32(T.SAVE + 8 + 4 * c) & 1023 for c in l]
+def takes(g):                                                       # the page with the cards, and on to the map
+    for _ in range(60):
+        if g.on(P_GOT): g.run(60); g.shot(); break
+        if not g.block()["reward"]: break
+        g.press("a", 20)
+    g.map(); g.run(60)
 def after(g, i, what): return g.until(lambda: (g.behind() or {}).get(what, [0] * 7)[i], "", 60, 20)
 
 
@@ -63,9 +71,14 @@ def duel(i):
         return collections.Counter(name_of(x & 0x7FF) for x in piles + [g.u32(SIDE(1) + 0x28 + 0x94 * k) for k in range(11)] if x & 0x7FF)
     check("  the duel begins with exactly his deck", ok and any(has() == names_ or g.run(20) for _ in range(12)), (has() - names_, names_ - has())); g.shot()
     g.end("won"); after(g, i, "won"); m, b = g.behind(), g.block()
-    check("  one victory, for him alone, and his DP", list(m["won"]) == [old[k] + (k == i) for k in range(7)] and not any(m["lost"]) and b["dp"] == 100 + V["first"] + brought(m["won"]) and b["reward"] == 0, (m["won"], m["lost"], b["dp"], b["reward"]))
-    g.run(300); g.shot(); g.map(); check("  one day has passed", g.day() == n + 1, (g.day(), n))
+    check("  one victory, for him alone, and his DP", list(m["won"]) == [old[k] + (k == i) for k in range(7)] and not any(m["lost"]) and b["dp"] == 100 + V["first"] + brought(m["won"]), (m["won"], m["lost"], b["dp"]))
+    want = [c for c in b["card"] if c]; check("  three different cards of his deck are owed", b["reward"] == 1 and len(want) == len(set(want)) == 3 and {name_of(c) for c in want} <= set(q["cards"]), (b["reward"], [name_of(c) for c in want]))
+    chip = g.chip()
+    g.run(300); g.shot(); has = owned(g, want); takes(g); check("  they are there, one more of each", owned(g, want) == [x + 1 for x in has] and g.block()["reward"] == 0, (has, owned(g, want), g.block()["reward"]))
+    g.map(); check("  one day has passed", g.day() == n + 1, (g.day(), n))
     p = g.progress(); check("  the duel counts, he is nobody in the records", p["total"][6] == 1 and not p["met"], (p["total"][6], p["met"]))
+    if i in (0, 6):                                                 # the emulator holds one game, so this comes last
+        h = T.Game(chip=chip); has = owned(h, want); takes(h); check("  switched off before that: they come after switching on, once", owned(h, want) == [x + 1 for x in has] and h.block()["reward"] == 0 and h.day() == n + 1, (has, owned(h, want), h.day(), n))
     g.sheet(f"vagabonds_{i}", 5)
 
 
@@ -77,6 +90,18 @@ def again():
     g, n = meets(1, won=(0, 255), lost=(0, 255)); into(g); g.end("won"); g.until(lambda: g.block()["playing"] == 0, "", 40, 20); check("255 victories: stays there", g.behind()["won"][1] == 255, g.behind()["won"])
     g, n = meets(0); into(g); h = T.Game(chip=g.chip()); h.map(); check("switched off in the duel: no day, no loss", h.day() == n and not any(h.behind()["lost"]) and h.block()["playing"] == 0, (h.day(), n, h.behind()["lost"]))
     g.sheet("vagabonds_again", 4)
+
+
+def fewest():
+    """The cards: those of his deck there are the fewest of; whoever has all of them equally often gets three all the same; nothing for a defeat or a draw."""
+    from test_masters import numbers
+    for i, few in ((1, ("Ember Fox", "Ookazi", "Raigeki")), (5, ("Moss Golem", "Wasteland", "Bell of Destruction")), (3, ())):
+        g, n = meets(i); all_ = numbers(list(HERE_[i]["cards"])); trunk = lambda c: T.SAVE + 8 + 4 * c
+        for c in all_: g.write(trunk(c), struct.pack("<I", g.u32(trunk(c)) & ~1023 | (0 if name_of(c) in few else 3)))
+        into(g); g.end("won"); after(g, i, "won"); got = [c for c in g.block()["card"] if c]
+        check(f"{HERE_[i]['name']}: {'the three that were missing' if few else 'three different ones when none is missing'}", len(set(got)) == 3 and set(got) <= set(all_) and (not few or {name_of(c) for c in got} == set(few)), [name_of(c) for c in got])
+    for how in ("lost", "draw"):
+        g, n = meets(2); into(g); g.end(how); g.until(lambda: g.block()["playing"] == 0, "", 40, 20); b = g.block(); check(f"{how}: no cards", b["reward"] == 0, (b["reward"], b["card"]))
 
 
 def shown():
@@ -108,6 +133,6 @@ def through(i, k):
     q = HERE_[i]; g = game(day_of(i), won=[int(i == 6)] * 6); g.map(); g.run(37 * k); go(g, i); g.press("a", 40); check(f"{q['name']}: the duel begins", into(g)); g.run(13 * k); O.through(g, q["name"])
 
 
-PARTS = {**{f"leader{k}": lambda k=k: through(6, k) for k in range(1, 5)}, **{f"stand{i}": lambda i=i: stand(i) for i in range(4)}, "leader": leader, **{f"duel{i}": lambda i=i: duel(i) for i in range(len(HERE_))}, "again": again, "shown": shown, "prizes": prizes,
+PARTS = {**{f"leader{k}": lambda k=k: through(6, k) for k in range(1, 5)}, **{f"stand{i}": lambda i=i: stand(i) for i in range(4)}, "leader": leader, **{f"duel{i}": lambda i=i: duel(i) for i in range(len(HERE_))}, "again": again, "fewest": fewest, "shown": shown, "prizes": prizes,
          **{f"through{i}": lambda i=i: through(i, 0) for i in range(len(HERE_))}}
 if __name__ == "__main__": T.main(__doc__, PARTS)

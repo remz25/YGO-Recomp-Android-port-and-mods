@@ -11,11 +11,11 @@ static u32 rival_meets(u32 kind) {                                  // instead o
     begin_with(RIVAL, SPEECH + 6 * rival_duel()->say);
     return 1;
 }
-static void rival_gives(Block *b) {                                 // three different ones, first of those there are the fewest of
+static void three_of(const u16 *list, Block *b) {                   // three different ones, first of those there are the fewest of; also vagabonds.c
     memset(b->card, 0, sizeof b->card); memset(mo->more, 0, sizeof mo->more);
     for (u32 n = 0; n < 3; n++) {
         u32 fewest = 9999, fit = 0, has;
-        for (const u16 *c = city->rival_pool; *c; c++) {
+        for (const u16 *c = list; *c; c++) {
             if (*c == b->card[0] || *c == b->card[1] || (has = TRUNK(*c), has = (has & 1023) + (has >> 10 & 3) + (has >> 12 & 3) + (has >> 14 & 3)) > fewest) continue;
             if (has < fewest) fewest = has, fit = 0;
             if (!random_of(++fit)) b->card[n] = *c;
@@ -30,7 +30,7 @@ static void rival_over(u32 how) {                                   // 1 won, 2 
     if (how == 1) {
         u32 first = mo->rival < city->rivals;
         earn(first ? city->challenge_first : city->challenge_again); gain_dp(first ? d->wins * 50 : city->rival_again);
-        rival_gives(b); mo->rival += first;
+        three_of(city->rival_pool, b); mo->rival += first;
     }
     end_day();
     store();

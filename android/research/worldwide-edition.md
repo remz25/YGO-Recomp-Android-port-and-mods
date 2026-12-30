@@ -661,6 +661,7 @@ Seven duelists of the player's own making (`worldwide/vagabonds.toml`, `hack/vag
 - They stand on the game's own map. Each place has a list of kinds at MAP + 0xABA + 8 x place (MAP = 0x0201F8B0; 1 a duelist, 2 a passer-by, 3 and 4 special encounters). The third row is free on ordinary days: `places_filled` puts kind 5 there and lights the third star. `place_name`, `place_record` and `place_faces` answer for that row; everything else about it the game draws by itself. On a day of a special encounter whoever would stand at that place is away.
 - Each day the seven are at seven different places, worked out from the date: nothing of it is saved. Victories and defeats are in the third save block (`won`, `lost` in `events.h`).
 - 500 DP for the first victory over each, 200 for every other one. Seven titles and six feats belong to them. The feats are numbers 33 to 38: the first 32 filled their word in the save, so a second one follows (`feats_2`).
+- Every victory also gives three different cards of the deck just beaten (`three_of` in `hack/rival.c`, shared with the Nameless Duelist): first those the player has the fewest of. They are owed in the same store as the victory, so switching off loses nothing. The catalogue names the Vagabonds as a source of each of these cards. New after 0.25.
 - The faces for the map are made out of the portraits when the game is built (`portraits.py`, `face`).
 - Ryker's deck is the player's own list. Like the Nameless Duelist he need not keep to the limits (three Slate Warriors).
 - The code may now be up to 0x40000 bytes long.
