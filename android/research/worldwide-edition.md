@@ -678,7 +678,7 @@ Seven duelists of the player's own making (`worldwide/vagabonds.toml`, `hack/vag
 
 550 parts, 3345 checks, none failed.
 
-## The Elemental HEROes (after 0.26)
+## The Elemental HEROes (0.27)
 
 29 cards from the player's own document (numbers 1212 to 1240, `heroes` in `worldwide/convergence.toml`, `hack/heroes.c`, `test_heroes.py`): 12 monsters, 6 Spells, 1 Trap, 10 Fusion Monsters. Their IDs are 0x698 to 0x6B4, a gap of the game's own numbers, because those from 0x700 on are used up. The table of the effects is therefore sorted anew.
 
@@ -691,3 +691,7 @@ Seven duelists of the player's own making (`worldwide/vagabonds.toml`, `hack/vag
 - Electrum is made with Bubbleman, as on the player's own card; their document says Sparkman, and that this was still to be checked.
 - His deck: the document's list has 39 cards, not 40 (its Spells add up to 14, not 15). A third E - Emergency Call fills it.
 - Pictures: `cards/art/heroes/` and `worldwide/portraits/own/` are not in the repository. Without them the cards show a sign made from their letters, and he a shape with a question mark.
+
+## Result of the full test of 0.27
+
+586 parts, 3535 checks, none failed. `test_progress.py` counted the collection by hand only up to card 1211 at first; it knows the HEROes (to 1240) now.
