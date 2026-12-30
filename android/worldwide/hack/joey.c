@@ -14,7 +14,7 @@ enum { RED_EYES = 1061, RED_METAL = 1062, RED_MONSTER = 0x91, RED_CARD = 0x92 };
 #define TIES(p, z) (*(volatile u16 *)(ZONE(p, z) + 0x8A))
 
 static u32 new_lady(u32 word);                                     // mai.c
-static u32 is_red(u32 word) { u32 n = number_of(word); return n == RED_EYES || n == RED_METAL || n == WYVERN || n == DARKNESS; }
+static u32 is_red(u32 word) { u32 n = number_of(word); return n == RED_EYES || n == RED_METAL || n == WYVERN || n == DARKNESS || n == DARK_METAL; }
 static u32 red_wanted(u32 me, u32 what, u32 place, u32 card) {
     if (what == RED_CARD) return is_red(card) || number_of(card) == RED_SPIRIT;
     return is_red(card) && number_of(card) != DARKNESS && (u16)may_revive(me, place);

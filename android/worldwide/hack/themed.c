@@ -61,7 +61,7 @@ static void themed_arrival(u32 p, u32 z, u32 how) {
     u32 word = word_at(p, z) & 0xFFF, tributed = td->tributed == 1 + p, power = td->coming == 1 + p;
     td->coming = td->tributed = 0;
     if (z > 4) return;
-    td->power[p][z] = 0; magician_arrival(p, z, word, how); kaiba_arrival(p, z, word, how); mai_arrival(p, z, word, how);
+    td->power[p][z] = 0; magician_arrival(p, z, word, how); kaiba_arrival(p, z, word, how); mai_arrival(p, z, word, how); nameless_arrival(p, z, word, how);
     if (how == 7 && power && p) ZONE(p, z)[6] = ZONE(p, z)[6] & ~1;  // the computer chose by the printed ATK; it paid for an attack
     if (how == 7 && power) { td->power[p][z] = word | 0x8000; td->owed[p] = td->owed[p] + original_atk(word); }
     if (how == 5 && tributed && is_monarch(word)) cv->arrived = 1 + p + 2 * z, cv->arrived_card = word;
@@ -79,7 +79,7 @@ static u32 themed_bonus(u32 p, u32 z) { u32 w = word_at(p, z) & 0xFFF; return td
 // Every command of the duel, from seen_order. 0x33: an attack at a monster, 0x34 directly, 0x31: the battle is fought.
 static u32 battle_zone(u32 p);
 static void themed_order(u32 what, u32 a) {
-    magician_order(what, a); joey_order(what);
+    magician_order(what, a); joey_order(what); nameless_order(what);
     u32 p = what >> 15 & 1, z;
     switch (what & 0x7FFF) {
     case 0x33: case 0x34: z = battle_zone(p); td->golem = z < 5 && stands(p, z, GEAR_GOLEM) ? 1 + p : 0; td->golem_zone = z; td->fought = 0; break;
@@ -90,7 +90,7 @@ static u32 held_back(Entry *e) {                                    // no Spell 
     u32 p = e->who & 1;
     return td->golem == 2 - p && phase_now() == 3 && (STATS[number_of(e->card)] >> 20 & 31) > REPTILE && stands(!p, td->golem_zone, GEAR_GOLEM);
 }
-u32 not_special(u32 card) { return number_of(card) == GEAR_GOLEM || number_of(card) == RA || number_of(card) == DARKNESS ? 1 : game_no_special(card); }
+u32 not_special(u32 card) { return number_of(card) == GEAR_GOLEM || number_of(card) == RA || number_of(card) == DARKNESS || number_of(card) == ENVOY ? 1 : game_no_special(card); }
 
 // ---- Cyber Dragon: out of the hand, if only the opponent has a monster ----
 static u32 cyber_ready(u32 p) {

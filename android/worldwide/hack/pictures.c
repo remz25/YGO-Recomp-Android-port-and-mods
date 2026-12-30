@@ -3,7 +3,7 @@
 // And the animations of the key cards, by ../../gba/animations.h, with what adds their sounds to the game's.
 typedef unsigned char u8; typedef signed char s8; typedef unsigned short u16; typedef unsigned int u32;
 
-enum { CARDS = 1199, SKILLED = 1163, WITH_COUNTERS = 1196, W = 16, H = 25, COLOURS = 11, FIRST_OURS = 1087, TOON_KINGDOM = 1113, LAST_CONVERGENCE = 1128 };
+enum { CARDS = 1215, SKILLED = 1163, WAR_MAGE = 1207, WITH_COUNTERS = 1211, W = 16, H = 25, COLOURS = 11, FIRST_OURS = 1087, TOON_KINGDOM = 1113, LAST_CONVERGENCE = 1128 };
 typedef struct {
     u16 colour[COLOURS];
     u8 count[COLOURS + 3];                                      // how much of the picture each has, 0-255
@@ -88,9 +88,9 @@ static void crimson(u16 *row) {                                 // the coloured 
 #define SPELL_COUNTERS ((volatile u8 *)(0x0202DF80 + 33))          // Themed.counters, converge.c
 #define PLACE_OF(p, z) ((const int *)(0x0823BD00 + 128 * (p) + 8 * (z)))
 static u32 look_at(u32 card, u32 column, u32 line) {
-    if (card == SKILLED) for (u32 i = 0; i < 10; i++) {
+    if (card == SKILLED || card == WAR_MAGE) for (u32 i = 0; i < 10; i++) {
         const int *at = PLACE_OF(i / 5, i % 5);
-        if (at[0] >> 3 == (int)(column & 0xFFFF) && at[1] >> 3 == (int)(line & 0xFFFF)) { const u32 n = SPELL_COUNTERS[i]; return n && n < 4 ? WITH_COUNTERS + n : card; }
+        if (at[0] >> 3 == (int)(column & 0xFFFF) && at[1] >> 3 == (int)(line & 0xFFFF)) { const u32 n = SPELL_COUNTERS[i]; return n && n < 4 ? WITH_COUNTERS + (card == WAR_MAGE ? 4 : n) : card; }
     }
     return card;
 }

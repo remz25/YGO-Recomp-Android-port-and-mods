@@ -1,61 +1,75 @@
-# The Nameless Duelist: hack/rival.c. After every fifth duel he stands where the map shows somebody to talk to. Each victory over him brings the next stage and its deck; the last one stays.
+# The Nameless Duelist: hack/rival.c. After every fifth duel he stands where the map shows somebody to talk to. Each victory over him brings the next stage of his story;
+# the last one stays. Which of the five decks he plays is drawn anew each time he appears, all with the same chance. Every victory gives three cards of `pool`.
 every = 5                                                           # finished duels since the last one with him
 again = 200                                                         # DP for a victory after the last stage
 music = "Kaiba Seto"                                                # whose music; he counts as nobody in the records
 # the computer uses these well, though none of the game's own opponents has them (seen in test_rival.py)
-tested = ["Dust Tornado", "Malevolent Nuzzler", "Lightning Blade", "United We Stand", "Buster Blader", "Celtic Guardian"]
+pool = ["Red-Eyes Darkness Metal Dragon", "Marauding Captain", "Reflect Bounder", "Luster Dragon", "Luster Dragon #2", "Lord of D.", "Cave Dragon", "Twin-Headed Behemoth", "Spear Dragon", "The Flute of Summoning Dragon", "Breaker the Magical Warrior", "Chaos Command Magician", "Black Luster Soldier - Envoy of the Beginning", "D.D. Warrior Lady", "Spirit Reaper"]
+tested = ["Dust Tornado", "Malevolent Nuzzler", "Lightning Blade", "United We Stand", "Buster Blader", "Celtic Guardian", "Hayabusa Knight", "Mech Bass", "Kycoo the Ghost Destroyer", "Dark Magic Curtain", "Dark Energy", "Nobleman of Extermination"]
 
 [[stage]]
 name = "The Unknown"
 place = 5                                                           # a street
 portrait = "rival_1"
 dp = 300
-reward = ["Axe of Despair"]
 say = "Oh, you're a duelist too? I've been looking for someone worth challenging. My name? That doesn't matter. How about we find out what we're both made of?"
-won = "Not bad at all. I didn't expect that. Take this card, you'll get some use out of it. I need to go and rebuild my deck. We'll meet again."
+won = "Not bad at all. I didn't expect that. Take these cards, you'll get some use out of them. I need to go and rebuild my deck. We'll meet again."
 lost = "Good duel. You have something, I can tell. Keep at it. I'll be around."
-deck = {"Goblin Attack Force" = 3, "Axe Raider" = 3, "Beautiful Headhuntress" = 3, "Celtic Guardian" = 3, "Kanan the Swordmistress" = 2, "Sonic Maid" = 2, "Judge Man" = 1, "Gaia The Fierce Knight" = 1, "Axe of Despair" = 2, "Lightning Blade" = 2, "Malevolent Nuzzler" = 2, "Black Pendant" = 1, "Mystical Space Typhoon" = 2, "Heavy Storm" = 1, "Dust Tornado" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Jar of Greed" = 2, "Upstart Goblin" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Trap Hole" = 2, "Fissure" = 2}
 
 [[stage]]
 name = "A Worthy Opponent"
 place = 6                                                           # by the parked cars
 portrait = "rival_2"
 dp = 400
-reward = ["Buster Blader"]
 say = "We meet again. You've definitely improved since last time. But I've been working on my deck too. Let's see who's grown stronger."
-won = "Ha! You did it again. This one served me well. Now it's yours. Don't get comfortable, though. I learn something from every duel."
+won = "Ha! You did it again. These served me well. Now they're yours. Don't get comfortable, though. I learn something from every duel."
 lost = "I told you I'd been working on my deck. Go and work on yours. I want a better fight next time."
-deck = {"Goblin Attack Force" = 3, "Zombyra the Dark" = 2, "Axe Raider" = 3, "Beautiful Headhuntress" = 3, "Celtic Guardian" = 2, "Judge Man" = 1, "Buster Blader" = 1, "Axe of Despair" = 3, "Mage Power" = 1, "Black Pendant" = 2, "Malevolent Nuzzler" = 1, "Mystical Space Typhoon" = 3, "Heavy Storm" = 1, "Dust Tornado" = 2, "Pot of Greed" = 1, "Graceful Charity" = 1, "Jar of Greed" = 2, "Upstart Goblin" = 1, "Dark Hole" = 1, "Raigeki" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Trap Hole" = 2}
 
 [[stage]]
 name = "Closing the Gap"
 place = 8                                                           # the shopping street
 portrait = "rival_2"
 dp = 500
-reward = ["Goblin Attack Force", "Zombyra the Dark", "Black Pendant", "Dust Tornado", "Mystical Space Typhoon"]
-say = "There you are! Everybody in this city talks about you now. Good. I've found my own style: strong Warriors, strong weapons, and nothing left for you to hide behind."
+say = "There you are! Everybody in this city talks about you now. Good. I've built more than one deck by now, and you won't know which one I brought."
 won = "So close! I had you, and you still found a way. Here, a few cards from my own deck. Now you know how I think, so I'll have to think of something new."
 lost = "That gap between us? I think I just closed it. Your turn to catch up."
-deck = {"Goblin Attack Force" = 3, "Zombyra the Dark" = 3, "Axe Raider" = 3, "Beautiful Headhuntress" = 2, "Sangan" = 1, "Witch of the Black Forest" = 1, "Buster Blader" = 2, "Axe of Despair" = 3, "United We Stand" = 1, "Mage Power" = 1, "Black Pendant" = 1, "Mystical Space Typhoon" = 3, "Heavy Storm" = 1, "Harpie's Feather Duster" = 1, "Dust Tornado" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Jar of Greed" = 2, "Upstart Goblin" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Mirror Force" = 1, "Call Of The Haunted" = 1}
 
 [[stage]]
 name = "The Rival's Challenge"
 place = 1                                                           # an alley
 portrait = "rival_3"
 dp = 750
-reward = ["United We Stand"]
 say = "I've been waiting for this duel. We've both come a long way since we first met. No more holding back. Let's give this everything we've got!"
-won = "Everything I had, and you were better. I'm proud to call you my rival. Take this. There is one more duel left between us, and you know it."
+won = "Everything I had, and you were better. I'm proud to call you my rival. Take these. There is one more duel left between us, and you know it."
 lost = "That's what I came for! Don't look so down. A rival isn't somebody who always wins. Come back and show me."
-deck = {"Goblin Attack Force" = 3, "Zombyra the Dark" = 3, "Axe Raider" = 3, "Sangan" = 1, "Witch of the Black Forest" = 1, "Buster Blader" = 2, "Jinzo" = 1, "Axe of Despair" = 3, "United We Stand" = 1, "Mage Power" = 1, "Megamorph" = 1, "Mystical Space Typhoon" = 3, "Heavy Storm" = 1, "Harpie's Feather Duster" = 1, "Dust Tornado" = 2, "Pot of Greed" = 1, "Graceful Charity" = 2, "Jar of Greed" = 2, "Upstart Goblin" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1, "Call Of The Haunted" = 1}
 
 [[stage]]
 name = "Beyond Battle City"
 place = 2                                                           # among the skyscrapers
 portrait = "rival_3"
 dp = 1500
-reward = ["Mage Power", "Megamorph"]
 say = "So this is it... We've been chasing each other all through Battle City. I don't know what happens after today, but I know one thing. I'm not losing this duel!"
-won = "It's over... and I'm smiling. You are the strongest duelist I have ever met. Take my mat and my card back, so you don't forget me. And if you ever want another duel, you'll find me out there. You always do."
+won = "It's over... and I'm smiling. You are the strongest duelist I have ever met. Take my cards, my mat and my card back, so you don't forget me. And if you ever want another duel, you'll find me out there. You always do."
 lost = "I did it... I finally did it! But one duel doesn't settle this, does it? Of course not. I'll be waiting."
-deck = {"Supreme General, World Conqueror" = 2, "Goblin Attack Force" = 3, "Zombyra the Dark" = 3, "Axe Raider" = 2, "Slate Warrior" = 1, "Sangan" = 1, "Witch of the Black Forest" = 1, "Buster Blader" = 1, "Summoned Skull" = 1, "Jinzo" = 1, "Axe of Despair" = 3, "United We Stand" = 1, "Mage Power" = 1, "Megamorph" = 1, "Mystical Space Typhoon" = 3, "Heavy Storm" = 1, "Harpie's Feather Duster" = 1, "Dust Tornado" = 1, "Pot of Greed" = 1, "Graceful Charity" = 2, "Jar of Greed" = 3, "Upstart Goblin" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1, "Torrential Tribute" = 1, "Call Of The Haunted" = 1}
+
+# exactly as given; he need not keep to the limits of the rules
+
+[[deck]]
+name = "Warrior's Resolve"
+cards = {"Axe Raider" = 3, "Gearfried the Iron Knight" = 3, "Goblin Attack Force" = 3, "Zombyra the Dark" = 2, "Alligator's Sword" = 2, "Hayabusa Knight" = 2, "Marauding Captain" = 2, "Vorse Raider" = 3, "Axe of Despair" = 2, "Malevolent Nuzzler" = 2, "United We Stand" = 1, "Dark Hole" = 1, "Raigeki" = 1, "Monster Reborn" = 1, "Change of Heart" = 1, "Heavy Storm" = 1, "Mystical Space Typhoon" = 1, "Swords of Revealing Light" = 1, "Trap Hole" = 2, "Widespread Ruin" = 2, "Magic Cylinder" = 1, "Mirror Force" = 1, "Negate Attack" = 1, "Call Of The Haunted" = 1}
+
+[[deck]]
+name = "Mechanical Assault"
+cards = {"Mechanicalchaser" = 3, "Guardian of the Throne Room" = 1, "Oni Tank T-34" = 1, "Overdrive" = 2, "Cyber-Tech Alligator" = 2, "Cyber Dragon" = 3, "Cyber-Stein" = 3, "Jinzo" = 1, "Mech Bass" = 1, "Reflect Bounder" = 2, "7 Completed" = 3, "Limiter Removal" = 1, "Axe of Despair" = 1, "Megamorph" = 1, "Dark Hole" = 1, "Raigeki" = 1, "Monster Reborn" = 1, "Heavy Storm" = 1, "Mystical Space Typhoon" = 1, "Change of Heart" = 1, "Power Bond" = 1, "Trap Hole" = 2, "Magic Jammer" = 2, "Magic Cylinder" = 1, "Mirror Force" = 1, "Call Of The Haunted" = 1, "Widespread Ruin" = 1, "Cyber Twin Dragon" = 1, "Cyber End Dragon" = 1}
+
+[[deck]]
+name = "Dragon's Ascension"
+cards = {"Blue-Eyes White Dragon" = 3, "Red-Eyes Darkness Metal Dragon" = 1, "Luster Dragon" = 3, "Luster Dragon #2" = 1, "Lord of D." = 3, "Cave Dragon" = 2, "Twin-Headed Behemoth" = 3, "Spear Dragon" = 3, "Cyber-Stein" = 1, "The Flute of Summoning Dragon" = 3, "Mountain" = 2, "Dragon Treasure" = 1, "Megamorph" = 1, "Dark Hole" = 1, "Raigeki" = 1, "Monster Reborn" = 1, "Change of Heart" = 1, "Heavy Storm" = 1, "Trap Hole" = 2, "Widespread Ruin" = 2, "Mirror Force" = 1, "Magic Cylinder" = 1, "Call Of The Haunted" = 1, "Negate Attack" = 1, "Blue-Eyes Ultimate Dragon" = 1, "Cyber End Dragon" = 1}
+
+[[deck]]
+name = "Arcane Dominion"
+cards = {"Dark Magician" = 2, "Dark Magician Girl" = 1, "Skilled Dark Magician" = 3, "Breaker the Magical Warrior" = 3, "Magician of Faith" = 2, "Kycoo the Ghost Destroyer" = 2, "Gemini Elf" = 3, "Dark Magic Curtain" = 2, "Dark Hole" = 1, "Raigeki" = 1, "Monster Reborn" = 1, "Change of Heart" = 1, "Pot of Greed" = 1, "Heavy Storm" = 1, "Mystical Space Typhoon" = 3, "Swords of Revealing Light" = 2, "Dark Energy" = 2, "Magic Cylinder" = 1, "Mirror Force" = 1, "Magic Jammer" = 1, "Trap Hole" = 2, "Call Of The Haunted" = 1, "Widespread Ruin" = 3}
+
+[[deck]]
+name = "Absolute Dominion"
+cards = {"Black Luster Soldier - Envoy of the Beginning" = 1, "Chaos Command Magician" = 2, "Dark Magician" = 1, "Gemini Elf" = 2, "Slate Warrior" = 2, "Kycoo the Ghost Destroyer" = 2, "D.D. Warrior Lady" = 2, "Breaker the Magical Warrior" = 1, "Magician of Faith" = 1, "Witch of the Black Forest" = 1, "Sangan" = 1, "Jinzo" = 1, "Spirit Reaper" = 1, "Reflect Bounder" = 1, "Sinister Serpent" = 1, "Pot of Greed" = 1, "Graceful Charity" = 1, "Dark Hole" = 1, "Raigeki" = 1, "Monster Reborn" = 1, "Change of Heart" = 1, "Snatch Steal" = 1, "Heavy Storm" = 1, "Mystical Space Typhoon" = 2, "Premature Burial" = 1, "Swords of Revealing Light" = 1, "Nobleman of Crossout" = 1, "Nobleman of Extermination" = 1, "Mirror Force" = 1, "Call Of The Haunted" = 1, "Bell of Destruction" = 1, "Imperial Order" = 1, "Solemn Judgment" = 1, "Magic Cylinder" = 1}

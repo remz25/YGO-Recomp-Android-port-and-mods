@@ -19,7 +19,7 @@ typedef struct {
     u8 once, told, once_stage[8]; u16 cleared;                      // once: won; told: was announced; cleared: weekly events won
     u8 week_told, week_was_told;                                    // the same of the weekly ones as a whole
     u8 masters, masters_told;                                       // masters.c: one bit for each: won, was announced
-    u8 finals, spare; u16 more[3]; u32 rival_at; u8 rival, later[59];                    // rival.c: duels finished when he was last met, stages won; masters.c: finals: the semi-final is won; more: the rest of a reward of more than five cards (reward_from MANY)
+    u8 finals, spare; u16 more[3]; u32 rival_at; u8 rival, rival_deck, later[58];                    // rival.c: duels finished when he was last met, stages won; masters.c: finals: the semi-final is won; more: the rest of a reward of more than five cards (reward_from MANY)
     u32 sum;
 } More;
 _Static_assert(sizeof(More) == 112, "the block has 144 of 256 bytes");

@@ -47,6 +47,7 @@ F(map_moves, 0xA8D8, u32, void);
 F(day_starts, 0xA34C, u32, void);
 F(make_pack, 0x75944, void, u16 *, u32);
 F(game_deck, 0x6909C, void, u32);
+F(game_trims, 0x67B44, void, u32);
 F(add_to_deck, 0x67864, void, u32, u32);
 F(new_profile, 0x8AB24, void, void);
 F(random, 0x8A9B4, u32, void);

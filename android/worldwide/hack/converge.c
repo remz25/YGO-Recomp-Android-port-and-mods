@@ -18,6 +18,7 @@ enum { ARCANE_SUPPRESSION = 1129, CRIMSON_AVENGER, ABYSSAL_COLLECTOR, LAST_LIGHT
        TOON_MAGICIAN, CONTENTS, COMIC_HAND,                          // toons.c
        REACTOR, GUARDIAN, CHANT, CROSSING, TRUE_SUN,                                           // marik.c
        MASTERY, SENTENCE, SANCTUARY, CURSE, BANISHMENT, MALICE,                               // bakura.c
+       DARK_METAL, CAPTAIN, BOUNDER, LUSTER, LUSTER_2, LORD_D, CAVE, BEHEMOTH, SPEAR, FLUTE, WAR_MAGE, COMMANDER, ENVOY, LADY, REAPER,            // nameless.c
        BOARD = 68, LETTER_I = 364, LETTER_L, LETTER_N, LETTER_A, NECROFEAR = 503,
        SLIME_TOKEN = 1086,
        BONE_MOUSE = 840, CLOWN_ZOMBIE = 859, SKULL_SERVANT = 1075 };
@@ -141,6 +142,18 @@ typedef struct {
 #define bk ((volatile Bakura *)0x0202D500)                          // free: events.h's More ends before it, recipes.c begins at 0x0202D600
 _Static_assert(sizeof(Bakura) <= 0x100, "recipes.c begins there");
 u32 message_at(u32 p, u32 z);
+// ---- nameless.c, further below ----
+typedef struct {
+    u32 paid;                                                       // the LIGHT monster for the Envoy, until the DARK one is chosen
+    u16 came[2], called[2], struck[2], heads[2];                    // the turn + 1: Darkness Metal Dragon for a Dragon, his effect; the Envoy's effect or second attack; a Twin-Headed Behemoth fell
+    u16 small[2][5], fought[2], bounce, bouncer, hits, reaped;      // small: the Behemoth there came back; fought: the two of the last battle; bounce: Reflect Bounder's damage to come; reaped: Spirit Reapers that were a target
+    u8 risen[2], ring[2], owner, at, drains, duel, rises, tunes; u16 outlived[2][5];    // outlived: the turn + 1 in which the Spirit Reaper there outlived a battle; risen: once per duel; ring: the zones of `fought`; drains, duel, rises: 1 + player
+} Nameless;
+#define nl ((volatile Nameless *)0x0202D5A0)                        // behind bakura.c's
+u32 no_target(u32 p, u32 z);
+static u32 called_nameless(u32 me, u32 word, u32 what, u32 from_grave, u32 i), no_summon(u32 p, u32 word), nameless_action(u32 card), nameless_acts(u32 n, u32 p, u32 z), nameless_plan(void), nameless_plays(u32 what), envoy_wanted(u32 what, u32 card);
+static u32 nameless_idle(void), nameless_spell(void), lord_there(void), nameless_actions(u32 r), aimed(Entry *e), aims_at(Entry *e, u32 number), head_loses(u32 p, u32 z), behind_captain(u32 p, u32 z), other_target(u32 r, u32 z, u16 *to);
+static void nameless_arrival(u32 p, u32 z, u32 word, u32 how), nameless_order(u32 what), nameless_fights(void), envoy_wins(u32 me, u32 card, u32 z), head_falls(u32 word);
 static u32 bakura_wanted(u32 me, u32 what, u32 place, u32 card), bakura_idle(void), bakura_plan(void), bakura_spell(void), bakura_actions(u32 r), curse_action(void), letters_hide(u32 p, u32 *kept);
 static u32 any_of_hand(u32 p, u32 c), board_worth(u32 word), hand_worth(u32 word), banishment_worth(void), letters_as_monsters(void);
 static void bakura_plays(u32 what), curse_falls(u32 p, u32 word), heard(Entry *e), below_begins(u32 p);
@@ -224,7 +237,7 @@ u32 menu_actions(void) {
     if (CURSOR[1] == HAND_ROW && !CURSOR[0] && !(r & 0x20) && double_for(0, card_here())) r |= 0x21;       // Kaiser Sea Horse is enough
     if (CURSOR[1] == HAND_ROW && !CURSOR[0] && ml->locked[0] && !is_god(card_here())) r &= ~0x20;                       // Reactor Slime: it can still be Set
     if (phase_now() == 3 && !CURSOR[0] && !CURSOR[1] && gd->tired >> CURSOR[2] & 1) r &= ~ATTACK;
-    return CURSOR[0] ? r : bakura_actions(mai_actions(joey_actions(r)));
+    return CURSOR[0] ? r : nameless_actions(bakura_actions(mai_actions(joey_actions(r))));
 }
 static u32 matches(u32 p) {                                         // exactly two, still face-up, both of what the card asks for
     u32 n = 0;
@@ -342,6 +355,7 @@ static u32 computer(void) {                                         // -> 1 whil
         else if ((cv->computer = kaiba_plan())) ;
         else if ((cv->computer = joey_plan())) ;
         else if ((cv->computer = mai_plan())) ;
+        else if ((cv->computer = nameless_plan())) ;
         else if (in_fusion_deck(1) && computer_plans()) cv->computer = 1;
         else return 0;
     }
@@ -366,6 +380,7 @@ static u32 computer(void) {                                         // -> 1 whil
     case 70: case 71: case 72: case 82: mai_plays(cv->computer - 1); cv->computer = 0; cv->phase = 0xFF; return 1;
     case 75: case 76: marik_plays(cv->computer - 1); cv->computer = 0; cv->phase = 0xFF; return 1;
     case 77: case 78: case 79: case 80: case 81: bakura_plays(cv->computer - 1); cv->computer = 0; cv->phase = 0xFF; return 1;
+    case 83: case 84: case 85: case 86: case 87: case 88: case 89: case 90: cv->computer = nameless_plays(cv->computer - 1); return 1;
     case 73: { u32 i = holds(1, MERMAID), c = i ? PILE(1, IN_HAND)[i - 1] : 0; if (c) send(1, 0xC2, c); cv->entry = c; return 1; }
     case 74: { u32 c = cv->entry; if (c) special_summon(1, &c, 1, 1); cv->computer = 0; cv->phase = 0xFF; return 1; }
     case 51: summon_kaibaman(); cv->computer = 0; cv->phase = 0xFF; return 1;
@@ -381,7 +396,7 @@ u32 idle(void) {
     u32 r = game_idle();
     if ((u16)r) return r;
     if (cv->turn != TURN) {
-        if (!TURN) for (u32 i = 0; i < 0x80 + sizeof *td; i++) ((volatile u8 *)gd)[i] = 0;
+        if (!TURN) { for (u32 i = 0; i < 0x80 + sizeof *td; i++) ((volatile u8 *)gd)[i] = 0; for (u32 i = 0; i < sizeof *nl; i++) ((volatile u8 *)nl)[i] = 0; }
         gd->tired = 0; cv->turn = TURN; cv->used = cv->coming = cv->arrived = cv->computer = cv->ritual = 0; cv->collected = 0; cv->phase = 0xFF;
         for (u32 i = 0; i < 10; i++) cv->bites[0][i] = 0;
         for (u32 i = 0; i < 2; i++) if ((u16)(TURN - cv->guard_turn[i]) > 1) cv->guard_card[i] = 0;
@@ -395,7 +410,7 @@ u32 idle(void) {
             return 1;
         }
     }
-    if (god_idle() || themed_idle() || magician_idle() || kaiba_idle() || joey_idle() || mai_idle() || toons_idle() || marik_idle() || bakura_idle()) return 1;
+    if (god_idle() || themed_idle() || magician_idle() || kaiba_idle() || joey_idle() || mai_idle() || toons_idle() || marik_idle() || bakura_idle() || nameless_idle()) return 1;
     return computer();
 }
 
@@ -473,6 +488,8 @@ void monster_with_bonus(u32 p, u32 z, Monster *m) {
             if (i != z && face_up(p, i) && boss_of(word_at(p, i)) == now && !switched_off(p, i)) bonus += now == FAIRY ? 500 : 300;
     if (field_spell_now() == TOON_KINGDOM_ID && (number_of(card) == 608 || toon_at(p, z))) bonus += 500, m->def += 500;
     if (now == WINGED_BEAST && field_on(HUNTING)) bonus += 200, m->def += 200;
+    if (stands(p, z, WAR_MAGE)) bonus += 300 * (td->skilled[p][z] == (card & 0xFFF) ? td->counters[p][z] : 0);
+    if (head_loses(p, z)) bonus -= 500, m->def -= 200;
     m->atk += bonus + themed_bonus(p, z) + metal_bonus(p, z) + shield_bonus(p, z) + darkness_bonus(p, z);
     god_worth(p, z, m);
 }
@@ -493,6 +510,7 @@ u32 may_act(u32 card, u32 p, u32 z) {
     if (number_of(card) == KAIBAMAN || number_of(card) == DRAGON_SPIRIT) return !p && my_turn(p) && (phase_now() == 2 || phase_now() == 4) && calls_dragon(p, z);
     if (number_of(card) == BLACK_METAL && z < 5) return metal_acts(p);
     if (spent(p, card)) return 0;
+    if (number_of(card) == DARK_METAL || number_of(card) == WAR_MAGE || number_of(card) == ENVOY) return !p && nameless_acts(number_of(card), p, z);
     if (number_of(card) == REACTOR) return z < 5 && !p && reactor_ready(p, z);
     if (number_of(card) == TOON_MAGICIAN) return z < 5 && !p && toon_ready(p, z);
     if (number_of(card) == CHANNELER || number_of(card) == DANCER) return z < 5 && mai_acts(number_of(card), p, z);
@@ -520,12 +538,12 @@ void battle(u32 attacker, u32 last) {
         u32 z = battle_zone(p);
         if (f[0] & 8 && z < 5 && face_up(p, z) && boss_of(word_at(p, z)) == ROCK && !switched_off(p, z) && others(p, ROCK, z)) f[0] &= ~8;
     }
-    toon_fights();
+    toon_fights(); nameless_fights();
 }
 // Player `loser` lost a monster by battle.
 void won_battle(u32 loser, u32 x) {
     u32 me = 1 - loser, card = *(volatile u16 *)(BATTLE + 10 + 12 * me) & 0xFFF, type = boss_of(card), z = battle_zone(me);
-    monster_destroyed(loser);
+    monster_destroyed(loser); envoy_wins(me, card, z);
     if ((type == DINOSAUR || type == THUNDER || number_of(card) == CRIMSON_AVENGER) && !(BATTLE[0x20 + 0x94 * me + 0x91] & 8))
         queue_trigger(card | z << 16 | (BATTLE[8 + 12 * me] & 8 ? 3 : 2) << 21 | 0x17 << 25 | me << 31, 0);
     game_destroyed(loser, x);
@@ -533,7 +551,7 @@ void won_battle(u32 loser, u32 x) {
 
 // ---------------------------------------------------------------- Arrival Effects
 
-static u32 may_point(u32 p, u32 row, u32 z, u32 places) { return !(row == 0 && (stands(p, z, OBELISK) || message_at(p, z) || (cv->acting && cv->acting != 1 + p && toon_safe(p, z)))) && (u16)may_point_at(p, row, z, places) != 0; }
+static u32 may_point(u32 p, u32 row, u32 z, u32 places) { return !(row == 0 && (no_target(p, z) || message_at(p, z) || (cv->acting && cv->acting != 1 + p && toon_safe(p, z)))) && (u16)may_point_at(p, row, z, places) != 0; }
 static int first_place(u32 p, u32 places) {
     for (u32 z = 0; z < 11; z++)
         if (may_point(p, z < 5 ? 0 : z < 10 ? 5 : 10, z < 5 ? z : z < 10 ? z - 5 : 0, places)) return p | z << 8;
@@ -570,7 +588,7 @@ static u32 point(Entry *e, u32 me, u32 places, u32 most, u32 (*act)(Entry *, u32
     e->target[0] = place;
     e->target[1] = word_at(place & 1, place >> 8) & 0xFFF;
     e->count = (e->count & ~7) | 1;
-    act(e, 0);
+    if ((STATS[number_of(e->card)] >> 20 & 31) > REPTILE || !aims_at(e, COMMANDER)) act(e, 0);
     return most > 1 && !second_one ? 0x7D : 0x60;
 }
 static u32 theirs(u32 me, u32 places) { return places << 16 * (1 - me); }
@@ -610,6 +628,7 @@ static u32 wanted(u32 me, u32 how, u32 what, u32 place, u32 card) {
     case 0x97: case 0x98: case 0x99: return toon_wanted(me, what, card);
     case 0x9A: case 0x9B: case 0x9C: return sun_wanted(what, card);
     case 0x9D: case 0x9E: return bakura_wanted(me, what, place, card);
+    case 0xA0: case 0xA1: return envoy_wanted(what, card);
     default:             return 1;
     }
     if (what == ANY ? t > REPTILE : what >= 0x20 ? s >> 29 != what - 0x20 || t > REPTILE : t != what || s >> 29 == 7) return 0;
@@ -729,6 +748,7 @@ static int guarded(u32 p) {
 u32 attack_cursor(u32 places) {
     u32 r = move_cursor(places);
     int knight = guarded(1);
+    if (r && !CURSOR[1] && CURSOR[0] == 1 && behind_captain(1, CURSOR[2])) return sound(3), 0;
     if (!r || knight < 0 || CURSOR[1] || CURSOR[2] == (u32)knight || !(word_at(1, CURSOR[2]) & 0xFFF)) return r;
     sound(3);
     return 0;
@@ -738,6 +758,7 @@ u32 computer_target(u32 z, u16 *to) {
     if (message_at(1, z)) return 0;
     u32 kept[10], which = letters_hide(0, kept), r = gd->tired >> (5 + z) & 1 || scorched(1, z) || heavy(1, z) ? 0 : way_of_attack(game_target(z, to), z, to);
     show(which, kept);
+    r = other_target(r, z, to);
     int knight = guarded(0);
     Monster m, k;
     if (!(u16)r || knight < 0 || to[0] & 2 || (to[0] >> 7 & 7) == knight) return r;
@@ -821,19 +842,20 @@ static void gone(u32 p, u32 z, u32 c, u32 by_effect) {
 void to_graveyard(u32 command, u32 z, u32 cause, u32 d) {
     u32 p = command >> 15 & 1;
     if (z < 5 && (command & 0xFF) == 0x79 && cause && cv->acting == 2 - p) curse_falls(p, word_at(p, z));
+    if (z < 5 && (command & 0xFF) == 0x79 && cause) head_falls(word_at(p, z));
     gone(p, z, word_at(p, z), (command & 0xFF) == 0x79 && cause);
     order(command, z, cause, d);
 }
 void lost_battle(u32 command, u32 low, u32 high, u32 d) {           // the same for a monster destroyed by battle: the order has the card itself
     u32 p = command >> 15 & 1;
-    curse_falls(p, low);
+    curse_falls(p, low); head_falls(low);
     gone(p, battle_zone(p), low, 0);
     order(command, low, high, d);
 }
 u32 run_effect(Entry *e, u32 x, u32 (*effect)(Entry *, u32)) {
     cv->acting = 1 + (e->who & 1);
     counts_act(e); heard(e);
-    u32 kept[10], which = toons_hide(kept), r = silenced(e) ? 0 : effect(e, x);
+    u32 kept[10], which = toons_hide(kept), r = aimed(e) || silenced(e) ? 0 : effect(e, x);
     show(which, kept);
     cv->acting = 0;
     return r;
@@ -864,6 +886,7 @@ static u32 any_card(u32 p) { u32 n = 0; for (u32 z = 0; z < 11; z++) n |= word_a
 #include "toons.c"
 #include "marik.c"
 #include "bakura.c"
+#include "nameless.c"
 #include "ai.c"
 // The condition of the added Spell and Trap Cards in the game's effect table.
 u32 spell_condition(Entry *e, Entry *below, u32 other) {
@@ -876,6 +899,7 @@ u32 spell_condition(Entry *e, Entry *below, u32 other) {
     case POWER_BOND:           return can_bond(me);
     case TEMPORAL_REVERSAL:    return reversal_ready(e, below, other);
     }
+    if (number_of(e->card) >= DARK_METAL) return nameless_condition(e);
     if (number_of(e->card) >= MASTERY) return bakura_condition(e);
     if (number_of(e->card) >= REACTOR) return marik_condition(e);
     if (number_of(e->card) >= TOON_MAGICIAN) return toons_condition(e);
@@ -897,7 +921,7 @@ u32 try_spell(u32 id) {
         if (n == THOUSAND_EYES) for (u32 z = 5; z < 10; z++) no |= stands(1, z, THOUSAND_EYES);
         if (!no && holds(1, n) && game_try_spell(card_id(n))) return 1;
     }
-    return 0;
+    return nameless_spell();
 }
 // Clown Zombie: a Skull Servant from the hand or the Graveyard. They are all alike, so the game takes the first, out of the Graveyard if it can.
 static u32 clown(u32 me) {
@@ -935,6 +959,7 @@ u32 resolve(Entry *e, Entry *below) {
     if (e->flags & 4) return 0;                                     // negated
     u32 n = number_of(e->card);
     if (is_god(n)) return god_effect(e, me, z);
+    if (n >= DARK_METAL) return nameless_effect(e, me, z, n);
     if (n >= MASTERY) return bakura_effect(e, me, z, n);
     if (n >= REACTOR) return marik_effect(e, me, z, n);
     if (n >= TOON_MAGICIAN || n == TOON_KINGDOM) return toons_effect(e, me, z, n);

@@ -37,6 +37,8 @@ pegasus = ["Toon Dark Magician", "Toon Table of Contents", "Comic Hand"]
 marik = ["Reactor Slime", "Guardian Slime", "Ancient Chant", "Soul Crossing", "The True Sun God"]
 # Yami Bakura's cards around Destiny Board: hack/bakura.c. They come from his event (masters.toml) only.
 bakura = ["Dark Spirit's Mastery", "Sentence of Doom", "Dark Sanctuary", "Curse Necrofear", "Dark Spirit of Banishment", "Dark Spirit of Malice"]
+# The cards of the Nameless Duelist's decks: hack/nameless.c. They come from him (rival.toml) only.
+nameless = ["Red-Eyes Darkness Metal Dragon", "Marauding Captain", "Reflect Bounder", "Luster Dragon", "Luster Dragon #2", "Lord of D.", "Cave Dragon", "Twin-Headed Behemoth", "Spear Dragon", "The Flute of Summoning Dragon", "Breaker the Magical Warrior", "Chaos Command Magician", "Black Luster Soldier - Envoy of the Beginning", "D.D. Warrior Lady", "Spirit Reaper"]
 continuous = ["Thousand-Eyes Offering", "Dark Magical Circle", "Hysteric Sign", "The True Sun God"]      # Continuous Spell Cards; the others are Normal Spell Cards
 # The Egyptian Gods, behind all others: hack/gods.c. They come from their quests (quests.toml) only: in no pack, shop, prize or trade.
 gods = ["Slifer the Sky Dragon", "Obelisk the Tormentor"]
@@ -683,3 +685,161 @@ def = 0
 effect = "hack/bakura.c"
 art = "bakura/dark_spirit_of_malice.png"
 text = "When your opponent has activated a card or effect: send this card from your hand or field to the Graveyard; Special Summon 1 Level 8 Fiend from your Graveyard without its effects. When a Level 8 Fiend goes to your Graveyard while this card is there: return this card to your hand. Each once per turn."
+
+[[card]]
+name = "Red-Eyes Darkness Metal Dragon"
+attribute = "DARK"
+type = "Dragon"
+level = 10
+atk = 2800
+def = 2400
+effect = "hack/nameless.c"
+art = "nameless/dark_metal.png"
+text = "Once per turn, you can remove a face-up Dragon you control from play to Special Summon this card from your hand. Once per turn, in your Main Phase: Special Summon a Dragon from your hand or Graveyard, but not another card of this name."
+
+[[card]]
+name = "Marauding Captain"
+attribute = "EARTH"
+type = "Warrior"
+level = 3
+atk = 1200
+def = 400
+effect = "hack/nameless.c"
+art = "nameless/captain.png"
+text = "Your opponent cannot attack another face-up Warrior while this card is face-up. When it is Normal Summoned, you can Special Summon a monster of Level 4 or lower from your hand."
+
+[[card]]
+name = "Reflect Bounder"
+attribute = "LIGHT"
+type = "Machine"
+level = 4
+atk = 1700
+def = 1000
+effect = "hack/nameless.c"
+art = "nameless/bounder.png"
+text = "When this card is attacked in face-up Attack Position, the attacker's owner takes damage equal to its ATK. This card is destroyed after that battle."
+
+[[card]]
+name = "Luster Dragon"
+attribute = "WIND"
+type = "Dragon"
+level = 4
+atk = 1900
+def = 1600
+art = "nameless/luster.png"
+text = "Its blue scales are as hard as gems. It avoids a battle whenever it can, and wins nearly every one it cannot avoid."
+
+[[card]]
+name = "Luster Dragon #2"
+attribute = "WIND"
+type = "Dragon"
+level = 6
+atk = 2400
+def = 1400
+art = "nameless/luster_2.png"
+text = "A great green dragon that lives on gemstones. Whoever stops to admire it has already lost."
+
+[[card]]
+name = "Lord of D."
+attribute = "DARK"
+type = "Spellcaster"
+level = 4
+atk = 1200
+def = 1100
+effect = "hack/nameless.c"
+art = "nameless/lord.png"
+text = "While this card is face-up, no face-up Dragon on the field can be chosen as a target of a Spell, a Trap or an effect."
+
+[[card]]
+name = "Cave Dragon"
+attribute = "WIND"
+type = "Dragon"
+level = 4
+atk = 2000
+def = 100
+effect = "hack/nameless.c"
+art = "nameless/cave.png"
+text = "Cannot be Normal Summoned or Set while you control another monster. Cannot attack unless you control another Dragon."
+
+[[card]]
+name = "Twin-Headed Behemoth"
+attribute = "WIND"
+type = "Dragon"
+level = 3
+atk = 1500
+def = 1200
+effect = "hack/nameless.c"
+art = "nameless/behemoth.png"
+text = "When this card on the field is destroyed and goes to the Graveyard, it returns in the End Phase of that turn with 1000 ATK and 1000 DEF. Only once in a duel."
+
+[[card]]
+name = "Spear Dragon"
+attribute = "WIND"
+type = "Dragon"
+level = 4
+atk = 1900
+def = 0
+effect = "hack/nameless.c"
+art = "nameless/spear.png"
+text = "When it attacks a Defense Position monster with less DEF than its ATK, your opponent takes the difference as damage. After its attack it changes to Defense Position."
+
+[[card]]
+name = "The Flute of Summoning Dragon"
+effect = "hack/nameless.c"
+art = "nameless/flute.png"
+text = "Only while \"Lord of D.\" is face-up on the field: Special Summon up to 2 Dragons from your hand."
+
+[[card]]
+name = "Breaker the Magical Warrior"
+attribute = "DARK"
+type = "Spellcaster"
+level = 4
+atk = 1600
+def = 1000
+effect = "hack/nameless.c"
+art = "nameless/breaker.png"
+text = "When it is Normal Summoned, it gets a Spell Counter and with it 300 ATK. You can take the counter away to destroy a Spell or Trap Card on the field."
+
+[[card]]
+name = "Chaos Command Magician"
+attribute = "LIGHT"
+type = "Spellcaster"
+level = 6
+atk = 2400
+def = 1900
+effect = "hack/nameless.c"
+art = "nameless/commander.png"
+text = "The effect of a monster that chooses this card as its target is negated."
+
+[[card]]
+name = "Black Luster Soldier - Envoy of the Beginning"
+attribute = "LIGHT"
+type = "Warrior"
+level = 8
+atk = 3000
+def = 2500
+effect = "hack/nameless.c"
+art = "nameless/envoy.png"
+text = "Only Special Summoned from your hand: remove a LIGHT and a DARK monster in your Graveyard from play. Once per turn one of these: remove a monster on the field from play, but do not attack this turn; or attack once more after destroying a monster with an attack."
+
+[[card]]
+name = "D.D. Warrior Lady"
+attribute = "LIGHT"
+type = "Warrior"
+level = 4
+atk = 1500
+def = 1600
+effect = "hack/nameless.c"
+art = "nameless/lady.png"
+text = "After a battle between this card and an opponent's monster, you can remove both of them from play."
+
+[[card]]
+name = "Spirit Reaper"
+attribute = "DARK"
+type = "Zombie"
+level = 3
+atk = 300
+def = 200
+effect = "hack/nameless.c"
+art = "nameless/reaper.png"
+text = "The first battle of each turn does not destroy this card; the second one can. Destroyed when a card's effect chooses it as a target. When its direct attack deals damage, your opponent discards a card at random."

@@ -52,7 +52,7 @@ name = "Dark Magician"
 cards = ["Dark Magician", "Dark Magician Girl", "Magician of Black Chaos", "Dark Magic Ritual", "Thousand Knives", "Dark Magician of Chaos", "Dedication through Light and Darkness", "Magician's Circle", "Skilled Dark Magician", "Dark Magical Circle"]
 [[theme]]
 name = "Blue-Eyes and Red-Eyes"
-cards = ["Blue-Eyes White Dragon", "Blue-Eyes Ultimate Dragon", "Red-Eyes B. Dragon", "Red-Eyes Black Metal Dragon", "B. Skull Dragon", "Dragon Spirit of White", "Ancient Rules", "The White Stone of Legend", "Kaiser Sea Horse", "Kaibaman", "Black Metal Dragon", "Red-Eyes Wyvern", "Red-Eyes Spirit", "Inferno Fire Blast", "Red-Eyes Darkness Dragon"]
+cards = ["Blue-Eyes White Dragon", "Blue-Eyes Ultimate Dragon", "Red-Eyes B. Dragon", "Red-Eyes Black Metal Dragon", "B. Skull Dragon", "Dragon Spirit of White", "Ancient Rules", "The White Stone of Legend", "Kaiser Sea Horse", "Kaibaman", "Black Metal Dragon", "Red-Eyes Wyvern", "Red-Eyes Spirit", "Inferno Fire Blast", "Red-Eyes Darkness Dragon", "Red-Eyes Darkness Metal Dragon", "Lord of D.", "The Flute of Summoning Dragon"]
 [[theme]]
 name = "Harpies"
 cards = ["Harpie Lady", "Harpie Lady Sisters", "Cyber Harpie", "Harpie's Pet Dragon", "Elegant Egotist", "Harpie Queen", "Harpies' Hunting Ground", "Icarus Attack", "Harpie Channeler", "Hysteric Sign", "Harpie Dancer", "Harpie's Feather Storm", "Harpie's Feather Rest"]
@@ -71,3 +71,6 @@ cards = ["Petit Moth", "Larvae Moth", "Cocoon of Evolution", "Great Moth", "Perf
 [[theme]]
 name = "Thousand Eyes"
 cards = ["Thousand-Eyes Idol", "Relinquished", "Thousand-Eyes Restrict", "Black Illusion Ritual", "Thousand-Eyes Offering"]
+[[theme]]
+name = "The Nameless Duelist"
+cards = ["Red-Eyes Darkness Metal Dragon", "Marauding Captain", "Reflect Bounder", "Luster Dragon", "Luster Dragon #2", "Lord of D.", "Cave Dragon", "Twin-Headed Behemoth", "Spear Dragon", "The Flute of Summoning Dragon", "Breaker the Magical Warrior", "Chaos Command Magician", "Black Luster Soldier - Envoy of the Beginning", "D.D. Warrior Lady", "Spirit Reaper"]

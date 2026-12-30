@@ -31,6 +31,8 @@
         .word   tornado, tornado_choice
 @ elements.c
         .word   battle_scene, battle_cards
+@ nameless.c, rival.c
+        .word   kycoo, trim_deck, picks_set
 
 @ The card view, 0x0800F25C: r0 = the card's stat word, r5 = the mask of its Type; -> r3 = the Type whose name is written. Attribute 7 is a God: Divine-Beast.
         .thumb_func

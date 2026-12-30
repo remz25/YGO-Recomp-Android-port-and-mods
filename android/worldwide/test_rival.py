@@ -8,9 +8,9 @@ from test_wwe import *
 from test_masters import numbers
 from test_progress import record
 from test_economy import blk
-R = tomllib.load(open(os.path.join(T.HERE, "rival.toml"), "rb")); S_ = R["stage"]
+R = tomllib.load(open(os.path.join(T.HERE, "rival.toml"), "rb")); S_ = R["stage"]; DECKS = R["deck"]
 RIVAL = 13                                                          # playing, hack/wwe.c
-MAP = 0x0201F8B0
+MAP = 0x0201F8B0; DRAWN = 0x0202D431                               # which deck, hack/events.h
 
 
 def game(duels=5, at=0, stage=0, day=3, **k):
@@ -37,10 +37,14 @@ def comes():
     g.sheet("rival_comes", 4)
 
 
+def pool_(): return numbers(R["pool"])
+def drawn(g): return g.u8(DRAWN)
+def with_deck(i, stage=0):                                          # he is met with deck i
+    g = game(5, stage=stage); g.map(); pick(g, 2); meets(g); g.write(DRAWN, [i]); return g
 def decks():
-    """Each stage begins with exactly the deck of rival.toml, and his picture stands there."""
-    for i, q in enumerate(S_):
-        g = game(5, stage=i); g.map(); pick(g, 2); g.run(260); g.shot(); ok = into(g); names = collections.Counter(q["deck"])
+    """Each of the five decks: the duel begins with exactly the cards of rival.toml, those above the limits too, and his picture stands there."""
+    for i, q in enumerate(DECKS):
+        g = with_deck(i, i); g.run(260); g.shot(); ok = into(g); names = collections.Counter(q["cards"])
         def has():
             piles = [x for at, k in ((0x684, 2), (0x7C4, 3), (0x904, 4), (0xA44, 5)) for x in struct.unpack("<%dI" % g.u8(SIDE(1) + k), g.read(SIDE(1) + at, 4 * g.u8(SIDE(1) + k)))]
             return collections.Counter(name_of(x & 0x7FF) for x in piles + [g.u32(SIDE(1) + 0x28 + 0x94 * k) for k in range(11)] if x & 0x7FF)
@@ -52,8 +56,8 @@ def after(g, n): return g.until(lambda: (g.behind() or {}).get("rival_at") == n,
 def won(stages):
     for i in stages:
         q = S_[i] if i < 5 else None; g = game(7, at=1, stage=i, dp=100); g.map(); n = g.day(); pick(g, 2); check(f"stage {i + 1}: he comes", into(g))
-        g.end("won"); check("  not again before five more duels", after(g, 8), g.behind()); b, m = g.block(), g.behind(); want = numbers(q["reward"]) if q else []; more = q["dp"] if q else R["again"]
-        check("  the next stage, his cards, his DP", m["rival"] == min(i + 1, 5) and [c for c in b["card"] if c] == want and b["dp"] == 100 + more, (m["rival"], b["card"], want, b["dp"]))
+        g.end("won"); check("  not again before five more duels", after(g, 8), g.behind()); b, m = g.block(), g.behind(); want = [c for c in b["card"] if c]; more = q["dp"] if q else R["again"]
+        check("  the next stage, three different cards of his fifteen, his DP", m["rival"] == min(i + 1, 5) and len(set(want)) == len(want) == 3 and set(want) <= set(pool_()) and b["dp"] == 100 + more, (m["rival"], b["card"], want, b["dp"]))
         g.run(300); g.shot(); has = [g.u32(T.SAVE + 8 + 4 * c) & 1023 for c in want]
         for k in range(40):
             if g.on(P_PACK): g.run(60); g.shot(); break
@@ -62,6 +66,26 @@ def won(stages):
         p = g.progress(); check("  the duel counts, he is nobody in the records", p["total"][6] == 8 and not p["met"], (p["total"][6], p["met"]))
         if want: check("  the cards are there, one each", [g.u32(T.SAVE + 8 + 4 * c) & 1023 for c in want] == [x + 1 for x in has], has)
     g.sheet(f"rival_won{stages[0]}", 5)
+
+
+def chance():
+    """Which deck: over many meetings each one about equally often, and the save keeps it."""
+    seen = collections.Counter(); g = game(5); g.map(); state = g.save_state() if hasattr(g, "save_state") else None
+    from test_converge import save, load
+    point = save(g)
+    for i in range(100):
+        load(g, point); g.run(i * 7 % 97 + i // 10); pick_fast(g); seen[drawn(g) % 5] += 1
+    print("   ", dict(seen)); check("100 meetings: every deck comes, none far more often than another", len(seen) == 5 and min(seen.values()) >= 9 and max(seen.values()) <= 34, dict(seen))
+def pick_fast(g):
+    pick(g, 2); g.until(lambda: g.block()["playing"] == RIVAL, "", 12, 5)
+
+
+def pool():
+    """The cards: always the ones there are the fewest of."""
+    POOL = pool_(); few = POOL[4], POOL[9], POOL[14]
+    g = game(7, at=1, stage=5); g.map(); g.until(lambda: g.mode() in ("day", "map")); trunk = lambda c: T.SAVE + 8 + 4 * c
+    for c in POOL: g.write(trunk(c), struct.pack("<I", g.u32(trunk(c)) & ~1023 | (0 if c in few else 3)))
+    pick(g, 2); into(g); g.end("won"); after(g, 8); b = g.block(); check("three he gives are the three that were missing", sorted(b["card"][:3]) == sorted(few), b["card"])
 
 
 def warned():
@@ -89,7 +113,7 @@ def final():
 def through(i):
     """A whole duel against that deck; the player only draws, with 30000 Life Points."""
     import test_opponents as O
-    g = game(5, stage=i); g.map(); pick(g, 2); check(f"{S_[i]['name']}: the duel begins", into(g)); O.through(g, S_[i]["name"]); g.sheet(f"rival_through{i}", 6)
+    g = with_deck(i); check(f"{DECKS[i]['name']}: the duel begins", into(g)); O.through(g, DECKS[i]["name"]); g.sheet(f"rival_through{i}", 6)
 
 
 def plays(part):
@@ -124,5 +148,5 @@ def plays(part):
     g.sheet(f"rival_plays{part}", 6)
 
 
-PARTS = dict(**{f"through{i}": lambda i=i: through(i) for i in range(5)}, plays0=lambda: plays(0), plays1=lambda: plays(1), plays2=lambda: plays(2), comes=comes, decks=decks, won0=lambda: won((0, 1)), won1=lambda: won((2, 3)), won2=lambda: won((4, 5)), lost=lost, warned=warned, final=final)
+PARTS = dict(**{f"through{i}": lambda i=i: through(i) for i in range(5)}, plays0=lambda: plays(0), plays1=lambda: plays(1), plays2=lambda: plays(2), comes=comes, decks=decks, chance=chance, pool=pool, won0=lambda: won((0, 1)), won1=lambda: won((2, 3)), won2=lambda: won((4, 5)), lost=lost, warned=warned, final=final)
 if __name__ == "__main__": T.main(__doc__, PARTS)

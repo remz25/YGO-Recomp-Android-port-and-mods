@@ -497,7 +497,8 @@ static void more_load(void) {
 }
 #include "converge.c"
 #include "opening.c"
-static const u16 *quest_deck(void) { return b_->playing == RIVAL ? rival_duel()->cards : b_->playing == EVENT_ ? bout_now()->cards : b_->playing == MASTER ? master_duel(room->ware)->cards : b_->playing == PHARAOH ? trial_duel()->cards : b_->playing == THEMED ? city->duel[room->ware].cards : stage_of(room->ware)->cards; }
+static const u16 *quest_deck(void) { return b_->playing == RIVAL ? rival_deck()->cards : b_->playing == EVENT_ ? bout_now()->cards : b_->playing == MASTER ? master_duel(room->ware)->cards : b_->playing == PHARAOH ? trial_duel()->cards : b_->playing == THEMED ? city->duel[room->ware].cards : stage_of(room->ware)->cards; }
+void trim_deck(u32 p) { if (!ours() || b_->playing != RIVAL) game_trims(p); }                                  // the Nameless Duelist need not keep to the limits
 static u32 win_worth(void) { return city->win; }
 static u32 city_title(void) { return city->title; }
 
@@ -513,7 +514,7 @@ static void begin_duel(u32 what) {
     else if (what == THEMED) duelist = city->duel[room->ware].duelist, deck = city->duel[room->ware].deck;
     else if (what == EVENT_) duelist = bout_now()->duelist, deck = bout_now()->deck;
     else if (what == MASTER) duelist = master_duel(room->ware)->duelist, deck = master_duel(room->ware)->deck;
-    else if (what == RIVAL) duelist = rival_duel()->duelist, deck = rival_duel()->deck;
+    else if (what == RIVAL) duelist = rival_duel()->duelist, deck = rival_deck()->deck;
     else if (what == PHARAOH) duelist = trial_duel()->duelist, deck = trial_duel()->deck;
     else duelist = b->who[cup_opponent()], deck = deck_of(duelist, 0) & 0xFF;
     room->opponent = duelist; room->placed = 0;

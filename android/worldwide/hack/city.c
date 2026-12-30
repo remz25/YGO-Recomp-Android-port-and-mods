@@ -16,13 +16,13 @@ struct City {
     const struct Events *events;
     const struct Master *master; u32 masters;
     const void *sanctuary;                                          // the duel field under Dark Sanctuary
-    const struct ThemedDuel *rival; u8 rivals, rival_every; u16 rival_again;            // rival.c
+    const struct ThemedDuel *rival; u8 rivals, rival_every; u16 rival_again; const u16 *rival_pool; u32 rival_decks;            // rival.c
     const struct Catalogue *catalogue;                              // the last one: make_wwe.py fills it in when everything else is laid down
 };
 #define city (data->city)
 enum { FREE, NO_SPELLS, NO_TRAPS, LOW, NO_FUSION, OF_TYPE, OF_ATTRIBUTE, SINGLES, ONE_ATTRIBUTE, ONE_TYPE, WEAK, COMMON_ONLY };
 #define STAT(n) (((const u32 *)0x08C00000)[n])
-#define LAST_CARD 1196
+#define LAST_CARD 1211
 
 #include "economy.h"
 #include "progress.h"

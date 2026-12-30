@@ -87,8 +87,8 @@ def fights():
     d.case([802], [a]); kingdom(d, 1); pile(g, 1, DECK, deck); attack(d, 0, 0); g.run(100); check("  another monster: destroyed", standing(g, 1) == [] and size(g, 1) == 6, state(g))
     # direct attacks
     for why, w, t, direct in (("Toon World, no Toon over there", 1, [802], True), ("no Toon World", 0, [a], False), ("a Toon over there", 1, [ALLIGATOR, MERMAID], False)):
-        d.case([MAGE], t); (world(d) if w else None); n = lp(g, 1); ok = attack(d, 0, None if direct else 0); g.run(120); check(f"Toon Dark Magician, {why}: {'directly' if direct else 'the monster is attacked'}", (n - lp(g, 1) == 2500 and standing(g, 1) == t) if direct else (len(standing(g, 1)) == len(t) - 1), (n - lp(g, 1), state(g)))
-    d.case([MAGE], [802]); kingdom(d); n, m = lp(g, 1), lp(g, 0); attack(d, 0, None); g.run(120); check("  with Toon Kingdom: directly, for 3000, without a price", n - lp(g, 1) == 3000 and lp(g, 0) == m, (n - lp(g, 1), m - lp(g, 0)))
+        d.case([MAGE], t); (world(d) if w else None); n = lp(g, 1); ok = attack(d, 0, None if direct else 0); g.run(300); check(f"Toon Dark Magician, {why}: {'directly' if direct else 'the monster is attacked'}", (n - lp(g, 1) == 2500 and standing(g, 1) == t) if direct else (len(standing(g, 1)) == len(t) - 1), (n - lp(g, 1), state(g)))
+    d.case([MAGE], [802]); kingdom(d); n, m = lp(g, 1), lp(g, 0); attack(d, 0, None); g.run(300); check("  with Toon Kingdom: directly, for 3000, without a price", n - lp(g, 1) == 3000 and lp(g, 0) == m, (n - lp(g, 1), m - lp(g, 0)))
     d.case([SKULL], [802]); kingdom(d); n, m = lp(g, 1), lp(g, 0); attack(d, 0, None); g.run(300); check("  Toon Summoned Skull with Toon Kingdom: directly, for 500 Life Points as ever", n - lp(g, 1) == 3000 and m - lp(g, 0) == 500, (n - lp(g, 1), m - lp(g, 0)))
     d.case([a, b], [], hand=[MAGE, 22]); d.listed = True; hand(d, 0, SUMMON); g.press("a", 60); chosen(d, MAGE); d.resolve(); g.run(150); there = MAGE in standing(g); check("  Tribute Summoned like any monster, without Toon World", there, state(g)); check("  no attack in the turn it comes", there and not in_battle(d, on_field(g, 0).index(MAGE)), state(g))
     d.case([MAGE], []); check("  (later it may)", in_battle(d, 0))
@@ -112,7 +112,7 @@ def hand_():
     """Comic Hand"""
     d = Duel(later=True); learn(d); g = d.g; a, b, c = small(3); mst, hole = named("Mystical Space Typhoon", "Heavy Storm"); obelisk = 1146
     d.case([a], [802, b], hand=[22, COMIC, 23]); world(d); ok = comic(d, 1, 0); check("Comic Hand: the opponent's Blue-Eyes changes sides", ok and 802 in standing(g) and standing(g, 1) == [b] and COMIC in on_field(g, 0)[5:10] and in_pile(g, 0, HAND) == [22, 23], state(g))
-    z = on_field(g, 0).index(802) if 802 in standing(g) else 0; n, m = lp(g, 1), lp(g, 0); attack(d, z, None); g.run(120); check("  it attacks directly, without a price", n - lp(g, 1) == 3000 and lp(g, 0) == m and standing(g, 1) == [b], (n - lp(g, 1), m - lp(g, 0), state(g)))
+    z = on_field(g, 0).index(802) if 802 in standing(g) else 0; n, m = lp(g, 1), lp(g, 0); attack(d, z, None); g.run(300); check("  it attacks directly, without a price", n - lp(g, 1) == 3000 and lp(g, 0) == m and standing(g, 1) == [b], (n - lp(g, 1), m - lp(g, 0), state(g)))
     d.case([a], [802, b], hand=[COMIC, 22]); kingdom(d); ok = comic(d); z = on_field(g, 0).index(802) if 802 in standing(g) else 0; check("  with Toon Kingdom: 500 more, it is a Toon", ok and d.worth(0, z) == (3500, 3000), (d.worth(0, z), state(g)))
     d.case([a], [802, MERMAID], hand=[COMIC, 22]); world(d); ok = comic(d); z = on_field(g, 0).index(802) if 802 in standing(g) else 0; attack(d, z, 1); g.run(120); check("  a Toon over there: no direct attack", ok and standing(g, 1) == [], state(g))
     for why, w, t in (("no Toon World", 0, [802]), ("no monster", 1, [])): d.case([a], t, hand=[COMIC, 22]); (world(d) if w else None); check(f"  {why}: not offered", not offered(g, 0) & ACTIVATE); d.leave()

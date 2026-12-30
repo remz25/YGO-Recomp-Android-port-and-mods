@@ -18,7 +18,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | The Shadow's Invitation: win five duels with an Egyptian God in the deck and Yami Marik invites you; five cards around Ra for the winner, nothing lost in defeat | implemented, tested |
 | Destiny's Meeting: win five duels with Destiny Board, Dark Necrofear or Curse Necrofear in the deck and Yami Bakura meets you in the street; his six cards for the winner, nothing lost in defeat | implemented, tested |
 | Five cards of the Dark Magician, given by Arkana only, who plays them himself: Dark Magician of Chaos, Dedication through Light and Darkness, Magician's Circle, Skilled Dark Magician, Dark Magical Circle | implemented, tested |
-| The Nameless Duelist: after every five duels a stranger may stop you in the city; five duels against warriors, each stronger, each with a reward | implemented, tested |
+| The Nameless Duelist: after every five duels a stranger may stop you in the city; one of five decks at random, three of his fifteen cards for each victory | implemented, tested |
 | Every attack hits with the element of the monster: light, dark, water, fire, earth or wind, with its own animation and sound | implemented, tested |
 | Overview of the week (SELECT on the map) | implemented, tested |
 | Shadow Encounters: 9 bosses with a deck, a field, a Field Spell, a pack and Convergence Monsters of their own; the first victory gives a Convergence Monster for certain | implemented, tested |
@@ -92,7 +92,8 @@ All in mGBA with the built ROM; the last build, except for the idle duels (an ea
 | Speed with and without small pictures, two duels (earlier build) | frames without a new picture: 95 and 128 of 5800 with, 76 and 179 without | no difference to be seen |
 | Speed of duels before and after the animations came in, bosses 2 and 9 | 274 and 283 before, 257 and 285 after, of 12400 | no difference to be seen |
 | Animation when there is no room for its tiles | | NOT TESTED |
-| `test_rival.py`, 13 parts | the Nameless Duelist: when he comes, his five decks, winning, losing, his rewards, the final duel, and how the computer plays his equips and Dust Tornado |
+| `test_nameless.py`, 16 parts | the 15 cards of the Nameless Duelist's decks: values, effect, what must not happen, what the computer does with them; Kycoo, Dark Magic Curtain and Nobleman of Extermination played by the computer | PASS |
+| `test_rival.py`, 18 parts | the Nameless Duelist: when he comes, his five decks card by card and played through, how often each is drawn, winning, losing, the cards he gives, the last stage, and how the computer plays his equips and Dust Tornado |
 | `test_attacks.py`, 10 parts | the element of each attribute in a battle and in a direct attack: which film, on which side, whole, with its sound, the usual result; attacks of the computer; ties, a weaker attacker, DEF, face-down; ended with B, hurried with L: the screen is the same afterwards; Obelisk and other cards |
 | `test_animations.py`, 9 parts | each of the 24 cards: shown to its end, then its effect; ended with B, effect and screen are the same afterwards; negated by Solemn Judgment: nothing shown; played by the computer; six sounds compared sample by sample | PASS, 63 checks |
 | `test_stats.py`, 3 parts | every card's values against the lists, no other card changed; each of the seven searches offers 1700 and not more; texts | PASS, 23 checks |
@@ -570,7 +571,7 @@ It first plays its battle through in thought. Only if it cannot win it tries 53 
 - The campaign's list number goes to 0x0806909C, which puts the cards in; `make_deck` takes its place. All duels against the computer get their decks there.
 - After that the game removes *every* copy of a card there are more of than allowed (0x08067B44), and fills up with random monsters. Its own opponents lose cards that way (Premature Burial). The bosses up to
   build 0.4 lost Pot of Greed, Raigeki and Monster Reborn; now `make_wwe.py` refuses such a deck, and `test_wwe.py` compares each boss's deck card by card.
-- When Kycoo the Ghost Destroyer hits for the computer, the game asks the *player* which cards to remove. No opponent has it any more.
+- When Kycoo the Ghost Destroyer hits for the computer, the game asks the *player* which cards to remove, and Nobleman of Extermination does the same with its target. Since 0.24 the computer chooses itself (`kycoo`, `picks_set` in `hack/nameless.c`).
 - 0x02015BEC holds how the computer plays (bit 0 smarter, 0x100 burning, 0x200 Exodia). Bosses did not set it, so the last opponent's stayed; now they always play the smarter way.
 
 ## Found
@@ -613,7 +614,7 @@ Test: Crimson Avenger's name, values, picture and palette written over Armored L
 
 `rival.toml` holds everything about him; `hack/rival.c` runs him. After five duels since he was last met, choosing something on the map that is not a duel (a shop, the deck, ...)
 brings him instead, in one of five streets of the city (`$b()` in `speech`: backgrounds of the game itself). Five stages with warriors, equip cards, cards that destroy Spells and Traps and
-cards that draw; each has its own deck, words, portrait and reward. A stage that is lost comes again; afterwards he returns for DP. He needs a deck of 40 cards and waits while a reward is open.
+cards that draw; each has its own words, portrait and DP (decks and cards: next section but one). A stage that is lost comes again; afterwards he returns for DP. He needs a deck of 40 cards and waits while a reward is open.
 
 - State: `rival_at` (duels at the last meeting) and `rival` in `More` (`hack/events.h`), in space of the save that was always zero, so older saves go on.
 - Portraits: `portraits/draw.py` makes 160x96 pictures from the drawings; `portraits.py` lays a longer table of people. The card in his hand is taken from a portrait in the player's own ROM
@@ -630,3 +631,19 @@ Every attack, direct or on a monster, of both sides, hits with the attribute of 
   not the cards; r2 = flags). Whose attack it is: bit 15 of 0x020182C0. State: 0x020182AC (3 = the cards are there), 0x020182AD (1 numbers, 2 shaking, 3 the loser goes, 4 a moment), counter 0x020182AF.
 - The film begins 8 counts before the cards shake, so that both hit together; the shaking goes on until it is over. If nothing happens to anyone (r2 = 0) the scene waits for it. B ends it, L hurries it.
 - The step writes the place of the shaking card (an affine layer) straight to the hardware: our drawing has to wait until after it, or the card tears.
+
+## The Nameless Duelist's five decks and fifteen cards (0.24)
+
+At each meeting `rival_meets` draws one of the five decks of `rival.toml`, each with the same chance, whatever the stage; it is kept in the save (`rival_deck`). Every victory gives three different cards of `pool`, first
+those the player has the fewest of (`rival_gives`). His decks are played exactly as listed, also with two Swords of Revealing Light and two Slate Warriors: the game's check of the limits (0x08067B44) is left out for him only.
+Jinzo is there once, not twice, in Mechanical Assault, which makes it 40 cards. Bell of Destruction is this game's name for Ring of Destruction. Dark Energy in Arcane Dominion fits only Fiends, and that deck has none.
+
+The cards are in `hack/nameless.c`. The two Luster Dragons are Normal Monsters. The pictures (`cards/art/nameless/`) are not in this repository; without them the build draws a simple sign for each card. Where the cards differ from the real ones:
+
+- Spirit Reaper: the first battle of each turn that would destroy it does not, the second one does (the player's wish). A targeting effect is carried out first, then the Reaper is destroyed.
+- Reflect Bounder: the damage comes right after the battle, not before it.
+- D.D. Warrior Lady: the two monsters are removed from play after the battle, from the Graveyard if they are there already.
+- Cave Dragon cannot be Set either while there is another monster.
+- Black Luster Soldier - Envoy of the Beginning cannot be brought back from the Graveyard at all. Kycoo stops its Summon, as in the real game.
+- Twin-Headed Behemoth comes back once per duel and player, not once for each copy.
+- The computer had never played Dark Magic Curtain and Nobleman of Extermination by itself; now it does (`nameless_spell`).

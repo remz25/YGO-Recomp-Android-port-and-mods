@@ -9,3 +9,6 @@ __pycache__/
 
 # The boss music file holds the music of the player's own game
 *.wctmusic
+
+# Pictures of real cards for the Nameless Duelist, given by the player for their own game; without them the cards get a sign of our own
+cards/art/nameless/

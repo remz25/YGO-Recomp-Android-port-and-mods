@@ -45,13 +45,14 @@ static void god_comes(u32 p, u32 number) {
 // "Can it be Summoned or Set", for the menu and the computer: never by the game's rules.
 static u32 wasted(u32 card), only_dragons(u32 card);
 static u32 cyber_action(void);
-u32 summonable(u32 p, u32 card) { return is_god(card) || number_of(card) == DARKNESS || number_of(card) == CURSE || only_tributes(p, card) || (p && (ml->locked[p] || wasted(card) || only_dragons(card))) ? 0 : game_summonable(p, card); }
+u32 summonable(u32 p, u32 card) { return is_god(card) || number_of(card) == DARKNESS || number_of(card) == CURSE || no_summon(p, card) || only_tributes(p, card) || (p && (ml->locked[p] || wasted(card) || only_dragons(card))) ? 0 : game_summonable(p, card); }
 
 // The action Summon of the menu, called every frame until bit 1 of MENU is gone.
 void summon_action(u32 up, u32 special) {
     u32 card = number_of(DUEL(0x1B28, u16)), n = 0;
     if (card == CYBER_DRAGON && special) { if (!cyber_action()) MENU = MENU & ~2; return; }
     if (card == DARKNESS && special) { if (!darkness_action()) MENU = MENU & ~2; return; }
+    if ((card == DARK_METAL || card == ENVOY) && special) { if (!nameless_action(card)) MENU = MENU & ~2; return; }
     if (card == CURSE && special) { curse_action(); MENU = MENU & ~2; return; }
     if (!is_god(card)) { if (!double_action(up, special)) game_summon(up, special); return; }
     switch (MENU_STEP >> 2 & 0xFF) {
@@ -188,7 +189,7 @@ static u32 sees_him(u32 chooser) { chooser &= ~1; return !chooser || chooser == 
 static u32 hide(u32 me, u32 chooser, u32 *kept) {                   // -> which zones
     u32 which = 0;
     for (u32 p = 0; p < 2; p++) for (u32 z = 0; z < 5; z++) {
-        if (!stands(p, z, OBELISK) && !message_at(p, z) && (p == me || !toon_safe(p, z))) continue;
+        if (!no_target(p, z) && !message_at(p, z) && (p == me || !toon_safe(p, z))) continue;
         if (p == me && ((chooser & ~1) == 0x08049C9C || (chooser & ~1) == 0x0804A810)) continue;     // take control: they need a free zone, and his is none
         kept[5 * p + z] = word_at(p, z); which |= 1 << (5 * p + z);
         *(volatile u32 *)ZONE(p, z) = kept[5 * p + z] & ~0xFFF;
@@ -208,7 +209,7 @@ static u32 can_activate(Entry *e, u32 a, u32 b) {
     if (spent(e->who & 1, n)) return 0;                             // marik.c
     if (n == TOON_KINGDOM && !((e->who >> 4 & 63) == 10 && face_up(e->who & 1, 10)) && SIDE(e->who & 1, N_DECK, u8) < 3) return 0;       // a condition in the effect table would keep the Field Spell from being carried out
     if (n == MAGIC_CYLINDER || n == ENCHANTED_JAVELIN || n == MASK_OF_WEAKNESS)            // they target the monster that attacks, and look only at the battle
-        if (phase_now() == 3) { u32 p = PHASE >> 1 & 1, z = battle_zone(p); if (z < 5 && (stands(p, z, OBELISK) || (p != (e->who & 1) && toon_safe(p, z)))) return 0; }
+        if (phase_now() == 3) { u32 p = PHASE >> 1 & 1, z = battle_zone(p); if (z < 5 && (no_target(p, z) || (p != (e->who & 1) && toon_safe(p, z)))) return 0; }
     if (i >= 0) chooser = (*(const u32 **)0x08053B90)[6 * i + 5];
     u32 which = sees_him(chooser) ? 0 : hide(e->who & 1, chooser, kept), r = game_activable(e, a, b);
     show(which, kept);
