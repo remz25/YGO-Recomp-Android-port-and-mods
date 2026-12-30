@@ -1,0 +1,165 @@
+# Duel mats and card backs, beside the bosses' own fields. looks.py lays them into the ROM, hack/looks.h knows the form; the pictures: looks/draw.py.
+# The save remembers a mat as 64 + its place here and a back as 7 + its place: new ones only at the end.
+# by: what brings it. master, quest: the place in masters.toml and quests.toml from 0; themed: all of these places of themed.toml; pharaoh, champion, ladder: once is enough. how: the hint, 220 pixels wide at most.
+
+[[mat]]
+name = "Circle of Magic"
+picture = "circle"
+by = { master = 0 }
+how = "Win Arkana's duel (Card Masters)."
+[[mat]]
+name = "White Scales"
+picture = "dragon"
+by = { master = 1 }
+how = "Win Kaiba's duel (Card Masters)."
+[[mat]]
+name = "Black Embers"
+picture = "embers"
+by = { master = 2 }
+how = "Win the Red-Eyes Cup (Card Masters)."
+[[mat]]
+name = "Feathers in the Wind"
+picture = "feathers"
+by = { master = 3 }
+how = "Win Mai's duel (Card Masters)."
+[[mat]]
+name = "Comic Page"
+picture = "comic"
+by = { master = 4 }
+how = "Win Pegasus's duel (Card Masters)."
+[[mat]]
+name = "Millennium Rod"
+picture = "rod"
+by = { master = 5 }
+how = "Win Yami Marik's duel (Card Masters)."
+[[mat]]
+name = "Dark Sanctuary"
+picture = "sanctuary"
+by = { master = 6 }
+how = "Win Yami Bakura's duel (Card Masters)."
+[[mat]]
+name = "Thunder Sky"
+picture = "sky"
+by = { quest = 0 }
+how = "Win Slifer the Sky Dragon."
+[[mat]]
+name = "Tormentor's Wall"
+picture = "stone"
+by = { quest = 1 }
+how = "Win Obelisk the Tormentor."
+[[mat]]
+name = "Disc of the Sun"
+picture = "sun"
+by = { quest = 2 }
+how = "Win The Winged Dragon of Ra."
+[[mat]]
+name = "Pharaoh's Tomb"
+picture = "puzzle"
+by = { pharaoh = true }
+how = "Win the Pharaoh's Challenge."
+[[mat]]
+name = "Cyber Circuit"
+picture = "circuit"
+by = { themed = [0, 1, 8] }
+how = "Beat both Cyber duelists and Ancient Gear."
+[[mat]]
+name = "Hall of Monarchs"
+picture = "throne"
+by = { themed = [2, 3, 4, 5, 6, 7] }
+how = "Beat all six Monarch duelists."
+[[mat]]
+name = "Champion's Arena"
+picture = "arena"
+by = { champion = true }
+how = "Win a Grand Championship."
+[[mat]]
+name = "City at Night"
+picture = "skyline"
+by = { ladder = true }
+how = "Finish the Champion's Ladder."
+
+# edge: the light and the shaded line around the card. side: three tones of the deck's side.
+[[back]]
+name = "Magic Circle"
+picture = "circle"
+edge = ["d8b8ff", "a078d8"]
+by = { master = 0 }
+how = "Win Arkana's duel (Card Masters)."
+[[back]]
+name = "Dragon's Eye"
+picture = "dragon"
+edge = ["f8f8f8", "b0c8e0"]
+by = { master = 1 }
+how = "Win Kaiba's duel (Card Masters)."
+[[back]]
+name = "Black Flame"
+picture = "embers"
+edge = ["d83020", "981810"]
+by = { master = 2 }
+how = "Win the Red-Eyes Cup (Card Masters)."
+[[back]]
+name = "Harpie's Feather"
+picture = "feathers"
+edge = ["f0fff8", "a0dcd0"]
+by = { master = 3 }
+how = "Win Mai's duel (Card Masters)."
+[[back]]
+name = "Toon Star"
+picture = "comic"
+edge = ["f8d838", "e0a828"]
+by = { master = 4 }
+how = "Win Pegasus's duel (Card Masters)."
+[[back]]
+name = "Shadow Rod"
+picture = "rod"
+edge = ["e0a828", "a87010"]
+by = { master = 5 }
+how = "Win Yami Marik's duel (Card Masters)."
+[[back]]
+name = "Millennium Ring"
+picture = "ring"
+edge = ["b02850", "701838"]
+by = { master = 6 }
+how = "Win Yami Bakura's duel (Card Masters)."
+[[back]]
+name = "Sky Dragon"
+picture = "sky"
+edge = ["f86040", "b02c20"]
+by = { quest = 0 }
+how = "Win Slifer the Sky Dragon."
+[[back]]
+name = "Obelisk"
+picture = "stone"
+edge = ["88b0e8", "5880c0"]
+by = { quest = 1 }
+how = "Win Obelisk the Tormentor."
+[[back]]
+name = "Golden Sun"
+picture = "sun"
+edge = ["fff8c0", "f0b828"]
+by = { quest = 2 }
+how = "Win The Winged Dragon of Ra."
+[[back]]
+name = "Cyber Core"
+picture = "circuit"
+edge = ["d8e4f0", "8898a8"]
+by = { themed = [0, 1, 8] }
+how = "Beat both Cyber duelists and Ancient Gear."
+[[back]]
+name = "Monarch's Crown"
+picture = "crown"
+edge = ["e8b838", "a87818"]
+by = { themed = [2, 3, 4, 5, 6, 7] }
+how = "Beat all six Monarch duelists."
+[[back]]
+name = "Champion"
+picture = "arena"
+edge = ["f8e088", "c89828"]
+by = { champion = true }
+how = "Win a Grand Championship."
+[[back]]
+name = "Skyline"
+picture = "skyline"
+edge = ["8890d0", "5058a0"]
+by = { ladder = true }
+how = "Finish the Champion's Ladder."

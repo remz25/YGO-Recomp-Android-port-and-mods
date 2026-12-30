@@ -15,7 +15,7 @@ sys.path.insert(1, os.path.join(HERE, "../gba"))
 import make_gba
 import animations, boxes, stats
 import sources
-import opponents, opening
+import opponents, opening, looks
 CODE, CODE_LIMIT, DATA, END = 0xD60000, 0xD90000, 0xBD0000, 0xC00000      # CODE: hack/wwe.ld
 ICON = 0xD5FF00                                                    # the DIVINE icon of the duel, in front of CODE
 OUT = 74 - 9 - 14                                                   # the routines of magician.c in `rest`
@@ -130,6 +130,7 @@ def patch(rom):
     for i, b in enumerate(config["boss"]): sources.note("boss", i, [card(c) for c in b["convergence"]])
     head = struct.pack("<I4B", 0x44455857, config["wins"], config["weeks"], len(config["boss"]), config["first_wins"]) + bosses.ljust(16 * 36, b"\0")
     head += struct.pack("<24I", *names) + bytes([0] + [config["strength"][n] for n in duelists[1:]]) + struct.pack("<3I", table, len(speeches), put(struct.pack(f"<{len(lists)}I", *lists)))
+    looks.lay(rom, field, *(len(tomllib.load(open(os.path.join(HERE, n + ".toml"), "rb"))[k]) for n, k in (("masters", "master"), ("quests", "quest"), ("themed", "duel"))))
     whole = city_data(rom, city, config, number, new, duelists, card, ids, string, put, lambda n: field(n)) + quests + duels + struct.pack("<I", put(happenings)) + masters + struct.pack("<I", field("sanctuary")) + bytes(4)
     head_city, city_size = put(whole), len(whole)
     head += struct.pack("<I", head_city)

@@ -88,7 +88,7 @@ static void draw_masters(void) {
     x = text(10, 76, GREY, !m->before ? "Opponent:" : d == &m->duel ? "Final:" : "Semi-final:"); text(x + 4, 76, WHITE, data->duelist[d->duelist]);
     text(10, 88, WHITE, d->text);
     x = text(10, 103, GREY, "In your deck:"); text(x + 4, 103, master_fits(here) ? GREEN : RED, m->name);
-    if (!master_won(here)) { x = text(10, 118, GREY, "Victory:"); text(x + 4, 118, YELLOW, m->duel.prize); }
+    if (!master_won(here)) { x = text(10, 118, GREY, "Victory:"); text(x + 4, 118, YELLOW, m->duel.prize); if (DECK_SIZE >= 40 && master_fits(here) && !(m->how & MASTER_TAKES)) text(56, 131, YELLOW, "and a duel mat and card back"); }
     else if (master_done(here)) text(10, 118, GREEN, "He will not challenge you again.");
     else if (master_missing(here)) text(10, 118, GREY, "Again: one more of each card, up to three.");
     else text(10, 118, GREEN, "You own three copies of everything.");

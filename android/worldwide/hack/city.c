@@ -99,7 +99,7 @@ enum { P_CITY = P_FIRST + 1, P_GOALS, P_CHALLENGES, P_LADDER, P_PLACES, P_SETS, 
 _Static_assert(P_NEWS_ == P_NEWS, "wwe.c");
 enum { M_THEMED = 8, M_PROFILE, M_EVENTS, M_TASKS, M_TRIALS, M_CATALOGUE, M_MASTERS, MENUS };                 // lines of the first page behind the ones with a page of their own order
 #define SHOWN_MENUS 10
-#define BACKS 7
+#define BACKS (looks->backs)
 static u32 progress_rows(void);
 static const char *worn(void);
 static u32 level(void);
@@ -120,7 +120,7 @@ static u32 rows(void) {
     case P_MERCHANT: return wares();
     case P_UNDER: return economy->tiers;
     case P_SETS: return city->collections;
-    case P_MAT: return 1 + data->bosses;
+    case P_MAT: return 1 + data->bosses + looks->mats;
     }
     return 0;
 }
@@ -134,14 +134,65 @@ static u32 master_ready(u32 i);
 static u32 attempt_runs(void);
 static u32 gods_won(void);
 static u32 invited(void);
-static u32 back_open(u32 i) { return i < BACKS - 1 ? rank() >= i : legacy(); }
+static u32 earned(u32 by, u32 what) {                               // a mat or a back of looks.toml
+    switch (by) {
+    case FROM_RANK: return rank() >= what;
+    case FROM_PHARAOH: return legacy();
+    case FROM_MASTER: return mo->masters >> what & 1;
+    case FROM_QUEST: return quest_done(what);
+    case FROM_THEMED: return (b_->themed & what) == what;
+    case FROM_TITLE: return b_->titles != 0;
+    }
+    return b_->crowns != 0;
+}
+static u32 back_open(u32 i) { return earned(looks->back[i].by, looks->back[i].what); }
+static const Mat *mat_of(u32 row) { return row > data->bosses ? &looks->mat[row - 1 - data->bosses] : 0; }           // 0: the game's own or a boss's
+static u32 mat_number(u32 row) { return row > data->bosses ? FIRST_MAT + row - 1 - data->bosses : row; }              // as the save has it
+static u32 mat_open(u32 i) { const Mat *m = mat_of(i); return m ? earned(m->by, m->what) : !i || b_->beaten >> (i - 1) & 1; }
+static u32 looks_open(u32 page) { u32 n = 0; for (u32 i = 0, all = page == P_MAT ? 1 + data->bosses + looks->mats : BACKS; i < all; i++) n += page == P_MAT ? mat_open(i) : back_open(i); return n; }
+static u32 looks_all(u32 page) { return page == P_MAT ? 1 + data->bosses + looks->mats : BACKS; }
+
+// How it will look: a piece of the field with two cards on it, upright and lying, on a layer behind ours.
+enum { SHOW_X = 162, SHOW_Y = 19 };
+static u32 dot(const u8 *tiles, u32 x, u32 y) { return tiles[32 * (y / 8 * 4 + x / 8) + y % 8 * 4 + x % 8 / 2] >> 4 * (x & 1) & 15; }
+static void sample(const u8 *mat, const Back *b) {
+    volatile u16 *t = (volatile u16 *)0x06008000, *map = (volatile u16 *)0x0600F000, *colour = (volatile u16 *)0x05000000;
+    const u8 *cards = (const u8 *)(b->tiles ? b->tiles : OWN_BACK);
+    for (u32 i = 0; i < 0x400; i++) map[i] = 0;
+    for (u32 y = 0; y < 10; y++) for (u32 x = 0; x < 9; x++) map[32 * y + x] = 9 * y + x + 1;
+    for (u32 i = 0; i < 32; i++) t[i] = 0;
+    for (u32 y = 0; y < 80; y++) for (u32 x = 0; x < 72; x += 2) {
+        u32 v = 0;
+        for (u32 k = 0; k < 2; k++) {
+            u32 c = 0, X = x + k;
+            if (y - 24 < 32) { if (X - 2 < 32) c = dot(cards, X - 2, y - 24); else if (X - 37 < 32) c = dot(cards + 3 * 512, X - 37, y - 24); }
+            v |= (c ? 80 + c : 64 + dot(mat + 0x30, X & 31, y & 31)) << 8 * k;
+        }
+        t[32 + 32 * (y / 8 * 9 + x / 8) + y % 8 * 4 + x % 8 / 2] = v;
+    }
+    for (u32 i = 0; i < 16; i++) colour[64 + i] = ((const u16 *)(mat + 8))[i], colour[80 + i] = b->colour[i];
+    REG(0x0A) = 0x1E89; REG(0x14) = -SHOW_X & 511; REG(0x16) = -SHOW_Y & 511; REG(0x50) = 0xE3;
+}
+static void draw_looks(u32 page, u32 here) {                        // beside the list
+    const Block *b = b_;
+    const Mat *m = page == P_MAT ? mat_of(here) : b->mat - FIRST_MAT < looks->mats ? &looks->mat[b->mat - FIRST_MAT] : 0;
+    u32 open = page == P_MAT ? mat_open(here) : back_open(here), boss = page == P_MAT ? here : b->mat;
+    frame(158, 15, 78, 107);
+    if (!m && page == P_MAT && !open) text(192, 54, GREY, "?");
+    else {
+        fill(SHOW_X - 1, SHOW_Y - 1, 72, 80, NONE);
+        sample(m ? m->picture : !boss || boss > data->bosses ? *(const u8 *const *)0x081752AC : data->boss[boss - 1].picture, &looks->back[page == P_BACK ? here : b->back < BACKS ? b->back : 0]);
+    }
+    if ((page == P_MAT ? mat_number(here) : here) == (page == P_MAT ? b->mat : b->back)) text(166, 107, GREEN, "in use"); else text(166, 107, open ? WHITE : GREY, open ? "A Choose" : "not yet yours");
+    text(10, 131, open ? GREY : YELLOW, !open ? page == P_BACK ? looks->back[here].how : m ? m->how : "Beat one more boss of the Shadows." : page == P_MAT ? "Lies there until a Field Spell does." : "The backs of all cards in a duel.");
+    help(open ? "A Choose     B Back" : "B Back");
+}
 #define THEMED_WON 0x1FF                                            // of Block.themed; the bits above are free
 static const Stage *stage_of(u32 q);
 static u32 set_state(u32 i) { return b_->sets >> i & 1 ? 2 : have(city->set[i].cards) == length(city->set[i].cards); }     // 1 complete, 2 rewarded
 
 static void draw_city(void) {
     static const char *const NAME[] = {"BATTLE CITY", "ACHIEVEMENTS", "CHALLENGES", "CHAMPION'S LADDER", "", "COLLECTIONS", "DUEL MAT", "CARD BACKS"};
-    static const char *const BACK[BACKS] = {"Standard", "Sapphire", "Emerald", "Amethyst", "Silver", "Crimson", "Pharaoh's Gold"};
     static const char *const MENU[] = {"Achievements", "Challenges", "Champion's Ladder", "Merchants", "Collections", "Duel Mat", "Card Backs", "God Card Quests", "Themed Duelists", "Duelist Profile", "Events", "Weekly Tasks", "Boss Trials", "Card Catalogue", "Card Masters"};
     Block *b = b_;
     u32 page = room->page, here = room->cursor, all = rows(), top = here < ROWS - 1 || all <= ROWS ? 0 : here + 2 > all ? all - ROWS : here + 2 - ROWS;
@@ -170,6 +221,8 @@ static void draw_city(void) {
             case M_TRIALS: part(150, y, GREY, bits(mo->trials), data->bosses); break;
             case 2: if (all_beaten()) part(150, y, GREY, b->ladder, city->steps); else text(150, y, GREY, "beat all bosses"); break;
             case 4: part(150, y, GREY, bits(b->sets), city->collections); break;
+            case 5: part(150, y, GREY, looks_open(P_MAT), looks_all(P_MAT)); break;
+            case 6: part(150, y, GREY, looks_open(P_BACK), looks_all(P_BACK)); break;
             case M_THEMED: part(150, y, GREY, bits(b->themed & THEMED_WON), city->duels); break;
             case M_CATALOGUE: part(150, y, GREY, room->different, catalogue->cards); break;
             case M_MASTERS: part(150, y, GREY, bits(mo->masters), city->masters); break;
@@ -180,7 +233,8 @@ static void draw_city(void) {
         help("A Choose     B Back");
         return;
     }
-    frame(4, 15, 232, 107); frame(4, 125, 232, 21);
+    u32 look = page == P_MAT || page == P_BACK;
+    frame(4, 15, look ? 151 : 232, 107); frame(4, 125, 232, 21);
     for (u32 i = top; i < all && i < top + ROWS; i++) {
         u32 y = 19 + 11 * (i - top), c = i == here ? YELLOW : WHITE;
         if (i == here) text(8, y, YELLOW, ">");
@@ -203,19 +257,15 @@ static void draw_city(void) {
             text(18, y, i == here ? YELLOW : s ? WHITE : GREY, city->set[i].name);
             if (s) text_right(230, y, s == 1 ? YELLOW : GREEN, s == 1 ? "complete!" : "done"); else part(180, y, GREY, have(city->set[i].cards), length(city->set[i].cards));
             break; }
-        case P_MAT: { u32 open = !i || b->beaten >> (i - 1) & 1;
-            text(18, y, i == here ? YELLOW : open ? WHITE : GREY, !i ? "Standard" : open ? data->boss[i - 1].pack : "? ? ?");
-            if (i == b->mat) text_right(230, y, GREEN, "in use");
+        case P_MAT: { u32 open = mat_open(i); const Mat *m = mat_of(i);
+            text(18, y, i == here ? YELLOW : mat_number(i) == b->mat ? GREEN : open ? WHITE : GREY, !i ? "Standard" : m ? m->name : open ? data->boss[i - 1].pack : "? ? ?");
             break; }
+        case P_BACK: text(18, y, i == here ? YELLOW : i == b->back ? GREEN : back_open(i) ? WHITE : GREY, looks->back[i].name); break;
         }
     }
-    if (page == P_BACK) for (u32 i = 0; i < BACKS; i++) {           // one for each rank
-        u32 y = 19 + 11 * i, open = back_open(i);
-        text(18, y, i == here ? YELLOW : open ? WHITE : GREY, BACK[i]);
-        if (i == b->back) text_right(230, y, GREEN, "in use"); else if (!open) text_right(230, y, GREY, i == BACKS - 1 ? "Pharaoh's Challenge" : city->rank[i].name);
-    }
-    if (top) text(228, 16, GREY, "^");
-    if (top + ROWS < all) text(228, 113, GREY, "v");
+    if (look) draw_looks(page, here);
+    if (top) text(look ? 147 : 228, 16, GREY, "^");
+    if (top + ROWS < all) text(look ? 147 : 228, 113, GREY, "v");
     switch (page) {
     case P_GOALS: text(10, 131, GREY, "Championships, Ladders:"); { u32 x = number(150, 131, WHITE, b->titles); x = text(x, 131, WHITE, ", "); number(x, 131, WHITE, b->crowns); } help("B Back"); break;
     case P_CHALLENGES: { const Challenge *q = &city->challenge[here];
@@ -229,8 +279,6 @@ static void draw_city(void) {
         if (all_beaten()) text(10, 131, GREY, "A defeat costs only the day."); else text(10, 131, RED, "Opens once every boss was beaten.");
         help(DECK_SIZE < 40 ? "Your deck is not ready.     B Back" : "A Next step (takes the day)     B Back"); break;
     case P_SETS: text(10, 131, GREY, "Own one of each card."); { u32 x = number(130, 131, WHITE, city->collection); x = text(x + 3, 131, WHITE, "points, "); x = number(x, 131, WHITE, economy->dp[DP_COLLECTION]); text(x + 3, 131, WHITE, "DP each"); } help("A Take the points     B Back"); break;
-    case P_MAT: text(10, 131, GREY, "Lies there until a Field Spell does."); help("A Choose     B Back"); break;
-    case P_BACK: text(10, 131, GREY, "A higher rank brings the next one."); help("A Choose     B Back"); break;
     }
 }
 
@@ -255,7 +303,7 @@ static u32 city_choice(void) {                                      // A was pre
     case P_LADDER: return DECK_SIZE < 40 || !all_beaten() ? 0 : DO_LADDER;
     case P_MERCHANT: case P_UNDER: case P_ASK: case P_DONE: case P_GOT: return economy_choice();
     case P_SETS: if (set_state(i) != 1) return 0; b->sets |= 1 << i; earn(city->collection); pay_dp(DP_COLLECTION); room->gained = 0; store(); return 99;
-    case P_MAT: if (i && !(b->beaten >> (i - 1) & 1)) return 0; b->mat = i; store(); return 99;
+    case P_MAT: if (!mat_open(i)) return 0; b->mat = mat_number(i); store(); return 99;
     case P_BACK: if (!back_open(i)) return 0; b->back = i; store(); return 99;
     }
     return 0;

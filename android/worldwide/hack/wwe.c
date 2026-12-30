@@ -81,7 +81,7 @@ typedef struct {
     u16 stock_week, bought;                                         // bought: what is sold once a week, of that week
     u8 economy, wager, under[3], hidden;                            // economy: 1, `money` of build 0.5 was turned into dp; wager: tier + 1, | 0x80 once the stake is paid; under: wins by tier
                                                                     // money: today DP of a duel of the game's own days, which count once the game has saved that owed_day has come
-    u16 owed_day;                                                   // mat: boss + 1; back: colour of the cards' backs, for pictures.c; rank: the one last announced; challenge: being played
+    u16 owed_day;                                                   // mat: boss + 1, or FIRST_MAT + one of looks.toml; back: of looks.h, for pictures.c; rank: the one last announced; challenge: being played
     u8 quest[3], told;                                              // quests.c: stages done of each; one bit for each that was announced; bits 3 to 6: how many of the themed duels were
     u32 taken; u16 packs_taken; u16 themed;                                         // taken, packs_taken: DP and packs of the second block (progress.h) that were handed over; themed: one bit for each duel of themed.toml that was won, 9 of 16; then the Pharaoh's Challenge: pharaoh.c
     u32 sum;
@@ -335,9 +335,11 @@ void make_our_pack(u16 *to, u32 type) {
 
 // The boss's Field Spell shows the boss's own field instead of the common one.
 static const void *under_field(void);
+#include "looks.h"
 static u32 event_field(void), in_shadow(void);
 static const void *dark_field(void);
 const void *background(u32 n) {
+    if (!n && b_->mark == BLOCK_MARK && b_->mat - FIRST_MAT < looks->mats) return looks->mat[b_->mat - FIRST_MAT].picture;
     if (!n && b_->mark == BLOCK_MARK && b_->mat && b_->mat <= data->bosses) return data->boss[b_->mat - 1].picture;       // the mat the player chose
     if (!n && ours() && b_->playing == UNDER) return under_field();
     if (!n && ours() && b_->playing == EVENT_ && event_field()) return data->boss[event_field() - 1].picture;

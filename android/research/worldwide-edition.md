@@ -593,3 +593,13 @@ It first plays its battle through in thought. Only if it cannot win it tries 53 
 `worldwide/map_engine.py` finds counterparts: 919 routines well matched. Of the 255 places in the game's code that our work uses, 90 are found exactly, for 48 the routine is known, 117 have to be found by hand.
 
 Test: Crimson Avenger's name, values, picture and palette written over Armored Lizard, put into the first zone of a running duel: field line and card view show it rightly (PASS; its text was not moved).
+
+## Duel mats and card backs (0.22)
+
+25 mats (the game's own, nine boss fields, fifteen of `looks.toml`) and 21 backs (the game's own, five colours by rank, the Pharaoh's Gold, fourteen with a picture of their own). What brings each one is a feat the save already knows, so older saves have at once what they earned: a Card Master's victory, a God quest, the Pharaoh's Challenge, the themed duelists, a Grand Championship, the Champion's Ladder.
+
+- Pictures: `looks/draw.py` draws all of them itself (32x32 for a mat, 19x27 for a back) and is not needed for the build. `looks.py` lays them at 0xDA0000, the form is in `hack/looks.h`.
+- The game keeps five views of a card's back, sixteen tiles each: upright, two while it turns, lying (0x9AF6D4), and the deck's (448 tiles further). `looks.py` puts the picture into the outline of each view. `colour_backs()` in `hack/pictures.c` swaps the tiles in each frame, on the field (0x06004E00, 0x06008600) and in the hand (0x06010800), only where the game's own lie, byte for byte. White, two greys and black of the 16 colours stay: other things on the screen use them.
+- The save: `Block.mat` is 64 + the place in `looks.toml`, `Block.back` 7 + the place. New ones only at the end.
+- The two pages show a sample beside the list, drawn on a layer behind it (`sample()` in `hack/city.c`), also of what is not earned yet, with the way to it below. Bosses not beaten stay "? ? ?".
+- Tests: `test_looks.py`.

@@ -341,7 +341,7 @@ static void screen(void) {
         if (room->page >= P_CITY) room->different = different();
         if (room->page >= P_CATALOGUE && room->page < P_EVENTS) catalogue_begin();
         draw();
-        REG(0) = room->page == P_RISE && !in_shadow() ? 0x0300 : 0x0100;
+        REG(0) = room->page == P_RISE && !in_shadow() ? 0x0300 : room->page == P_MAT || room->page == P_BACK ? 0x0300 : 0x0100;
         room->light = 16; room->step = 1;
         break;
     case 1:
