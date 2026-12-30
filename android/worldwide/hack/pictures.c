@@ -33,6 +33,7 @@ typedef struct { u32 before[8], ours[8]; } Row;
     u32 frame; \
     struct { const s8 *volatile sound; const s8 *sound_end; u32 played[2]; } music;     /* an animation's sound; how much of it went left and right */ \
     u16 mixed[2]; \
+    u16 blow, blow_card[2], none;                               /* elements.c: this attack has had its film; the two cards */ \
     u8 block_held[FIELD_BLOCKS], big_held[SPRITE_FACES + 3], field_row_held[16], sprite_row_held[16]; \
     Face field[FIELD_BLOCKS], sprites[SPRITE_FACES]; \
     u16 sprite_colours[SPRITE_FACES][16]; \
@@ -108,7 +109,9 @@ static u32 look_at(u32 card, u32 column, u32 line) {
 #define STEP R8(0x02017B20)                                     // of the effect that is carried out
 #define ID_OF(card) (((const u16 *)0x08833C80)[(card) & 0x7FF])
 #define SOUND_BEGINS S.music.played[0] = S.music.played[1] = 0
+#define NOT_NOW (S.on_duel == 2)
 #include "../../gba/animations.h"
+#include "elements.c"
 
 // The game's mixer has just filled its two rings, left and right, 704 samples each, up to where it says; it takes a whole ring if that is where it was.
 void mix_sound(void) {
@@ -185,13 +188,13 @@ void every_frame(void) {                                        // before the ga
     if (S.magic != MAGIC) clear();
     ++S.frame;
     const int was = S.on_duel;
-    S.on_duel = on_duel_screen();
-    if (!was && S.on_duel) S.fx.on = 0;                         // its memory may have been someone else's
+    S.on_duel = on_duel_screen() ? 1 : was == 2 && S.fx.on && SCENE == 3 && (R16(0x04000000) & 7) == 2 ? 2 : 0;
+    if (was != 1 && S.on_duel == 1) S.fx.on = 0;                         // its memory may have been someone else's
     if (S.fx.on) {
         const int t = S.frame - S.fx.started;
         if (!S.on_duel || t >= (S.fx.film ? ((const Film *)S.fx.film)->length : LENGTH) || (KEYS_NEW & 2 && t > 2)) fx_end();
         else fx_light();
     }
-    if (was && !S.on_duel) give_back();
-    if (S.on_duel) { give_way(); colour_sprites(); colour_backs(); }
+    if (was == 1 && !S.on_duel) give_back();
+    if (S.on_duel == 1) { give_way(); colour_sprites(); colour_backs(); }
 }

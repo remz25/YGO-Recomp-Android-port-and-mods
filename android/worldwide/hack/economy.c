@@ -321,6 +321,7 @@ static void economy_leave(void) {
 #include "quests.c"
 #include "duels.c"
 #include "masters.c"
+#include "rival.c"
 #include "pharaoh.c"
 
 // ---- the map ----

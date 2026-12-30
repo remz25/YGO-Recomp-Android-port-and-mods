@@ -2,7 +2,7 @@
 // Harpie's Feather Rest. Part of converge.c, behind joey.c. Where they differ from the real cards: ../../research/worldwide-edition.md.
 F(throw_away, 0x22A8C, void, u32, u32, u32, u32);                   // player, place in the hand: to the Graveyard, as Thunder Dragon goes
 #define GAME_FIELD ((u32 (*)(Entry *, u32))0x0803971D)               // a Field Spell Card is carried out
-enum { BROTHER = 675, PET_DRAGON = 680, DUSTER, HARPIE, CYBER_HARPIE, SISTERS, CYBER_SHIELD = 317, EGOTIST = 909, GRAVITY_BIND = 0x52B };       // make_wwe.py checks the names
+enum { BROTHER = 675, PET_DRAGON = 680, DUSTER, HARPIE, CYBER_HARPIE, SISTERS, CYBER_SHIELD = 317, EGOTIST = 909, DUST_TORNADO = 327, GRAVITY_BIND = 0x52B };       // make_wwe.py checks the names
 enum { DECK_HARPIE = 0x93, HARPIE_CARD, LOST_HARPIE, EGOTIST_ };     // more for `wanted`: out of the Deck, but no Channeler; any card with that name; for the way back; Elegant Egotist
 typedef struct {
     u16 turn, still[2][5], used[2][5];                              // still: silenced by Feather Storm; used: Dancer and Channeler, once per turn. The card that stands there
@@ -449,6 +449,13 @@ static u32 mai_spell(void) {                                        // what it p
     if (holds(1, FEATHER_REST) && gather(1, TO_HAND, LOST_HARPIE) >= 3 && SIDE(1, N_DECK, u8) > 2) return FEATHER_REST;
     return 0;
 }
+// Dust Tornado: the game wrote only the player's side of it. The computer takes its target as with Mystical Space Typhoon and leaves the second half, a card to Set.
+u32 tornado(Entry *e) { return e->who & 1 && STEP < 0x80 ? 0 : ((u32 (*)(Entry *))0x0803F4D9)(e); }
+u32 tornado_choice(Entry *e) { return ((u32 (*)(Entry *))(e->who & 1 ? 0x0804B61D : 0x0804B7E5))(e); }
+static u32 tornado_worth(void) {                                    // a card that choice takes: Set, or a Spell
+    for (u32 z = 5; z <= 10; z++) if ((word_at(0, z) & 0xFFF) && (!face_up(0, z) || (STATS[number_of(word_at(0, z))] >> 20 & 31) == SPELL)) return 1;
+    return 0;
+}
 static u32 mai_plan(void) {                                         // -> what to do in `computer`
     u32 n = marik_plan(), magician = toons_plan();
     if (n) return n;
@@ -459,12 +466,14 @@ static u32 mai_plan(void) {                                         // -> what t
     for (u32 i = 0; i < SIDE(1, N_HAND, u8); i++) n += is_harpie(PILE(1, IN_HAND)[i]) != 0;
     if (holds(1, QUEEN) && queen_ready(1) && !field_on(HUNTING) && !holds(1, HUNTING) && (n > 1 || SIDE(1, 8, u8) & 0x10)) return 70;      // another one for the field is left
     if (icarus_worth() && set_trap(ICARUS, 0)) return 72;
+    if (phase_now() == 2 && tornado_worth() && set_trap(DUST_TORNADO, 0)) return 82;         // before it attacks; the game's own routine only ever Sets it
     return 0;
 }
 static void mai_plays(u32 what) {
     u32 i = holds(1, QUEEN), z = ma->dances;
     if (what == 70 && i) { u32 c = PILE(1, IN_HAND)[i - 1] & 0xFFF; throw_away(1, i - 1, 0, 1); queue_trigger(c | 3 << 21 | 1u << 31, 0); }
     if (what == 71 && word_at(1, z) & 0xFFF) queue_trigger((word_at(1, z) & 0xFFF) | z << 16 | 2 << 21 | 1u << 31, 0);
+    if (what == 82 && (z = set_trap(DUST_TORNADO, 0))) { order(0x8007, 0, 0, 0); turn_up(1, z, 0); queue_trigger((word_at(1, z) & 0xFFF) | z << 16 | 1 << 21 | 1u << 31, 0); }
     if (what == 72 && (z = set_trap(ICARUS, 0))) { order(0x8007, 0, 0, 0); turn_up(1, z, 0); queue_trigger((word_at(1, z) & 0xFFF) | z << 16 | 2 << 21 | 1u << 31, 0); }
 }
 static u32 mai_answers(Entry *e) {                                  // the player has activated something

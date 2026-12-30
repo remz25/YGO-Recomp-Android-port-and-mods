@@ -13,9 +13,9 @@ sys.path.insert(1, os.path.join(HERE, "../cards"))
 import make_patch
 sys.path.insert(1, os.path.join(HERE, "../gba"))
 import make_gba
-import animations, boxes, stats
+import animations, boxes, elements, stats
 import sources
-import opponents, opening, looks
+import opponents, opening, looks, portraits
 CODE, CODE_LIMIT, DATA, END = 0xD60000, 0xD90000, 0xBD0000, 0xC00000      # CODE: hack/wwe.ld
 ICON = 0xD5FF00                                                    # the DIVINE icon of the duel, in front of CODE
 OUT = 74 - 9 - 14                                                   # the routines of magician.c in `rest`
@@ -77,9 +77,9 @@ def patch(rom):
         if name not in number: sys.exit(f"No card is called {name!r}.")
         return number[name]
 
-    def speech(actor, words):                                       # 36 letters a line, 3 lines a window
+    def speech(actor, words, place=10):                                       # 36 letters a line, 3 lines a window
         lines = textwrap.wrap(words, 34)
-        t = f"$y(0,52)$b(10)$a(1,{ACTOR[actor]})$g(1,{'R' if actor == 'announcer' else 'L'},1)$fib$i$g(1,c,{35 if actor == 'announcer' else 25})$o(1)$t1"
+        t = f"$y(0,52)$b({place})$a(1,{ACTOR[actor]})$g(1,{'R' if actor == 'announcer' else 'L'},1)$fib$i$g(1,c,{35 if actor == 'announcer' else 25})$o(1)$t1"
         for i, line in enumerate(lines): t += ("$c$p  " if i and i % 3 == 0 else "") + line + " " + ("$n" if i % 3 != 2 and i + 1 < len(lines) else "")
         return string(t + "$c$fot")
 
@@ -122,7 +122,8 @@ def patch(rom):
                               ids([way("boss", b["name"])] + cards + own), ids([card(c) for c in b["theme"]]), ids([card(c) for c in b.get("convergence", [])]))
         speeches += [speech(b["duelist"], b[w]) for w in ("intro", "beaten", "wins", "draw", "again", "friend")]
     quests, more = quest_data(rom, config, duelists, card, ids, string, put, speech, len(speeches), limit, number, new, lambda k: u8_deck(rom, k)); speeches += more
-    duels, masters, more = duel_data(rom, config, duelists, card, ids, string, put, speech, len(speeches), limit, number, new, lambda k: u8_deck(rom, k)); speeches += more
+    ACTOR.update(portraits.lay(rom))
+    duels, masters, rivals, more = duel_data(rom, config, duelists, card, ids, string, put, speech, len(speeches), limit, number, new, lambda k: u8_deck(rom, k)); speeches += more
     happenings, more = events_data(rom, city, config, duelists, card, ids, string, put, speech, len(speeches), new, lambda k: u8_deck(rom, k)); speeches += more
     table = put(struct.pack(f"<{len(speeches)}I", *speeches))
     names = [string(n) for n in duelists]
@@ -131,7 +132,7 @@ def patch(rom):
     head = struct.pack("<I4B", 0x44455857, config["wins"], config["weeks"], len(config["boss"]), config["first_wins"]) + bosses.ljust(16 * 36, b"\0")
     head += struct.pack("<24I", *names) + bytes([0] + [config["strength"][n] for n in duelists[1:]]) + struct.pack("<3I", table, len(speeches), put(struct.pack(f"<{len(lists)}I", *lists)))
     looks.lay(rom, field, *(len(tomllib.load(open(os.path.join(HERE, n + ".toml"), "rb"))[k]) for n, k in (("masters", "master"), ("quests", "quest"), ("themed", "duel"))))
-    whole = city_data(rom, city, config, number, new, duelists, card, ids, string, put, lambda n: field(n)) + quests + duels + struct.pack("<I", put(happenings)) + masters + struct.pack("<I", field("sanctuary")) + bytes(4)
+    whole = city_data(rom, city, config, number, new, duelists, card, ids, string, put, lambda n: field(n)) + quests + duels + struct.pack("<I", put(happenings)) + masters + struct.pack("<I", field("sanctuary")) + rivals + bytes(4)
     head_city, city_size = put(whole), len(whole)
     head += struct.pack("<I", head_city)
     starters = tomllib.load(open(os.path.join(HERE, "starter_decks.toml"), "rb"))["deck"]
@@ -157,7 +158,7 @@ def patch(rom):
     if bytes(rom[CODE:CODE_LIMIT]).strip(b"\0\xff"): sys.exit("The space for the code is not free.")
     rom[CODE:CODE + len(code)] = code
     day_begins, map_step, map_chosen, map_duel_over, make_deck, make_our_pack, new_game, speech_, background = struct.unpack_from("<9I", code)
-    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<102I", code, 36)
+    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<107I", code, 36)
 
     def pointer(at, old, new):
         assert u32(at) == old, hex(at)
@@ -243,6 +244,7 @@ def patch(rom):
     for i in range(50):                                             # the game's list of limited cards forbids numbers of cards it never had, 0x76D among them: that is Dark Spirit of Malice
         at = opponents.LIMITS + 4 * i
         if 0x700 <= u16(at) < 0x780: assert u16(at + 2) == 0; struct.pack_into("<H", rom, at + 2, 3)
+    call(0x6C420, 0x6B6DC, far(rest[OUT + 37]))                      # the equips of the computer
     call(0x57C98, 0x3334C, far(rest[OUT + 36]))                      # A on a Graveyard
     call(0x6CC56, 0x1219C, far(rest[OUT + 35]))                      # the computer wants to Set a card
     assert u16(0x25B8C) == 0xE2F8 and rom[0x25B48:0x25B4C] == bl(0x25B48, far(fusion_action)); struct.pack_into("<H", rom, 0x25B8C, 0xE000 | (0x25B48 - 0x25B8C - 4) >> 1 & 0x7FF)      # Activate, elsewhere than in the hand or on the field: the Graveyard, by the way of Fusion
@@ -269,6 +271,7 @@ def patch(rom):
     calls(0x385A8, destroy_card, 31)
     calls(0x249E8, battle, 4)
     call(0x22098, 0x53724, far(won_battle))
+    call(0x16978, 0x70778, far(rest[OUT + 41])); call(0x169A2, 0x70B48, far(rest[OUT + 40]))                      # the element of an attack: hack/elements.c
     call(0x58CF8, 0x6164C, far(rest[15]))                           # Radiant Aegis Knight: the player's cursor for a target,
     call(0x66766, 0x6640C, far(rest[16]))                           # and whom each of the computer's monsters would attack
     # the other added cards
@@ -369,6 +372,8 @@ def patch(rom):
     snatch = entries[[e[0] for e in entries].index(0x42C)]
     assert snatch == (0x42C, 0x803EC55, 0x80343F5, 0, 0, 0x8049C9D)
     entries = [(comic, resolve, snatch[2], rest[22], 0, snatch[5]) if e[0] == comic else e for e in entries]      # Comic Hand chooses its monster as Snatch Steal does
+    dust = [e[0] for e in entries].index(0x446); assert entries[dust] == (0x446, 0x803F4D9, 0x8034621, 0, 0, 0x804B7E5)
+    entries[dust] = (0x446, rest[OUT + 38], 0x8034621, 0, 0, rest[OUT + 39])           # Dust Tornado, for the computer too: hack/mai.c
     entries.sort()
     assert len({e[0] for e in entries}) == COUNT + len(ids)
     table = b"".join(struct.pack("<6I", *e) for e in entries)
@@ -397,6 +402,14 @@ def patch(rom):
     pointer(by[0x6C3DC], 0x8000000 + TRIED, 0x8000000 + tried)
     rom[0x6C3FC:0x6C3FE] = struct.pack("<H", 0x2800 | TRY)
     free = tried + 2 * TRY + 2
+    # The same for the equips it puts on its own monsters: these the game's list forgot, though several of its duelists play them. try_equip in converge.c has the last word.
+    EQUIPS, WORN, FORGOTTEN = 0x1751FE, 35, ("Snatch Steal", "United We Stand", "Mage Power", "Lightning Blade", "Megamorph")
+    assert u16(EQUIPS) == 0x12C and len(where[0x8000000 + EQUIPS]) == 1 and u16(0x6C434) == 0x2800 | WORN - 1
+    worn = struct.pack("<5H", *(u16(added_cards.NEW_NUMBERS + 2 * number[c]) for c in FORGOTTEN)); tried = free + 3 & ~3
+    rom[tried:tried + 2 * WORN + len(worn)] = worn + rom[EQUIPS:EQUIPS + 2 * WORN]
+    pointer(*where[0x8000000 + EQUIPS], 0x8000000 + EQUIPS, 0x8000000 + tried)
+    rom[0x6C434:0x6C436] = struct.pack("<H", 0x2800 | WORN + len(FORGOTTEN) - 1)
+    free = tried + 2 * WORN + len(worn)
     # Supreme General attacks twice like Hayabusa Knight: the two places that ask for the knight get a list of IDs in which he is one.
     twice = free + 3 & ~3
     size = 2 * (max(new.values()) + 1)
@@ -413,6 +426,7 @@ def patch(rom):
     # ---- animations of the key cards ----
     effect_table = u32(min(where[0x8000000 + EFFECTS])) - 0x8000000
     rom = animations.lay(rom, effect_table, COUNT + len(ids), {**number, **new}, lambda n: u16(added_cards.NEW_NUMBERS + 2 * n), *rest[12:15])
+    elements.lay(rom)                                               # the blows of the six attributes
     def picture(old, new):                                          # the deck boxes: behind the animations
         assert len(where[old]) == 1, hex(old)
         for p in where[old]: pointer(p, old, new)
@@ -511,7 +525,7 @@ def duel_data(rom, config, duelists, card, ids, string, put, speech, first, limi
     themed = tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["themed"]
     played = opponents.known(config["boss"]) | set(themed)
     word = lambda c: struct.unpack_from("<I", rom, added_cards.NEW + 4 * number[c])[0]
-    def say(actor, words): said.append(speech(actor, words)); return first + len(said) - 1
+    def say(actor, words, place=10): said.append(speech(actor, words, place)); return first + len(said) - 1
     opens = say(t["speaker"], t["opens"])
     if len(t["duel"]) > 9 or [q["wins"] for q in t["duel"]] != sorted(q["wins"] for q in t["duel"]): sys.exit("themed.toml: nine duels at most, in the order in which they open.")
     def duel(q, reward, style="themed"):
@@ -521,11 +535,11 @@ def duel_data(rom, config, duelists, card, ids, string, put, speech, first, limi
             if n > (limit(card(c)) if number[c] <= CARDS else 3): sys.exit(f"{q['name']}: {n} x {c}; the game would throw out all of them.")
             if (word(c) >> 20 & 31 > 20 or word(c) >> 18 & 3 == 1) and c not in played: sys.exit(f"{q['name']}: was never seen in the computer's hands: {c}")
         if reward and (not 1 <= len(q["reward"]) <= (8 if style == "master" else 5) or style == "themed" and not set(q["reward"]) <= set(themed) & set(deck)): sys.exit(f"{q['name']}: the reward: one to five, themed cards of its own deck.")
-        for line, wide in ((q["name"], 140 if not reward or style == "master" else 100), (q["text"], 220), (q.get("prize", ""), 185)):
+        for line, wide in ((q["name"], 100 if reward and style == "themed" else 140), (q["text"], 220), (q.get("prize", ""), 185)):
             if width(rom, line) > wide: sys.exit(f"{q['name']}: too wide for the page: {line}")
         k = duelists.index(q["opponent"])
         return struct.pack("<5I3H6B", string(q["name"]), string(q["text"]), string(q.get("prize", "")), ids([way(style, q["name"], "balanced")] + [card(c) for c, n in deck.items() for _ in range(n)]), ids([card(c) for c in q["reward"]]) if reward else 0,
-                           *(say(q.get("speaker", q["opponent"]), q[w]) for w in ("say", "won", "lost")), k, music(k), q.get("wins", 0), 0, 0, 0)
+                           *(say(q.get("speaker", q["opponent"]), q[w], q.get("place", 10)) for w in ("say", "won", "lost")), k, music(k), q.get("wins", 0), 0, 0, 0)
     duels = b"".join(duel(q, True) for q in t["duel"])
     for i, q in enumerate(t["duel"]): sources.note("themed", i, [card(c) for c in q["reward"]])
     p = tomllib.load(open(os.path.join(HERE, "pharaoh.toml"), "rb")); played |= set(tomllib.load(open(os.path.join(HERE, "convergence.toml"), "rb"))["gods"]) | {"The Winged Dragon of Ra"}
@@ -541,7 +555,12 @@ def duel_data(rom, config, duelists, card, ids, string, put, speech, first, limi
         copies = [n for n in range(1, max(new.values()) + 1) if called(n) == q["card"]]
         out += duel(q, True, "master") + struct.pack("<3IH2B", put(duel({**q["semi"], "name": q["name"]}, False)) if "semi" in q else 0, string(q.get("label", q["card"])), ids(copies + [0] + [n for n in range(1, max(new.values()) + 1) if called(n) in q.get("also", [])]), say(q["opponent"], q["opens"]), q["need"], q.get("in_deck", 0) | 2 * q.get("takes", 0) | 4 * q.get("once", 0) | 8 * q.get("any", 0) | 16 * q.get("rises", 0) | 32 * q.get("shadow", 0))
         sources.note("master", i, [card(c) for c in q["reward"]])
-    return struct.pack("<I2BH", put(duels), len(t["duel"]), 0, opens) + struct.pack("<I", put(pharaoh)), struct.pack("<2I", put(out), len(masters)), said
+    v = tomllib.load(open(os.path.join(HERE, "rival.toml"), "rb")); played |= set(v["tested"]); who = b""
+    for i, q in enumerate(v["stage"]):
+        if q["dp"] % 50 or len(q["reward"]) > 5: sys.exit(f"{q['name']}: DP in steps of 50; five cards at most.")
+        who += duel({**q, "opponent": v["music"], "speaker": q["portrait"], "text": "", "wins": q["dp"] // 50}, True, "rival"); sources.note("rival", i, [card(c) for c in q["reward"]])
+    return (struct.pack("<I2BH", put(duels), len(t["duel"]), 0, opens) + struct.pack("<I", put(pharaoh)), struct.pack("<2I", put(out), len(masters)),
+            struct.pack("<I2BH", put(who), len(v["stage"]), v["every"], v["again"]), said)
 
 
 def progress_data(rom, string, put, card, ids, number, new):
@@ -596,7 +615,7 @@ def progress_data(rom, string, put, card, ids, number, new):
     if count > 64: sys.exit("64 tracks at most.")
     feats = b"".join(struct.pack("<2IH2B", fits(f["name"], 131), fits(f["text"], 220), f["dp"], 3 if f.get("hidden") else ["Bronze", "Silver", "Gold"].index(f["tier"]), packs[f["pack"]] if "pack" in f else 0) for f in t["feat"])
     if [f["name"] for f in t["feat"]][16:18] != ["One Tribe", "The Impossible Comeback"] or len(t["feat"]) != 32: sys.exit("feats: the order is that of hack/progress.c.")
-    ways = ["level", None, "champion", "tournaments", "dragons", "bosses", "pharaoh", "unique", "attributes", "types", "master"]
+    ways = ["level", None, "champion", "tournaments", "dragons", "bosses", "pharaoh", "unique", "attributes", "types", "master", "rival"]
     titles = b""
     for q in t["title"]:
         by = next(k for k in q if k in ways or k in counts)

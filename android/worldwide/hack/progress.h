@@ -8,7 +8,7 @@ typedef struct { u16 at, dp, pack; } Step;                          // pack: + 1
 typedef struct { const char *name; const Step *step; const u16 *cards; u8 steps, kind, what, spare; } Track;
 enum { BRONZE, SILVER, GOLD, HIDDEN };
 typedef struct { const char *name, *text; u16 dp; u8 tier, pack; } Feat;
-enum { BY_LEVEL, BY_COUNT, BY_CHAMPION, BY_TOURNAMENTS, BY_DRAGONS, BY_BOSSES, BY_PHARAOH, BY_UNIQUE, BY_ATTRIBUTES, BY_TYPES, BY_MASTER };
+enum { BY_LEVEL, BY_COUNT, BY_CHAMPION, BY_TOURNAMENTS, BY_DRAGONS, BY_BOSSES, BY_PHARAOH, BY_UNIQUE, BY_ATTRIBUTES, BY_TYPES, BY_MASTER, BY_RIVAL };
 typedef struct { const char *name, *text; u16 need; u8 by, what; } Title;
 typedef struct { const char *name; const u16 *cards; u8 look, spare[3]; } Exclusive;
 struct Progression {

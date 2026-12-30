@@ -281,7 +281,9 @@ static void leave(void) {
     case DO_BOSS: b->rematch = 0; room->boss = b->pending - 1; go(P_DUEL); begin_duel(BOSS); break;
     case DO_DUEL:
         if (room->page == P_WARNING) {                              // on with what was chosen
+            u32 kind = map_kind();                                  // the map's memory is still as it was
             b->warned = TODAY + 1; store();
+            if (rival_meets(kind)) break;
             u32 keep = days_events(TODAY);
             new_mode(MAP_NEW_DAY);
             G(0x486C, u32) = keep; EVENT = 0x19; EVENT_STEP = 0;

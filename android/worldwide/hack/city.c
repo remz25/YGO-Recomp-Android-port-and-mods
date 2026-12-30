@@ -16,6 +16,7 @@ struct City {
     const struct Events *events;
     const struct Master *master; u32 masters;
     const void *sanctuary;                                          // the duel field under Dark Sanctuary
+    const struct ThemedDuel *rival; u8 rivals, rival_every; u16 rival_again;            // rival.c
     const struct Catalogue *catalogue;                              // the last one: make_wwe.py fills it in when everything else is laid down
 };
 #define city (data->city)
@@ -141,6 +142,7 @@ static u32 earned(u32 by, u32 what) {                               // a mat or 
     case FROM_MASTER: return mo->masters >> what & 1;
     case FROM_QUEST: return quest_done(what);
     case FROM_THEMED: return (b_->themed & what) == what;
+    case FROM_RIVAL: return mo->rival >= what;
     case FROM_TITLE: return b_->titles != 0;
     }
     return b_->crowns != 0;

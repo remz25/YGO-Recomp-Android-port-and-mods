@@ -18,6 +18,8 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | The Shadow's Invitation: win five duels with an Egyptian God in the deck and Yami Marik invites you; five cards around Ra for the winner, nothing lost in defeat | implemented, tested |
 | Destiny's Meeting: win five duels with Destiny Board, Dark Necrofear or Curse Necrofear in the deck and Yami Bakura meets you in the street; his six cards for the winner, nothing lost in defeat | implemented, tested |
 | Five cards of the Dark Magician, given by Arkana only, who plays them himself: Dark Magician of Chaos, Dedication through Light and Darkness, Magician's Circle, Skilled Dark Magician, Dark Magical Circle | implemented, tested |
+| The Nameless Duelist: after every five duels a stranger may stop you in the city; five duels against warriors, each stronger, each with a reward | implemented, tested |
+| Every attack hits with the element of the monster: light, dark, water, fire, earth or wind, with its own animation and sound | implemented, tested |
 | Overview of the week (SELECT on the map) | implemented, tested |
 | Shadow Encounters: 9 bosses with a deck, a field, a Field Spell, a pack and Convergence Monsters of their own; the first victory gives a Convergence Monster for certain | implemented, tested |
 | Grand Championship: groups, semi-finals, final best of three; an interrupted duel is replayed; never a Convergence Monster as prize | implemented, tested |
@@ -55,6 +57,7 @@ GBA ROM for emulators, a second game beside the 2004 one. Its tournaments and da
 | Full run of build 0.19 (The Creator's Challenge) | 403 parts, 2389 checks, 1 failed: an outdated check (a Toon stays when another Field Spell replaces Toon Kingdom; it is meant to go). Corrected, that part passes on the same build |
 | Full run of build 0.20 (The Shadow's Invitation) | 429 parts, 2501 checks, 0 failed |
 | Full run of build 0.21 (Destiny's Meeting) | 460 parts, 2632 checks, 0 failed |
+| Full run of build 0.22 (duel mats and card backs) | 470 parts, 2768 checks, 0 failed |
 | Full run of build 0.16 (The Blue-Eyes Usurper) | 328 parts, 1980 checks, 1 failed: The White Stone of Legend (DEF 250) and Kaiser Sea Horse (1650) had no full hundreds. Now 200 and 1600, two bytes of the ROM; after that the 33 parts about these cards, stats, catalogue and Card Masters again: 0 failed |
 | Full run of build 0.15 (the Dark Magician's cards) | 312 parts, 1878 checks, 0 failed |
 | Full run of build 0.14 (Card Masters) | 299 parts, 1781 checks, 0 failed; ten of the parts are `test_masters.py` |
@@ -89,6 +92,8 @@ All in mGBA with the built ROM; the last build, except for the idle duels (an ea
 | Speed with and without small pictures, two duels (earlier build) | frames without a new picture: 95 and 128 of 5800 with, 76 and 179 without | no difference to be seen |
 | Speed of duels before and after the animations came in, bosses 2 and 9 | 274 and 283 before, 257 and 285 after, of 12400 | no difference to be seen |
 | Animation when there is no room for its tiles | | NOT TESTED |
+| `test_rival.py`, 13 parts | the Nameless Duelist: when he comes, his five decks, winning, losing, his rewards, the final duel, and how the computer plays his equips and Dust Tornado |
+| `test_attacks.py`, 10 parts | the element of each attribute in a battle and in a direct attack: which film, on which side, whole, with its sound, the usual result; attacks of the computer; ties, a weaker attacker, DEF, face-down; ended with B, hurried with L: the screen is the same afterwards; Obelisk and other cards |
 | `test_animations.py`, 9 parts | each of the 24 cards: shown to its end, then its effect; ended with B, effect and screen are the same afterwards; negated by Solemn Judgment: nothing shown; played by the computer; six sounds compared sample by sample | PASS, 63 checks |
 | `test_stats.py`, 3 parts | every card's values against the lists, no other card changed; each of the seven searches offers 1700 and not more; texts | PASS, 23 checks |
 | `test_economy.py`, 20 parts | see "Duelist Points" | PASS, see there |
@@ -603,3 +608,25 @@ Test: Crimson Avenger's name, values, picture and palette written over Armored L
 - The save: `Block.mat` is 64 + the place in `looks.toml`, `Block.back` 7 + the place. New ones only at the end.
 - The two pages show a sample beside the list, drawn on a layer behind it (`sample()` in `hack/city.c`), also of what is not earned yet, with the way to it below. Bosses not beaten stay "? ? ?".
 - Tests: `test_looks.py`.
+
+## The Nameless Duelist (0.23)
+
+`rival.toml` holds everything about him; `hack/rival.c` runs him. After five duels since he was last met, choosing something on the map that is not a duel (a shop, the deck, ...)
+brings him instead, in one of five streets of the city (`$b()` in `speech`: backgrounds of the game itself). Five stages with warriors, equip cards, cards that destroy Spells and Traps and
+cards that draw; each has its own deck, words, portrait and reward. A stage that is lost comes again; afterwards he returns for DP. He needs a deck of 40 cards and waits while a reward is open.
+
+- State: `rival_at` (duels at the last meeting) and `rival` in `More` (`hack/events.h`), in space of the save that was always zero, so older saves go on.
+- Portraits: `portraits/draw.py` makes 160x96 pictures from the drawings; `portraits.py` lays a longer table of people. The card in his hand is taken from a portrait in the player's own ROM
+  when the game is built: no picture of the original is in this repository.
+- The computer's list of equips (0x1751FE) had only the first cards: Snatch Steal, United We Stand, Mage Power, Lightning Blade and Megamorph are added (`try_equip`; Megamorph only while it is behind).
+  Dust Tornado is used by every computer opponent now (`tornado` in `hack/mai.c`).
+
+## The element of an attack (0.23)
+
+Every attack, direct or on a monster, of both sides, hits with the attribute of the monster that attacks. `elements.py` draws six films of 44 frames and mixes their sounds, all from nothing;
+`elements.xz` holds them in the format of `gba/films.py`, laid at 0x1A16000. `hack/elements.c` shows them with the engine of the card animations. Gods, whose attribute is Divine, hit with light.
+
+- The scene with the two large cards: 0x08070778 lays it out (r0 = the player's card, r1 = the computer's; left is always the player), 0x08070B48 is one step of it (r0, r1 = the ATK or DEF shown,
+  not the cards; r2 = flags). Whose attack it is: bit 15 of 0x020182C0. State: 0x020182AC (3 = the cards are there), 0x020182AD (1 numbers, 2 shaking, 3 the loser goes, 4 a moment), counter 0x020182AF.
+- The film begins 8 counts before the cards shake, so that both hit together; the shaking goes on until it is over. If nothing happens to anyone (r2 = 0) the scene waits for it. B ends it, L hurries it.
+- The step writes the place of the shaking card (an affine layer) straight to the hardware: our drawing has to wait until after it, or the card tears.

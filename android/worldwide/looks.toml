@@ -78,6 +78,12 @@ picture = "skyline"
 by = { ladder = true }
 how = "Finish the Champion's Ladder."
 
+[[mat]]
+name = "Crossed Blades"
+picture = "blades"
+by = { rival = 5 }
+how = "Beat the Nameless Duelist's last deck."
+
 # edge: the light and the shaded line around the card. side: three tones of the deck's side.
 [[back]]
 name = "Magic Circle"
@@ -163,3 +169,9 @@ picture = "skyline"
 edge = ["8890d0", "5058a0"]
 by = { ladder = true }
 how = "Finish the Champion's Ladder."
+[[back]]
+name = "Nameless Rival"
+picture = "rival"
+edge = ["c8d0e0", "8088a0"]
+by = { rival = 5 }
+how = "Beat the Nameless Duelist's last deck."

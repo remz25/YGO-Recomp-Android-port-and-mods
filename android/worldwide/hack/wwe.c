@@ -59,7 +59,7 @@ const char *speech(u32 number) {
 #define BLOCK_AT(copy) (0x0E002200 + 0x100 * (copy))
 #define PACK 5
 enum { NOTHING, OWED, GIVING };                                     // reward
-enum { NOBODY, BOSS, CUP, CHALLENGE, SHOP, UNDER, SINGLE, QUEST, THEMED, PHARAOH, EVENT_, MASTER, MANY };                                         // reward_from, playing
+enum { NOBODY, BOSS, CUP, CHALLENGE, SHOP, UNDER, SINGLE, QUEST, THEMED, PHARAOH, EVENT_, MASTER, MANY, RIVAL };                                         // reward_from, playing
 enum { CUP_NONE, CUP_OPEN, CUP_GROUPS, CUP_SEMI, CUP_FINAL, CUP_OVER, CUP_MISSED };
 enum { UNPLAYED, FIRST, SECOND, EVEN };                             // result of a match
 typedef struct {
@@ -287,11 +287,14 @@ u32 map_step(void) {
 }
 // A place was chosen. If that ends the day and a chance with it, ask first.
 #define MAP ((volatile u8 *)0x0201F8B0)
+static u32 rival_meets(u32 kind);
+static u32 map_kind(void) { return MAP[0xABA + (area_now() & 0xFF) * 8 - 1 + (MAP[0xB29] & 7)]; }     // 1 a duelist, 2 somebody to talk to
 u32 map_chosen(void) {
     load();
-    u32 kind = MAP[0xABA + (area_now() & 0xFF) * 8 - 1 + (MAP[0xB29] & 7)], today = days_events(TODAY);
+    u32 kind = map_kind(), today = days_events(TODAY);
     u32 loses = (cup_running() && weekday() == 6) || ((today & 0x738) && kind != 3);
     if (kind && loses && b_->warned != TODAY + 1) { room->answer = (today & 0x738) != 0; go(P_WARNING); return 0; }
+    if (rival_meets(kind)) return 0;
     return map_choice();
 }
 // After an ordinary duel. Ghouls and other special encounters do not count for the bosses.
@@ -322,7 +325,7 @@ void make_deck(u32 deck) {                                          // 40 cards 
     const u16 *c;
     counting_starts();
     if (ours() && b_->playing == BOSS) { STYLE = 0xF; c = data->boss[room->boss].cards; }
-    else if (ours() && (b_->playing == QUEST || b_->playing == THEMED || b_->playing == PHARAOH || b_->playing == MASTER || (b_->playing == EVENT_ && quest_deck()))) { STYLE = 0xF; c = quest_deck(); }
+    else if (ours() && (b_->playing == QUEST || b_->playing == THEMED || b_->playing == PHARAOH || b_->playing == MASTER || b_->playing == RIVAL || (b_->playing == EVENT_ && quest_deck()))) { STYLE = 0xF; c = quest_deck(); }
     else if (deck - 1 < LISTS) { c = data->list[deck]; STYLE = *c++; }
     else { game_deck(deck); return; }
     STYLE = (STYLE & 0xFFFF) | (*c & 0x8000 ? *c++ & 0x7FFF : STYLE == 0xF) << 16;     // our own ways of playing: ai.c
@@ -494,7 +497,7 @@ static void more_load(void) {
 }
 #include "converge.c"
 #include "opening.c"
-static const u16 *quest_deck(void) { return b_->playing == EVENT_ ? bout_now()->cards : b_->playing == MASTER ? master_duel(room->ware)->cards : b_->playing == PHARAOH ? trial_duel()->cards : b_->playing == THEMED ? city->duel[room->ware].cards : stage_of(room->ware)->cards; }
+static const u16 *quest_deck(void) { return b_->playing == RIVAL ? rival_duel()->cards : b_->playing == EVENT_ ? bout_now()->cards : b_->playing == MASTER ? master_duel(room->ware)->cards : b_->playing == PHARAOH ? trial_duel()->cards : b_->playing == THEMED ? city->duel[room->ware].cards : stage_of(room->ware)->cards; }
 static u32 win_worth(void) { return city->win; }
 static u32 city_title(void) { return city->title; }
 
@@ -510,6 +513,7 @@ static void begin_duel(u32 what) {
     else if (what == THEMED) duelist = city->duel[room->ware].duelist, deck = city->duel[room->ware].deck;
     else if (what == EVENT_) duelist = bout_now()->duelist, deck = bout_now()->deck;
     else if (what == MASTER) duelist = master_duel(room->ware)->duelist, deck = master_duel(room->ware)->deck;
+    else if (what == RIVAL) duelist = rival_duel()->duelist, deck = rival_duel()->deck;
     else if (what == PHARAOH) duelist = trial_duel()->duelist, deck = trial_duel()->deck;
     else duelist = b->who[cup_opponent()], deck = deck_of(duelist, 0) & 0xFF;
     room->opponent = duelist; room->placed = 0;
@@ -519,6 +523,7 @@ static void begin_duel(u32 what) {
     DUEL_MATCH = 5;
     DUEL_INFO = duelist << 12;
     ENCOUNTER = ENCOUNTER & ~1;
+    if (what == RIVAL) room->opponent = 0;                          // nobody the records know
 }
 // The boss's Field Spell lies there once the hands are dealt, before anybody can act: face-down, then turned over by the game's own
 // commands, which draw it and its background. From then on it is a card like any other.
@@ -527,7 +532,7 @@ static void begin_with_points(u32 p, u32 n) {                       // by the ga
     if (n > now) gain(p, n - now); else if (n && n < now) damage(p, now - n);
 }
 static void field_spell(void) {
-    if (room->placed || b_->playing == CUP || b_->playing == QUEST || b_->playing == THEMED || b_->playing == PHARAOH || b_->playing == MASTER || SEQUENCE != 2 || SIDE(0, HAND, u8) < 5 || SIDE(1, HAND, u8) < 5 || ORDERS) return;
+    if (room->placed || b_->playing == CUP || b_->playing == QUEST || b_->playing == THEMED || b_->playing == PHARAOH || b_->playing == MASTER || b_->playing == RIVAL || SEQUENCE != 2 || SIDE(0, HAND, u8) < 5 || SIDE(1, HAND, u8) < 5 || ORDERS) return;
     room->placed = 1;
     if (b_->playing == UNDER) { take_stake(); return; }
     if (b_->playing == CHALLENGE) {
@@ -587,6 +592,7 @@ static void duel_over(void) {
     if (what == THEMED) { themed_over(how); return; }
     if (what == EVENT_) { event_over(how); return; }
     if (what == MASTER) { master_over(how); return; }
+    if (what == RIVAL) { rival_over(how); return; }
     if (what == PHARAOH) { pharaoh_over(how); return; }
     if (what == CHALLENGE) {
         u32 i = b->challenge;

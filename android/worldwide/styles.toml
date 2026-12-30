@@ -46,6 +46,13 @@
 "The Shadow's Invitation" = "control"
 "Destiny's Meeting" = "defensive"
 
+[rival]             # by its name in rival.toml
+"The Unknown" = "aggressive"
+"A Worthy Opponent" = "aggressive"
+"Closing the Gap" = "aggressive control"
+"The Rival's Challenge" = "aggressive control"
+"Beyond Battle City" = "aggressive control"
+
 [boss]
 "Rex Raptor" = "aggressive"
 "Weevil Underwood" = "aggressive"

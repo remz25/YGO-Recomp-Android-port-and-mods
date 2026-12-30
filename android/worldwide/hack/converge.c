@@ -363,7 +363,7 @@ static u32 computer(void) {                                         // -> 1 whil
     case 62: { u32 c = cv->entry; if (c) special_summon(1, &c, 1, 1); cv->computer = 0; cv->phase = 0xFF; return 1; }
     case 65: play_spirit(); cv->computer = 0; cv->phase = 0xFF; return 1;
     case 66: queue_trigger((PILE(1, IN_HAND)[holds(1, BLACK_METAL) - 1] & 0xFFF) | 3 << 21 | 0x22 << 25 | 1u << 31, 0); cv->computer = 0; cv->phase = 0xFF; return 1;
-    case 70: case 71: case 72: mai_plays(cv->computer - 1); cv->computer = 0; cv->phase = 0xFF; return 1;
+    case 70: case 71: case 72: case 82: mai_plays(cv->computer - 1); cv->computer = 0; cv->phase = 0xFF; return 1;
     case 75: case 76: marik_plays(cv->computer - 1); cv->computer = 0; cv->phase = 0xFF; return 1;
     case 77: case 78: case 79: case 80: case 81: bakura_plays(cv->computer - 1); cv->computer = 0; cv->phase = 0xFF; return 1;
     case 73: { u32 i = holds(1, MERMAID), c = i ? PILE(1, IN_HAND)[i - 1] : 0; if (c) send(1, 0xC2, c); cv->entry = c; return 1; }
@@ -886,6 +886,8 @@ u32 spell_condition(Entry *e, Entry *below, u32 other) {
     return 1;
 }
 // The computer tries Pot of Greed first of all, and then these.
+#define MEGAMORPH_ID 0x290
+u32 try_equip(u32 id) { return id == MEGAMORPH_ID && SIDE(1, 0, u16) >= SIDE(0, 0, u16) ? 0 : game_try_spell(id); }        // while it leads, that would halve its own monster
 u32 try_spell(u32 id) {
     if (game_try_spell(id)) return 1;
     if (bond_worth() && game_try_spell(card_id(POWER_BOND))) return 1;

@@ -194,6 +194,7 @@ static u32 is_reached(const Title *t) {
     case BY_ATTRIBUTES: return counted_kind(T_ATTRIBUTE) >= t->need;
     case BY_TYPES: return counted_kind(T_TYPE) >= t->need;
     case BY_PHARAOH: return legacy();
+    case BY_RIVAL: return mo->rival >= t->need;
     case BY_MASTER: return mo->masters >> (t->need - 1) & 1;
     }
     return 0;
@@ -261,7 +262,7 @@ static void counting_ends(u32 ours, u32 tournament, u32 duelist) {
     cd->live = 0;
     if (tournament) cd->match[C_TOURNAMENTS]++;
     settle_counts();
-    if (cd->match[C_DUELS]) pg->met |= 1u << (duelist & 31);
+    if (cd->match[C_DUELS] && duelist) pg->met |= 1u << (duelist & 31);
     if (ours) add_card_wins(cd->card_wins), add_counts(cd->match, cd->feats);
     else { pg->promised_day = TODAY; for (u32 i = 0; i < COUNTS; i++) pg->promised[i] += cd->match[i]; for (u32 i = 0; i < 8; i++) pg->card_promised[i] += cd->card_wins[i]; pg->promised_feats |= cd->feats; }
     progress_store();

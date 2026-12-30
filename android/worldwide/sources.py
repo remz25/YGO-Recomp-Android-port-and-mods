@@ -2,7 +2,7 @@
 import os, struct, sys, tomllib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-KINDS = ["booster", "shop", "boss", "convergence", "single", "challenge", "exclusive", "themed", "quest", "starter", "hidden", "mix", "test", "password", "event", "once", "master"]
+KINDS = ["booster", "shop", "boss", "convergence", "single", "challenge", "exclusive", "themed", "quest", "starter", "hidden", "mix", "test", "password", "event", "once", "master", "rival"]
 WHEN = ["always", "owns", "points", "everybody", "everybody_10", "saturdays", "special_10", "in_a_row", "monday", "copies", "half", "chance"]
 KNOWN = {}                                                          # (kind, which): card numbers
 RESULT = {}                                                         # for the tests
@@ -47,7 +47,7 @@ def catalogue(rom, put, string, ids, card, number, names, texts, last, width):
         for n in cards:
             if n in of: of[n].append(KINDS.index(kind) << 10 | which)
             else: sys.exit(f"{kind} {which} gives out card {n}, which nobody can own.")
-    order = ("event", "once", "master", "themed", "quest", "boss", "challenge", "hidden", "shop", "convergence", "single", "mix", "exclusive", "booster", "password", "starter", "test")
+    order = ("event", "once", "master", "rival", "themed", "quest", "boss", "challenge", "hidden", "shop", "convergence", "single", "mix", "exclusive", "booster", "password", "starter", "test")
     first, flat = [0], []
     for n in range(last + 1):
         flat += sorted(of.get(n, []), key=lambda s: (order.index(KINDS[s >> 10]), s)); first.append(len(flat))

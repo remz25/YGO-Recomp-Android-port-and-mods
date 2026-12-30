@@ -25,6 +25,12 @@
         .word   toon_world, has_toon, comes_as_toon, goes_direct, toon_target, other_world, world_leaves, snatch_same, snatch_owner, snatch_ways, snatch_choice, snatch_gone
 @ bakura.c
         .word   room_for_letter, board_speaks, all_spoken, tributable, step_choice, step_choice_2, step_choice_3, attack_declared, computer_sets, pile_opens
+@ converge.c
+        .word   try_equip
+@ mai.c
+        .word   tornado, tornado_choice
+@ elements.c
+        .word   battle_scene, battle_cards
 
 @ The card view, 0x0800F25C: r0 = the card's stat word, r5 = the mask of its Type; -> r3 = the Type whose name is written. Attribute 7 is a God: Divine-Beast.
         .thumb_func
@@ -270,6 +276,38 @@ add_scaled_hook:
         lsls    r1, r1, #16
         lsrs    r4, r1, #16
         bx      r12
+
+@ 0x08016978 calls 0x08070778, which lays the scene of a battle out: r0 = the card on the left, r1 = on the right
+        .thumb_func
+battle_cards:
+        push    {r0, r1, r2, lr}
+        bl      blow_cards
+        pop     {r0, r1, r2, r3}
+        mov     lr, r3
+        ldr     r3, =0x08070778 | 1
+        bx      r3
+        .pool
+@ 0x080169A2 calls 0x08070B48, a step of it: r0 = the ATK on the left, r1 = on the right, r2 = flags; -> 0: it goes on
+        .thumb_func
+battle_scene:
+        push    {r0, r1, r2, lr}
+        bl      blow
+        movs    r3, r0
+        pop     {r0, r1, r2}
+        cmp     r3, #0
+        bne     1f
+        bl      2f
+        push    {r0}
+        bl      blow_drawn
+        pop     {r0, r1}
+        bx      r1
+1:      bl      blow_drawn
+        movs    r0, #0
+        pop     {r1}
+        bx      r1
+2:      ldr     r3, =0x08070B48 | 1
+        bx      r3
+        .pool
 
 @ 0x080896B0: once a frame sprites and layers go to the screen.
         .thumb_func

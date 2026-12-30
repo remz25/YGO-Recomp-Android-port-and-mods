@@ -140,6 +140,16 @@ def skyline():
     for x, y in ((3, 4), (14, 6), (26, 3), (10, 1)): p.poly("a0b0e0", [(x, y), (x + 1, y), (x + 1, y + 1), (x, y + 1)])
     return p.on(im)
 
+def sword(p, x, y, u, v, light, dark, grip, wide=1.6):              # from the pommel to the tip
+    l = math.hypot(u - x, v - y); a, b = (u - x) / l, (v - y) / l; q = lambda s, t: (x + a * s - b * t, y + b * s + a * t)
+    p.poly(dark, [q(l * .3, -wide), q(l * .88, -wide), q(l, 0), q(l * .88, wide), q(l * .3, wide)]).poly(light, [q(l * .3, -wide), q(l * .88, -wide), q(l, 0), q(l * .3, 0)])
+    return p.line(grip, [q(0, 0), q(l * .28, 0)], wide * 1.3).line(grip, [q(l * .28, -wide * 2.4), q(l * .28, wide * 2.4)], 1.4)
+@mat
+def blades():
+    im = field(32, 32, ramp("101a40", "1a2858", n=2), lambda x, y: ((x - y) // 8 % 2) * .6); p = Pen(32, 32, True)
+    p.line("7c1c24", [(0, 0), (32, 0)], 2).line("7c1c24", [(0, 0), (0, 32)], 2)
+    sword(p, 5, 27, 26, 5, "c0c8d8", "7c88a4", "b89040"); sword(p, 27, 27, 6, 5, "c0c8d8", "7c88a4", "b89040"); return p.on(im)
+
 
 # ---- backs: one picture each, in 11 colours beside black, white and two greys ----
 @back
@@ -217,6 +227,12 @@ def skyline():
                 if (i * 5 + j * 3) % 7 < 5: p.poly("f0b840", [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)])
     for x, y in ((2, 3), (6, 7), (3, 11), (8, 2)): p.poly("ffffff", [(x, y), (x + 1, y), (x + 1, y + 1), (x, y + 1)])
     return p.on(field(19, 27, ramp("101440", "202860", "403878", "704880", n=4), lambda x, y: y / 27))
+
+@back
+def rival():                                                        # a sword, and a mark where a name should be
+    p = Pen(19, 27); p.poly("a02028", [(0, 0), (19, 0), (19, 4), (0, 23)]); sword(p, 3, 24.5, 16.6, 2.4, "f0f4ff", "98a8c8", "d8a838", 1.7)
+    p.disc("101830", 9.5, 14.5, 5.2).ring("d8a838", 9.5, 14.5, 5.2, 1)
+    return p.shape("ffffff", lambda d, at: d.arc([at(7, 11), at(12, 15.6)], 180, 450, 255, int(1.3 * Z))).line("ffffff", [(9.5, 15), (9.5, 16.6)], 1.2).disc("ffffff", 9.5, 18, .7).on(glow(("0c1434", "182450", "28386c"), 3))
 
 
 if __name__ == "__main__":

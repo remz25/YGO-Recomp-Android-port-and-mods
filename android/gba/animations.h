@@ -8,6 +8,10 @@ enum { STRIKE = 8, STAGGER = 4, LENGTH = 50, DRAWINGS = 10, SAME_CARD = 120, CAL
 #define BLEND R16(0x04000050)
 #define ALPHA R16(0x04000052)
 
+#ifndef NOT_NOW
+#define NOT_NOW 0                                               // ../worldwide/hack/pictures.c: the scene of a battle draws for itself
+#endif
+
 static void send(volatile void *to, const void *from, u32 words) {      // DMA 3
     volatile u32 *dma = (volatile u32 *)0x040000D4;
     dma[0] = (u32)from; dma[1] = (u32)to; dma[2] = 0x84000000 | words;
@@ -270,7 +274,7 @@ static int raigeki_dark(int t) {
 void after_upload(void) {
     static const s8 way[7][2] = {{-26, -37}, {17, -30}, {-9, -41}, {29, -34}, {5, -27}, {-18, -32}, {11, -39}};    // sparks, in 30 frames
     Effect *x = &S.fx;
-    if (S.magic != MAGIC || !x->on || SPRITE_COUNT) return;
+    if (S.magic != MAGIC || !x->on || NOT_NOW || SPRITE_COUNT) return;
     const int t = S.frame + 1 - x->started;
     if (x->film) { film_sprites(t); return; }
     if (t < LENGTH) fx_field(raigeki_dark(t));

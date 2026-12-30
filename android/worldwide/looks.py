@@ -66,7 +66,7 @@ def lay(rom, field, masters, quests, themed):
         while len(pool) % 4: pool.append(0)
         a = len(pool); pool.extend(b); return 0x8000000 + AT + head + a
     string = lambda s: put(s.encode("latin1") + b"\0")
-    KIND = {"rank": 0, "pharaoh": 1, "master": 2, "quest": 3, "themed": 4, "champion": 5, "ladder": 6}
+    KIND = {"rank": 0, "pharaoh": 1, "master": 2, "quest": 3, "themed": 4, "champion": 5, "ladder": 6, "rival": 7}
     def by(l):
         (k, v), = l["by"].items()
         if (k == "master" and v >= masters) or (k == "quest" and v >= quests) or (k == "themed" and max(v) >= themed): raise SystemExit(f"{l['name']}: {k} {v} does not exist.")

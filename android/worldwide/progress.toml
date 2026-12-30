@@ -339,3 +339,11 @@ pharaoh = 1
 name = "Master of the Dark Arts"
 text = "Win the Dark Magician's Card Master duel."
 master = 1                                                         # its place in masters.toml, from 1 on
+[[title]]
+name = "Worthy Rival"
+text = "Beat the Nameless Duelist four times."
+rival = 4                                                           # stages of rival.toml
+[[title]]
+name = "Beyond Battle City"
+text = "Beat the Nameless Duelist's last deck."
+rival = 5
