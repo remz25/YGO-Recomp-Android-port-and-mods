@@ -647,3 +647,7 @@ The cards are in `hack/nameless.c`. The two Luster Dragons are Normal Monsters. 
 - Black Luster Soldier - Envoy of the Beginning cannot be brought back from the Graveyard at all. Kycoo stops its Summon, as in the real game.
 - Twin-Headed Behemoth comes back once per duel and player, not once for each copy.
 - The computer had never played Dark Magic Curtain and Nobleman of Extermination by itself; now it does (`nameless_spell`).
+
+Seven more people wait in `portraits.py` (`seven_dark`, `_earth`, `_light`, `_water`, `_wind`, `_fire`, `_leader`), drawn small from the player's own characters by `portraits/draw.py --seven`. Nobody in the game uses them yet: their decks are still to come.
+
+Full run of 0.23: 496 parts, 2892 checks passed, 5 failed: three parts read their result before the new, longer attack scene was over (`test_animations.py`, `test_toons.py`); they wait longer now and pass.

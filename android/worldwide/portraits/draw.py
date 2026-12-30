@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Makes the portraits of the Nameless Duelist (160x96, 127 colours at most, magenta = nothing there) from three large pictures of the same pose on magenta.
-usage: draw.py calm.png grin.png angry.png        (the build needs only the results: rival_1.png to rival_3.png)"""
+usage: draw.py calm.png grin.png angry.png        (the build needs only the results: rival_1.png to rival_3.png)
+       draw.py --seven dark.png earth.png light.png water.png wind.png fire.png leader.png        the duelists of the elements: seven_<name>.png"""
 import os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -39,7 +40,15 @@ def portrait(body, head):
             for x0, y0, x1, y1 in ((655, 342, 710, 376), (788, 342, 838, 374)):
                 p = a[y0:y1, x0:x1]; dark = (p.max(2) < 150) & (p.max(2) - p.min(2) < 45) & (p.max(2) > 45); p[dark] = p[dark] * (1.25, .85, .7)
             im = Image.fromarray(a.clip(0, 255).astype("uint8"))
-    im = one_card(im); a = np.asarray(im).astype(int)
+    return finish(one_card(im), LEFT, TOP, SCALE, tune)
+
+
+def element(path):                                                  # one of the seven duelists: their picture as it is, only smaller
+    return finish(Image.open(path).convert("RGB"), 768 - W * 7.1 / 2, 4, 7.1, lambda a, gone: ((a.astype(float) - 128) * 1.08 + 134).clip(0, 255) * ~gone[..., None])
+
+
+def finish(im, LEFT, TOP, SCALE, tune):
+    a = np.asarray(im).astype(int)
     gone = (a[..., 0] > 150) & (a[..., 2] > 150) & (a[..., 1] < 90)
     keep = Image.fromarray((~gone * 255).astype("uint8")).filter(ImageFilter.MinFilter(5))
     rgb = Image.fromarray(np.where(np.asarray(keep)[..., None] > 0, tune(a, gone), 0).astype("uint8"))
@@ -57,5 +66,8 @@ def portrait(body, head):
 
 HEADS = {}
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--seven"]:
+        for f, n in zip(sys.argv[2:], ("dark", "earth", "light", "water", "wind", "fire", "leader")): element(f).save(os.path.join(HERE, f"seven_{n}.png"))
+        sys.exit()
     for i, f in enumerate(sys.argv[1:4]): HEADS[f] = f"rival_{i + 1}.png"
     for f, n in HEADS.items(): portrait(sys.argv[1], f).save(os.path.join(HERE, n))

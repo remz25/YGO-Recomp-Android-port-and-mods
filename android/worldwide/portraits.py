@@ -4,14 +4,14 @@ A person of the game (table 0x2292F0, 39 of them, no check of the number): backg
 import os, struct
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
-AT, LIMIT, TABLE, USES, OWN = 0xDB0000, 0xDD0000, 0x2292F0, (0x1258, 0x16F8), 39
+AT, LIMIT, TABLE, USES, OWN = 0xDB0000, 0xDE0000, 0x2292F0, (0x1258, 0x16F8), 39
 W, H, X, Y = 160, 96, 40, 0
 # (x, y, wide, high) of the picture -> place in the sheet of 128x128; and shape and size of the hardware
 PIECES = [(0, 0, 64, 64, 0, 0), (64, 0, 64, 64, 64, 0), (0, 64, 64, 32, 0, 64), (64, 64, 64, 32, 64, 64), (128, 0, 32, 32, 0, 96), (128, 32, 32, 32, 32, 96), (128, 64, 32, 32, 64, 96)]
 SHAPE = {(64, 64): (0, 3), (64, 32): (1, 3), (32, 32): (0, 2)}
 MIDDLE = 48, 47                                                     # twice the middle of that card: the point round which its halves are alike
 CARD, CARD_AT = 18, (28, 68)                                         # whose card he holds (Bakura's), and where its middle is in our picture
-PEOPLE = [("rival_1", 2), ("rival_2", 2), ("rival_3", 2)]            # and whose background they stand before
+PEOPLE = [("rival_1", 2), ("rival_2", 2), ("rival_3", 2), *(("seven_" + n, 2) for n in ("dark", "earth", "light", "water", "wind", "fire", "leader"))]            # and whose background they stand before
 
 
 def card(rom):
@@ -59,7 +59,7 @@ def lay(rom):
     for name, place in PEOPLE:
         im = Image.open(os.path.join(HERE, "portraits", name + ".png")).convert("RGB"); word = lambda c: c[0] >> 3 | c[1] >> 3 << 5 | c[2] >> 3 << 10
         if im.size != (W, H): raise SystemExit(f"{name}: {W}x{H} pixels.")
-        for (x, y), c in held.items():                              # behind the hand
+        for (x, y), c in held.items() if name.startswith("rival") else ():                              # behind the hand
             x += CARD_AT[0]; y += CARD_AT[1]
             if 0 <= x < W and 0 <= y < H and word(im.getpixel((x, y))) == 0x7C1F: im.putpixel((x, y), tuple((c >> k & 31) << 3 for k in (0, 5, 10)))
         colours = sorted({word(c) for _, c in im.getcolors(99999)} - {0x7C1F})
