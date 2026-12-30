@@ -13,7 +13,7 @@ from test_magician import through, nowhere, spot, up
 from test_mai import standing, defends, dead
 from test_wwe import check
 from test_masters import name_of
-from test_joey import state, lp, settle, offered
+from test_joey import state, lp, settle, offered, equip
 T.NET = True
 
 METAL, CAPTAIN, BOUNDER, LUSTER, LUSTER_2, LORD, CAVE, BEHEMOTH, SPEAR, FLUTE, BREAKER, COMMANDER, ENVOY, LADY, REAPER = range(1197, 1212)
@@ -23,7 +23,7 @@ VALUES = {METAL: (2800, 2400, 2, 1, 10), CAPTAIN: (1200, 400, 5, 15, 3), BOUNDER
 def start(): d = Duel(later=True); learn(d); return (d, d.g, *small(2))
 def their(g, h=(), gr=(), deck=(22,) * 9): pile(g, 1, HAND, list(h)); pile(g, 1, GRAVE, list(gr)); pile(g, 1, DECK, list(deck)); pile(g, 0, DECK, [22] * 9); g.run(4)
 def answer(d, yes=True):                                            # the next question
-    g = d.g; g.until(lambda: message(g), "", 40, 15); g.shot()
+    g = d.g; g.until(lambda: message(g), "", 60, 15); g.run(40); g.shot()          # once it has slid in
     if not yes: g.press("right", 16)
     g.press("a", 60)
 def pick(d, n=0):                                                   # out of a list, card n; a message may come first
@@ -177,7 +177,7 @@ def reaper():
     d.case([REAPER], [big]); their(g); computer_turn(d); one = REAPER in standing(g); computer_turn(d); check("  one attack in each of two turns: it stays", one and REAPER in standing(g), state(g))
     d.case([REAPER], [big, BLUE]); their(g); computer_turn(d); check("  two attackers of the computer: gone", REAPER in in_pile(g, 0, GRAVE), state(g))
     d.case([REAPER], [], hand=[22]); their(g, [a, b]); battle(d, 0, None); settle(d); check("  a direct attack: 300, and a card of the hand", lp(g, 1) == 7700 and len(in_pile(g, 1, HAND)) == 1 and len(in_pile(g, 1, GRAVE)) == 1, (lp(g, 1), state(g)))
-    d.case([REAPER], [b], hand=[axe, 22]); hand(d, 0, ACTIVATE); g.run(30); g.press("a", 40); to(g, 0, 0, 0); g.press("a", 60); settle(d); check("  chosen as a target: destroyed", REAPER in in_pile(g, 0, GRAVE), state(g))
+    d.case([REAPER], [b], hand=[axe, 22]); hand(d, 0, ACTIVATE); equip(d); check("  chosen as a target: destroyed", REAPER in in_pile(g, 0, GRAVE), state(g))
     d.case([ENVOY], [REAPER, b]); act(d, 0); settle(d, [(1, 0, 1)]); check("  another one is the target: he stays", REAPER in standing(g, 1), state(g))
     d.case([REAPER], [b], hand=[hole, 22]); play(d, 0, ACTIVATE); settle(d); check("  Dark Hole: destroyed", REAPER in in_pile(g, 0, GRAVE), state(g))
     g.sheet("reaper", 6)

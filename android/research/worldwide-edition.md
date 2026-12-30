@@ -652,6 +652,8 @@ Seven more people wait in `portraits.py` (`seven_dark`, `_earth`, `_light`, `_wa
 
 Full run of 0.23: 496 parts, 2892 checks passed, 5 failed: three parts read their result before the new, longer attack scene was over (`test_animations.py`, `test_toons.py`); they wait longer now and pass.
 
+Full run of 0.25: 540 parts, 3196 checks passed, 2 failed, both in `test_nameless.py`: the test pressed "right" before D.D. Warrior Lady's question had slid in, and closed the Axe of Despair's message without choosing a monster. It waits and chooses now; both cards do what they should. The game did not have to be changed.
+
 ## The Vagabonds (0.25)
 
 Seven duelists of the player's own making (`worldwide/vagabonds.toml`, `hack/vagabonds.c`, `test_vagabonds.py`): Kai, Blaze, Zephyr, Noctis, Sol and Rocco, one for each attribute, and Ryker, who leads them and appears once all six were beaten.
