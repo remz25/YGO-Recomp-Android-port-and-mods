@@ -12,7 +12,7 @@ name = "The Unknown"
 place = 5                                                           # a street
 portrait = "rival_1"
 dp = 300
-say = "Oh, you're a duelist too? I've been looking for someone worth challenging. My name? That doesn't matter. How about we find out what we're both made of?"
+say = "Names? Who's got time for that? Let's duel!"
 won = "Not bad at all. I didn't expect that. Take these cards, you'll get some use out of them. I need to go and rebuild my deck. We'll meet again."
 lost = "Good duel. You have something, I can tell. Keep at it. I'll be around."
 
