@@ -148,7 +148,7 @@ def computer():                                                     # in its own
         if V.message(g): g.press("down", 12)
         g.press("a", 60)
         for _ in range(1500):
-            if on(g):
+            if on(g) and g.u8(0x020182AC) != 3:                     # not the element of an attack that follows
                 seen += 1; films.add(film(g))
                 if seen % 12 == 6: g.shot()
             elif V.phase(g)[0] == 0 and seen: break
