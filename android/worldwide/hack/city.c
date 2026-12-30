@@ -17,6 +17,7 @@ struct City {
     const struct Master *master; u32 masters;
     const void *sanctuary;                                          // the duel field under Dark Sanctuary
     const struct ThemedDuel *rival; u8 rivals, rival_every; u16 rival_again; const u16 *rival_pool; u32 rival_decks;            // rival.c
+    const struct Vagabond *vagabond; u16 vagabonds, vagabond_first, vagabond_again, spare_4;                                   // vagabonds.c
     const struct Catalogue *catalogue;                              // the last one: make_wwe.py fills it in when everything else is laid down
 };
 #define city (data->city)

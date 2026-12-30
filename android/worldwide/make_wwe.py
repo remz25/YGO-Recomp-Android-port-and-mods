@@ -16,7 +16,7 @@ import make_gba
 import animations, boxes, elements, stats
 import sources
 import opponents, opening, looks, portraits
-CODE, CODE_LIMIT, DATA, END = 0xD60000, 0xD90000, 0xBD0000, 0xC00000      # CODE: hack/wwe.ld
+CODE, CODE_LIMIT, DATA, END = 0xD60000, 0xDA0000, 0xBD0000, 0xC00000      # CODE: hack/wwe.ld
 ICON = 0xD5FF00                                                    # the DIVINE icon of the duel, in front of CODE
 OUT = 74 - 9 - 14                                                   # the routines of magician.c in `rest`
 OPENING = 4 * 69                                                    # where hack/stubs.s lists the routines of the opening
@@ -158,7 +158,7 @@ def patch(rom):
     if bytes(rom[CODE:CODE_LIMIT]).strip(b"\0\xff"): sys.exit("The space for the code is not free.")
     rom[CODE:CODE + len(code)] = code
     day_begins, map_step, map_chosen, map_duel_over, make_deck, make_our_pack, new_game, speech_, background = struct.unpack_from("<9I", code)
-    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<110I", code, 36)
+    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<114I", code, 36)
 
     def pointer(at, old, new):
         assert u32(at) == old, hex(at)
@@ -249,6 +249,7 @@ def patch(rom):
     call(0x6CC56, 0x1219C, far(rest[OUT + 35]))                      # the computer wants to Set a card
     assert u16(0x25B8C) == 0xE2F8 and rom[0x25B48:0x25B4C] == bl(0x25B48, far(fusion_action)); struct.pack_into("<H", rom, 0x25B8C, 0xE000 | (0x25B48 - 0x25B8C - 4) >> 1 & 0x7FF)      # Activate, elsewhere than in the hand or on the field: the Graveyard, by the way of Fusion
     assert [number[c] for c in ("Destiny Board", 'Spirit Message "I"', 'Spirit Message "L"', 'Spirit Message "N"', 'Spirit Message "A"', "Dark Necrofear", "Yami")] == [68, 364, 365, 366, 367, 503, 991], "converge.c: BOARD"
+    calls(0x6710, rest[OUT + 45], 1); calls(0x5238, rest[OUT + 46], 2); calls(0x66B4, rest[OUT + 47], 2, far_keeping); calls(0x6D0C, rest[OUT + 48], 3)      # the map: hack/vagabonds.c
     call(0x6B542, 0x67B44, far(rest[OUT + 43]))                      # the limits, for the computer's deck: hack/rival.c
     # ---- Toons, hack/toons.c ----
     calls(0x11B98, rest[OUT + 15], 7)                                # is Toon World there? Toon Kingdom too
@@ -570,8 +571,14 @@ def duel_data(rom, config, duelists, card, ids, string, put, speech, first, limi
         if sum(n for c, n in q["cards"].items() if word(c) >> 18 & 3 != 2 or word(c) >> 20 & 31 > 20) != 40: sys.exit(f"{q['name']}: 40 cards.")
         who += duel({**v["stage"][0], "name": q["name"], "deck": q["cards"], "opponent": v["music"], "speaker": v["stage"][0]["portrait"], "text": ""}, False, "rival")
     sources.note("rival", 0, pool)
+    g = tomllib.load(open(os.path.join(HERE, "vagabonds.toml"), "rb")); played |= set(g["tested"]); strangers = b""; there = [q for q in g["vagabond"] if "cards" in q]
+    if len(g["vagabond"]) != 7 or there != g["vagabond"][:len(there)] or len(there) < 6: sys.exit("vagabonds.toml: six and the leader, who may still be without cards.")
+    for q in there:
+        if width(rom, q["name"]) > 80: sys.exit(f"{q['name']}: too long for the map.")
+        strangers += duel({**q, "deck": q["cards"], "opponent": g["music"], "speaker": q["portrait"], "text": ""}, False, "rival" if q is there[-1] and len(there) == 7 else "themed") + struct.pack("<I2H", put(portraits.face(q["portrait"])), say(q["portrait"], q["again"], q["place"]), 0)
+    strangers = struct.pack("<I4H", put(strangers), len(there), g["first"], g["again"], 0)
     return (struct.pack("<I2BH", put(duels), len(t["duel"]), 0, opens) + struct.pack("<I", put(pharaoh)), struct.pack("<2I", put(out), len(masters)),
-            struct.pack("<I2BH2I", put(who), len(v["stage"]), v["every"], v["again"], ids(pool), len(v["deck"])), said)
+            struct.pack("<I2BH2I", put(who), len(v["stage"]), v["every"], v["again"], ids(pool), len(v["deck"])) + strangers, said)
 
 
 def progress_data(rom, string, put, card, ids, number, new):
@@ -625,8 +632,8 @@ def progress_data(rom, string, put, card, ids, number, new):
         track(q["name"], [[len(l), q["dp"], packs[q["pack"]]]], 5, 0, ids(l))
     if count > 64: sys.exit("64 tracks at most.")
     feats = b"".join(struct.pack("<2IH2B", fits(f["name"], 131), fits(f["text"], 220), f["dp"], 3 if f.get("hidden") else ["Bronze", "Silver", "Gold"].index(f["tier"]), packs[f["pack"]] if "pack" in f else 0) for f in t["feat"])
-    if [f["name"] for f in t["feat"]][16:18] != ["One Tribe", "The Impossible Comeback"] or len(t["feat"]) != 32: sys.exit("feats: the order is that of hack/progress.c.")
-    ways = ["level", None, "champion", "tournaments", "dragons", "bosses", "pharaoh", "unique", "attributes", "types", "master", "rival"]
+    if [f["name"] for f in t["feat"]][16:18] != ["One Tribe", "The Impossible Comeback"] or len(t["feat"]) != 38: sys.exit("feats: the order is that of hack/progress.c.")
+    ways = ["level", None, "champion", "tournaments", "dragons", "bosses", "pharaoh", "unique", "attributes", "types", "master", "rival", "vagabond"]
     titles = b""
     for q in t["title"]:
         by = next(k for k in q if k in ways or k in counts)

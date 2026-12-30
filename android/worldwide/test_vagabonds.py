@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""The Vagabonds (vagabonds.toml, hack/vagabonds.c) in an emulator (mGBA): where they stand, what the map shows, what they say and play, the save.
+usage: test_vagabonds.py <finished .gba> <saved game> [parts] [--pictures folder]        parts: see PARTS at the end"""
+import collections, os, struct, sys, tomllib
+import test_wwe as T
+from test_wwe import *
+from test_quests import name_of
+from test_progress import record
+from test_economy import blk
+from test_pharaoh import P_NEWS
+V = tomllib.load(open(os.path.join(T.HERE, "vagabonds.toml"), "rb")); P = tomllib.load(open(os.path.join(T.HERE, "progress.toml"), "rb")); WHO = V["vagabond"]; HERE_ = [q for q in WHO if "cards" in q]
+VAGABOND, KIND, MAP = 14, 5, 0x0201F8B0                             # playing, hack/wwe.c; a kind of the map's own list
+
+
+def game(day=3, won=(), lost=(), **k):
+    full = lambda l: [*l, *[0] * 7][:7]
+    return T.Game(day, blk=blk(**{**dict(victories=30), **k}), more=record(), events=dict(won=full(won), lost=full(lost), rival_at=1 << 20))
+def rows(g, p): return [k for k in g.read(MAP + 0xABA + 8 * p, 6)]
+def places(g): return [p for p in range(14) if KIND in rows(g, p)]
+def where(day):                                                     # as place_today() in hack/vagabonds.c
+    step = (1, 3, 5, 9, 11, 13)[day % 6]; return [(day * 5 + (day // 7 + 1) * 3 + i * step) % 14 for i in range(7)]
+def go(g, i):
+    """Before number i of the list: his place is made the player's by a day on which he is there. -> through what the map shows, to his row"""
+    g.press("a", 60); r = rows(g, 0); g.until(lambda: (g.u8(MAP + 0xB29) & 7) == r.index(KIND) + 1, "down", 4, 20); g.run(30); g.shot()
+def day_of(i, more=lambda day: True):                               # on which the player, who begins at place 0, finds him right there
+    return next(d for d in range(3, 200) if where(d)[i] == 0 and 1 <= d % 7 <= 5 and more(d))
+def meets(i, **k):
+    g = game(day_of(i), **k); g.map(); n = g.day(); go(g, i); g.press("a", 40); return g, n
+def names(g): return bytes(g.read(g.u32(0x0202E000 + 0), 1))
+def brought(won):                                                   # DP of the feats these victories stand for, and of the duel itself
+    six = sum(w > 0 for w in won[:6]); done = (six > 0, six > 2, six > 5, won[6] > 0, sum(won) >= 20, min(won) > 2)
+    return P["duel"] + sum(f["dp"] for f, d in zip(P["feat"][32:], done) if d)
+def into(g): g.run(60); g.shot(); return g.until(g.dueling, "a", 200, 12)
+def after(g, i, what): return g.until(lambda: (g.behind() or {}).get(what, [0] * 7)[i], "", 60, 20)
+
+
+def stand(part):
+    """Six different places a day, others the next day; on the game's own special days nobody of its own is pushed away."""
+    days = list(range(2 + part, 44, 4)); all_ = collections.defaultdict(set)
+    for day in days:
+        g = game(day); g.map(); d = g.u16(0x02011C20 + 0x2150); got = places(g); want = sorted(where(d)[:6])
+        busy = [p for p in want if p not in got]
+        check(f"day {d}: they are where they should be", set(got) <= set(want) and all(len([k for k in rows(g, p) if k]) > 2 and rows(g, p)[2] != KIND for p in busy), (got, want, [rows(g, p) for p in busy]))
+        if busy: print("       taken by an encounter:", [(p, rows(g, p)) for p in busy])
+        check("  the game's own two rows are untouched", all(rows(g, p)[0] in (1, 2, 3) and rows(g, p)[1] for p in range(14)))
+        for i, p in enumerate(where(d)[:6]): all_[i].add(p)
+    check("over the days each is at many places", min(len(v) for v in all_.values()) >= 5, {i: len(v) for i, v in all_.items()})
+
+
+def leader():
+    """He waits for the six, and for his deck."""
+    for won in ((1, 1, 1, 1, 1, 0), (1, 1, 1, 1, 1, 1)):
+        g = game(day_of(6, lambda d: True), won=won); g.map(); there = KIND in rows(g, 0); want = all(won) and len(HERE_) == 7
+        check(f"{sum(won)} of six beaten: the leader is {'there' if want else 'not there'}", there == want, rows(g, 0)); g.shot()
+    g.sheet("vagabonds_leader", 2)
+
+
+def duel(i):
+    """The way to the duel and what a victory brings."""
+    q = HERE_[i]; old = [1] * 6 + [0] if i == 6 else [0] * 7; g, n = meets(i, won=old, dp=100); g.run(200); g.shot(); check(f"{q['name']}: speaks", g.block()["playing"] == VAGABOND, g.block()["playing"]); ok = into(g); names_ = collections.Counter(q["cards"])
+    def has():
+        piles = [x for at, k in ((0x684, 2), (0x7C4, 3), (0x904, 4), (0xA44, 5)) for x in struct.unpack("<%dI" % g.u8(SIDE(1) + k), g.read(SIDE(1) + at, 4 * g.u8(SIDE(1) + k)))]
+        return collections.Counter(name_of(x & 0x7FF) for x in piles + [g.u32(SIDE(1) + 0x28 + 0x94 * k) for k in range(11)] if x & 0x7FF)
+    check("  the duel begins with exactly his deck", ok and any(has() == names_ or g.run(20) for _ in range(12)), (has() - names_, names_ - has())); g.shot()
+    g.end("won"); after(g, i, "won"); m, b = g.behind(), g.block()
+    check("  one victory, for him alone, and his DP", list(m["won"]) == [old[k] + (k == i) for k in range(7)] and not any(m["lost"]) and b["dp"] == 100 + V["first"] + brought(m["won"]) and b["reward"] == 0, (m["won"], m["lost"], b["dp"], b["reward"]))
+    g.run(300); g.shot(); g.map(); check("  one day has passed", g.day() == n + 1, (g.day(), n))
+    p = g.progress(); check("  the duel counts, he is nobody in the records", p["total"][6] == 1 and not p["met"], (p["total"][6], p["met"]))
+    g.sheet(f"vagabonds_{i}", 5)
+
+
+def again():
+    for how, what in (("won", "won"), ("lost", "lost"), ("draw", None)):
+        g, n = meets(1, won=(0, 3), lost=(0, 2), dp=100); g.run(300); g.shot(); into(g); g.end(how); g.until(lambda: g.block()["playing"] == 0, "", 40, 20); g.run(200); m, b = g.behind(), g.block()
+        check(f"met again, {how}: counted, {'DP' if how == 'won' else 'nothing lost'}", (m["won"][1], m["lost"][1]) == (3 + (what == "won"), 2 + (what == "lost")) and b["dp"] == 100 + V["again"] * (how == "won") + brought(m["won"]), (m["won"], m["lost"], b["dp"])); g.shot()
+        g.map(); check("  one day has passed", g.day() == n + 1, (g.day(), n))
+    g, n = meets(1, won=(0, 255), lost=(0, 255)); into(g); g.end("won"); g.until(lambda: g.block()["playing"] == 0, "", 40, 20); check("255 victories: stays there", g.behind()["won"][1] == 255, g.behind()["won"])
+    g, n = meets(0); into(g); h = T.Game(chip=g.chip()); h.map(); check("switched off in the duel: no day, no loss", h.day() == n and not any(h.behind()["lost"]) and h.block()["playing"] == 0, (h.day(), n, h.behind()["lost"]))
+    g.sheet("vagabonds_again", 4)
+
+
+def shown():
+    """The rows beside each other: the game's own keep their names and counts, also after his was chosen; also seen from the place next to it."""
+    g = game(day_of(0), won=(12, 0), lost=(7, 0)); g.map(); g.shot(); g.press("a", 60); g.shot()
+    for _ in range(4): g.press("down", 30); g.shot()
+    g.press("up", 30); g.shot(); g.press("b", 40)
+    for way in ("right", "left", "up", "down"): g.press(way, 50); g.shot(); g.press("a", 50); g.shot(); g.press("b", 40)
+    check("still on the map", g.mode() in ("day", "map"), g.mode())
+    g.press("select", 60); g.shot(); g.press("b", 60); g.run(60); check("back from the overview they are still there", len(places(g)) >= 5, places(g)); g.shot(); g.sheet("vagabonds_shown", 5)
+
+
+def prizes():
+    """Titles and feats: exactly those that the victories stand for; told on a page; also with a save from before that had none."""
+    from test_progress import progress, TITLES
+    first = next(i for i, q in enumerate(P["title"]) if "vagabond" in q); feats = [f["name"] for f in P["feat"]][32:]
+    for won, want in (((0,) * 7, ()), ((0, 1), (0,)), ((1, 0, 2, 0, 1), (0, 1)), ((1,) * 6, (0, 1, 2)), ((1,) * 7, (0, 1, 2, 3)), ((15, 1, 1, 1, 1, 1), (0, 1, 2, 4)), ((3,) * 7, range(6)), ((3,) * 6 + (2,), (0, 1, 2, 3, 4))):
+        won = [*won, *[0] * 7][:7]
+        g = T.Game(3, blk=dict(victories=80), more=record(**{**T.NOTHING_LEFT, "titles": T.ALL & ~(127 << first), "titles_told": T.ALL & ~(127 << first)}), events=dict(won=won, rival_at=1 << 20)); g.until(lambda: g.page() == P_NEWS, "", 20, 10); g.run(40); g.shot(); g.map(); g.run(60); g.shot()
+        p = progress(g); titles = [bool(p["titles"] >> first + i & 1) for i in range(7)]
+        check(f"{won}: titles", titles == [bool(w) for w in won], titles); check(f"  feats {[feats[i] for i in want]}", p["feats_2"] == sum(1 << i for i in want), bin(p["feats_2"]))
+    dp = sum(f["dp"] for f in P["feat"][32:]); check("  and what they are worth", p["milestones"] == sum(P["feat"][32 + i]["dp"] for i in want), (p["milestones"], dp))
+    g.sheet("vagabonds_prizes", 6)
+
+
+def through(i, k):
+    """A whole duel against that deck; the player only draws, with 30000 Life Points."""
+    import test_opponents as O
+    q = HERE_[i]; g = game(day_of(i), won=[int(i == 6)] * 6); g.map(); g.run(37 * k); go(g, i); g.press("a", 40); check(f"{q['name']}: the duel begins", into(g)); g.run(13 * k); O.through(g, q["name"])
+
+
+PARTS = {**{f"leader{k}": lambda k=k: through(6, k) for k in range(1, 5)}, **{f"stand{i}": lambda i=i: stand(i) for i in range(4)}, "leader": leader, **{f"duel{i}": lambda i=i: duel(i) for i in range(len(HERE_))}, "again": again, "shown": shown, "prizes": prizes,
+         **{f"through{i}": lambda i=i: through(i, 0) for i in range(len(HERE_))}}
+if __name__ == "__main__": T.main(__doc__, PARTS)

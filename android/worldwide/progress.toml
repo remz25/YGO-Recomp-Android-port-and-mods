@@ -267,6 +267,37 @@ name = "Patient Hand"
 tier = "Gold"
 text = "Win with three attacks or fewer."
 dp = 500
+# the Vagabonds: vagabond_feats() in hack/progress.c goes by this order
+[[feat]]
+name = "Street Smart"
+tier = "Bronze"
+text = "Beat one of the Vagabonds."
+dp = 250
+[[feat]]
+name = "Against the Elements"
+tier = "Silver"
+text = "Beat three different Vagabonds."
+dp = 400
+[[feat]]
+name = "Master of Six"
+tier = "Gold"
+text = "Beat all six Vagabonds of the elements."
+dp = 600
+[[feat]]
+name = "Leader of None"
+tier = "Gold"
+text = "Beat Ryker, who leads the Vagabonds."
+dp = 1000
+[[feat]]
+name = "Part of the Crew"
+tier = "Silver"
+text = "Win 20 duels against the Vagabonds."
+dp = 500
+[[feat]]
+name = "Nothing Left to Prove"
+tier = "Gold"
+text = "Beat every Vagabond three times."
+dp = 1000
 
 
 # ---------------------------------------------------------------- titles: one can be worn; none can be bought. Order: as with the feats.
@@ -347,3 +378,31 @@ rival = 4                                                           # stages of 
 name = "Beyond Battle City"
 text = "Beat the Nameless Duelist's last deck."
 rival = 5
+[[title]]
+name = "Tide Turner"
+text = "Beat Kai of the Vagabonds."
+vagabond = 1                                                  # place in vagabonds.toml
+[[title]]
+name = "Flame Breaker"
+text = "Beat Blaze of the Vagabonds."
+vagabond = 2
+[[title]]
+name = "Storm Chaser"
+text = "Beat Zephyr of the Vagabonds."
+vagabond = 3
+[[title]]
+name = "Shadow Walker"
+text = "Beat Noctis of the Vagabonds."
+vagabond = 4
+[[title]]
+name = "Light Bearer"
+text = "Beat Sol of the Vagabonds."
+vagabond = 5
+[[title]]
+name = "Wall Crusher"
+text = "Beat Rocco of the Vagabonds."
+vagabond = 6
+[[title]]
+name = "King of the Streets"
+text = "Beat Ryker of the Vagabonds."
+vagabond = 7

@@ -79,3 +79,32 @@ def lay(rom):
     if AT + len(out) > LIMIT: raise SystemExit("portraits: too much")
     rom[AT:AT + len(out)] = out
     return {name: OWN + i for i, (name, _) in enumerate(PEOPLE)}
+
+
+FACES = {"seven_dark": (72, 40, 104), "seven_earth": (176, 104, 40), "seven_light": (248, 208, 72), "seven_water": (56, 136, 216), "seven_wind": (72, 176, 88), "seven_fire": (232, 88, 40), "seven_leader": (120, 128, 144)}
+def face(name):
+    """32x32 for the map, as the game shows its duelists there: a white frame with round corners, a colour behind the head. -> 16 colours, 16 tiles row by row"""
+    im = Image.open(os.path.join(HERE, "portraits", name + ".png")).convert("RGB"); back = FACES[name]
+    solid = [(x, y) for y in range(20) for x in range(W) if im.getpixel((x, y)) != (255, 0, 255) and im.getpixel((x, y))[:2] != (248, 0)]
+    mid = (min(x for x, _ in solid) + max(x for x, _ in solid)) // 2; top = min(y for _, y in solid)
+    size = 58; crop = Image.new("RGB", (size, size), back)
+    for y in range(size):
+        for x in range(size):
+            a, b = mid - size // 2 + x, top - 2 + y
+            if 0 <= a < W and 0 <= b < H:
+                c = im.getpixel((a, b))
+                if not (c[0] > 240 and c[1] < 8 and c[2] > 240): crop.putpixel((x, y), c)
+    small = crop.resize((28, 28), Image.LANCZOS).quantize(13, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+    word = lambda c: c[0] >> 3 | c[1] >> 3 << 5 | c[2] >> 3 << 10
+    pixel = {}
+    for y in range(32):
+        for x in range(32):
+            i, j = min(x, 31 - x), min(y, 31 - y); d = min(i, j); corner = i + j
+            if corner < 2: continue                                 # nothing there
+            pixel[x, y] = 0 if d == 0 or corner == 2 else 0x7FFF if d == 1 or corner <= 4 else word(small.getpixel((x - 2, y - 2)))
+    colours = [0x7FFF, 0] + sorted(set(pixel.values()) - {0x7FFF, 0})
+    if len(colours) > 15: raise SystemExit(f"{name}: too many colours for the map.")
+    out = bytearray(32 + 512); struct.pack_into(f"<{len(colours)}H", out, 2, *colours)
+    for (x, y), c in pixel.items():
+        at = 32 + 32 * (y // 8 * 4 + x // 8) + y % 8 * 4 + x % 8 // 2; out[at] |= (1 + colours.index(c)) << (4 * (x & 1))
+    return bytes(out)

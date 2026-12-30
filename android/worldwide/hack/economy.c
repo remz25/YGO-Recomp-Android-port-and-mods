@@ -322,6 +322,7 @@ static void economy_leave(void) {
 #include "duels.c"
 #include "masters.c"
 #include "rival.c"
+#include "vagabonds.c"
 #include "pharaoh.c"
 
 // ---- the map ----

@@ -8,7 +8,7 @@ typedef struct { u16 at, dp, pack; } Step;                          // pack: + 1
 typedef struct { const char *name; const Step *step; const u16 *cards; u8 steps, kind, what, spare; } Track;
 enum { BRONZE, SILVER, GOLD, HIDDEN };
 typedef struct { const char *name, *text; u16 dp; u8 tier, pack; } Feat;
-enum { BY_LEVEL, BY_COUNT, BY_CHAMPION, BY_TOURNAMENTS, BY_DRAGONS, BY_BOSSES, BY_PHARAOH, BY_UNIQUE, BY_ATTRIBUTES, BY_TYPES, BY_MASTER, BY_RIVAL };
+enum { BY_LEVEL, BY_COUNT, BY_CHAMPION, BY_TOURNAMENTS, BY_DRAGONS, BY_BOSSES, BY_PHARAOH, BY_UNIQUE, BY_ATTRIBUTES, BY_TYPES, BY_MASTER, BY_RIVAL, BY_VAGABOND };
 typedef struct { const char *name, *text; u16 need; u8 by, what; } Title;
 typedef struct { const char *name; const u16 *cards; u8 look, spare[3]; } Exclusive;
 struct Progression {
@@ -35,7 +35,8 @@ typedef struct {
     u8 queue[QUEUE];                                                // pack number n lies at n % QUEUE
     u32 task_from[3]; u16 task_week; u8 tasks, spare_3; u16 tasks_ever, spare_4;                   // events.c: the counters when that week began; one bit for each task done
     u8 card_wins[8], card_promised[8];                              // masters.c: duels won with that card; promised: as above
-    u8 later[128];                                                  // 0
+    u32 feats_2, feats_2_told;                                      // the feats behind the first 32
+    u8 later[120];                                                  // 0
     u32 sum;
 } Progress;
 _Static_assert(sizeof(Progress) == 512, "size");
@@ -51,3 +52,4 @@ typedef struct {                                                    // the duel 
 enum { PURE = 1, HORDE = 2, COMMONS = 4, ELEMENT = 8, TRIBE = 16 };
 typedef struct { u16 unique, attribute[8], type[24]; } Held;        // different cards in the game's save
 #define held ((volatile Held *)0x0202DD00)
+static u32 has_feat(u32 i) { return (i < 32 ? pg->feats : pg->feats_2) >> (i & 31) & 1; }

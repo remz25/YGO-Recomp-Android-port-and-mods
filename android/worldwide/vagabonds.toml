@@ -1,0 +1,77 @@
+# The Vagabonds: hack/vagabonds.c. Six duelists, one for each attribute, who stand on the map like the game's own: a star, their face, their name, victories and defeats.
+# Each day they are at other places; any order. The leader comes once every one of the six was beaten, with a deck of the player's own making.
+first = 500                                                         # DP for the first victory over each
+again = 200                                                         # and for every other one
+music = "Kaiba Seto"                                                # whose music; they are nobody in the records
+# the computer uses these well, though none of the game's own opponents has them (seen in test_vagabonds.py)
+tested = ["Crimson Avenger", "Ember Fox", "UFO Turtle", "Little Chimera", "Molten Destruction", "Volt Manta", "Tornado Bird", "Bladefly", "Giant Trunade", "Maha Vailo", "Millennium Golem", "Moss Golem", "Giant Rat", "Big Shield Gardna", "Milus Radiant", "Lady Assailant of Flames"]
+
+[[vagabond]]
+name = "Kai"
+portrait = "seven_water"
+place = 2
+say = "You're in a hurry. I can tell by your steps. I never hurry. The tide doesn't either, and nobody has ever stopped it. Sit down. Let's duel."
+again = "You came back. The tide always does, too. Let's see if you have learned to swim."
+won = "Hm. I counted every card, and still you found a way through. Well played. Even the sea has to go out sometimes."
+lost = "You fought the water. That's why you sank. Rest, think it over, and come back when you are calm."
+cards = {"Mobius the Frost Monarch" = 2, "Amphibian Beast" = 1, "The Legendary Fisherman" = 2, "Mother Grizzly" = 3, "Penguin Soldier" = 3, "High Tide Gyojin" = 2, "Giant Red Seasnake" = 2, "7 Colored Fish" = 3, "Aqua Madoor" = 2, "Sinister Serpent" = 1, "Umi" = 2, "Dark Hole" = 1, "Fissure" = 2, "Mystical Space Typhoon" = 2, "Monster Reborn" = 1, "Swords of Revealing Light" = 1, "Pot of Greed" = 1, "Tornado Wall" = 1, "Torrential Tribute" = 2, "Trap Hole" = 2, "Mirror Force" = 1, "Dust Tornado" = 1, "Magic Jammer" = 1, "Widespread Ruin" = 1}
+
+[[vagabond]]
+name = "Blaze"
+portrait = "seven_fire"
+place = 6
+say = "Hey, you! Yeah, you! No long talk, no waiting around. I attack, you burn, that's the whole plan! Ready? Too late, I've already started!"
+again = "Back for more? Ha! I love it! My cards are still hot from last time!"
+won = "What?! I had you! One more turn and... argh! Fine. That was the most fun I've had all week. Next time I'll hit even harder!"
+lost = "Boom! That's how it's done! Don't blink next time. Actually, blink. It doesn't make a difference!"
+cards = {"Thestalos the Firestorm Monarch" = 2, "Flame Cerebrus" = 1, "Twin-Headed Fire Dragon" = 1, "Crimson Avenger" = 3, "Darkfire Soldier #1" = 3, "Darkfire Soldier #2" = 3, "Ember Fox" = 3, "Lady Assailant of Flames" = 1, "UFO Turtle" = 3, "Little Chimera" = 1, "Molten Destruction" = 2, "Tremendous Fire" = 2, "Hinotama" = 2, "Ookazi" = 1, "Final Flame" = 1, "Axe of Despair" = 1, "Malevolent Nuzzler" = 1, "Rush Recklessly" = 2, "Raigeki" = 1, "Monster Reborn" = 1, "Heavy Storm" = 1, "Mystical Space Typhoon" = 1, "Change of Heart" = 1, "Pot of Greed" = 1, "Call Of The Haunted" = 1}
+
+[[vagabond]]
+name = "Zephyr"
+portrait = "seven_wind"
+place = 8
+say = "Guess which card I'm holding! Wrong. Guess again! Wrong. You'll never see it coming, that's the best part. Want to play?"
+again = "Oh, it's you! I changed three cards. Or was it none? You'll find out!"
+won = "Hey, that was my trick! You caught the wind, do you know how rare that is? Okay, okay. You win this one."
+lost = "Whoosh! And your monsters were gone! Don't pout. You looked really good right up until the end."
+cards = {"Raiza the Storm Monarch" = 2, "Harpie Queen" = 1, "Harpie's Brother" = 3, "Slate Warrior" = 1, "Volt Manta" = 3, "Blue-Winged Crown" = 3, "Cyber Harpie" = 1, "Flying Kamakiri #1" = 3, "Tornado Bird" = 2, "Bladefly" = 1, "Rising Air Current" = 2, "Mystical Space Typhoon" = 3, "Heavy Storm" = 1, "Giant Trunade" = 1, "Harpie's Feather Duster" = 1, "Raigeki" = 1, "Monster Reborn" = 1, "Pot of Greed" = 1, "Rush Recklessly" = 1, "Icarus Attack" = 2, "Negate Attack" = 2, "Dust Tornado" = 1, "Waboku" = 1, "Trap Hole" = 1, "Magic Cylinder" = 1}
+
+[[vagabond]]
+name = "Noctis"
+portrait = "seven_dark"
+place = 1
+say = "I've been watching you for a while. You believe that what lies in the Graveyard is gone. How sweet. Let me show you what comes back."
+again = "I knew you would return. They all do. That is exactly what I wanted."
+won = "So you can see in the dark. Interesting. Enjoy your victory. Nothing of mine stays buried for long, and that includes me."
+lost = "Did you feel it? Every monster you destroyed only made me stronger. You did all the work for me. Thank you."
+cards = {"Caius the Shadow Monarch" = 2, "Summoned Skull" = 2, "Dark Necrofear" = 1, "La Jinn the Mystical Genie of the Lamp" = 3, "Vorse Raider" = 2, "Kycoo the Ghost Destroyer" = 2, "Mystic Tomato" = 3, "Breaker the Magical Warrior" = 1, "Marie the Fallen One" = 1, "Wall of Illusion" = 1, "Sangan" = 1, "Witch of the Black Forest" = 1, "Monster Reborn" = 1, "Premature Burial" = 1, "Graceful Charity" = 1, "Pot of Greed" = 1, "Dark Hole" = 1, "Snatch Steal" = 1, "Change of Heart" = 1, "Nobleman of Crossout" = 1, "Delinquent Duo" = 1, "Heavy Storm" = 1, "Mystical Space Typhoon" = 2, "Dark Energy" = 2, "Call Of The Haunted" = 1, "Widespread Ruin" = 2, "Bell of Destruction" = 1, "Trap Hole" = 1, "Mirror Force" = 1}
+
+[[vagabond]]
+name = "Sol"
+portrait = "seven_light"
+place = 5
+say = "Good day, duelist. I ask only one thing: an honest duel, with everything you have. You will get the same from me. Shall we begin?"
+again = "You stood up again. That alone earns my respect. Draw your cards."
+won = "A clean victory. I made no mistake, you were simply better. It was an honour. Hold your head high, you have earned it."
+lost = "You fought well, and there is no shame in this. Train, and stand before me again. I will be ready, and I hope you will be too."
+cards = {"Zaborg the Thunder Monarch" = 2, "Blue-Eyes White Dragon" = 1, "Wingweaver" = 1, "Chaos Command Magician" = 1, "Soul of Purity and Light" = 1, "Dunames Dark Witch" = 3, "Neo the Magic Swordsman" = 2, "Kaiser Sea Horse" = 2, "D.D. Warrior Lady" = 2, "Maha Vailo" = 2, "Shining Fairy" = 3, "Magician of Faith" = 1, "Luminous Spark" = 2, "Axe of Despair" = 2, "Malevolent Nuzzler" = 1, "United We Stand" = 1, "Mage Power" = 1, "Monster Reborn" = 1, "Raigeki" = 1, "Swords of Revealing Light" = 1, "Pot of Greed" = 1, "Mystical Space Typhoon" = 2, "Mirror Force" = 1, "Magic Cylinder" = 1, "Negate Attack" = 1, "Waboku" = 1, "Solemn Judgment" = 1, "Magic Jammer" = 1}
+
+[[vagabond]]
+name = "Rocco"
+portrait = "seven_earth"
+place = 7
+say = "... You want to get past? No. Many tried. I'm still here. Come on. Attack me."
+again = "... You again. The wall didn't move."
+won = "... Huh. It has a crack. Nobody ever found that. Good. I'll build it higher."
+lost = "You ran into a wall and got angry at the wall. Be patient. Like a stone."
+cards = {"Granmarg the Rock Monarch" = 2, "Ancient Gear Golem" = 1, "Millennium Golem" = 1, "Giant Soldier of Stone" = 3, "Moss Golem" = 3, "Gamma The Magnet Warrior" = 2, "Beta The Magnet Warrior" = 3, "Giant Rat" = 3, "Big Shield Gardna" = 2, "Man-Eater Bug" = 2, "Milus Radiant" = 1, "Wasteland" = 2, "Swords of Revealing Light" = 1, "Monster Reborn" = 1, "Dark Hole" = 1, "Mystical Space Typhoon" = 2, "Pot of Greed" = 1, "Fissure" = 1, "Axe of Despair" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1, "Widespread Ruin" = 2, "Trap Hole" = 1, "Negate Attack" = 1, "Bell of Destruction" = 1}
+
+[[vagabond]]
+name = "Ryker"
+portrait = "seven_leader"
+place = 5
+say = "You've bested the other vagabonds. Now you can take me on. Be prepared, I won't hold back."
+again = "I don't give second chances. For you, I'll make an exception. Show me why."
+won = "... For the first time in years, I have nothing to say. The six were right about you. From today, they follow your example, not mine."
+lost = "Six elements, and you still don't understand them as one. Go back to the six. They'll tell you what you missed."
+cards = {"Gemini Elf" = 3, "Vorse Raider" = 3, "Slate Warrior" = 3, "Goblin Attack Force" = 2, "Summoned Skull" = 2, "Kycoo the Ghost Destroyer" = 2, "Jinzo" = 1, "Witch of the Black Forest" = 1, "Sangan" = 1, "Cyber Jar" = 1, "Magician of Faith" = 1, "Raigeki" = 1, "Monster Reborn" = 1, "Mystical Space Typhoon" = 2, "United We Stand" = 1, "Mage Power" = 1, "Dark Hole" = 1, "Change of Heart" = 1, "Pot of Greed" = 1, "Graceful Charity" = 2, "Harpie's Feather Duster" = 1, "Heavy Storm" = 1, "Call Of The Haunted" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1, "Trap Hole" = 2, "Widespread Ruin" = 2}

@@ -74,7 +74,7 @@ static u32 seller(u32 kind, u32 which) {                            // of a pack
 static const Ware *ware_of(u32 which) { return &economy->merchant[which >> 4 & 3].ware[which & 15]; }
 static u32 exclusive_left(u32 pack) {                               // is a step still to come that brings this pack?
     for (u32 i = 0; i < progress->tracks; i++) for (u32 k = pg->paid[i]; k < progress->track[i].steps; k++) if (progress->track[i].step[k].pack == pack + 1) return 1;
-    for (u32 i = 0; i < progress->feats; i++) if (progress->feat[i].pack == pack + 1 && !(pg->feats >> i & 1)) return 1;
+    for (u32 i = 0; i < progress->feats; i++) if (progress->feat[i].pack == pack + 1 && !has_feat(i)) return 1;
     return 0;
 }
 static const char *exclusive_by(u32 pack) {

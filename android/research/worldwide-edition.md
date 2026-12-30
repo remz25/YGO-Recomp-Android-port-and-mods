@@ -651,3 +651,14 @@ The cards are in `hack/nameless.c`. The two Luster Dragons are Normal Monsters. 
 Seven more people wait in `portraits.py` (`seven_dark`, `_earth`, `_light`, `_water`, `_wind`, `_fire`, `_leader`), drawn small from the player's own characters by `portraits/draw.py --seven`. Nobody in the game uses them yet: their decks are still to come.
 
 Full run of 0.23: 496 parts, 2892 checks passed, 5 failed: three parts read their result before the new, longer attack scene was over (`test_animations.py`, `test_toons.py`); they wait longer now and pass.
+
+## The Vagabonds (0.25)
+
+Seven duelists of the player's own making (`worldwide/vagabonds.toml`, `hack/vagabonds.c`, `test_vagabonds.py`): Kai, Blaze, Zephyr, Noctis, Sol and Rocco, one for each attribute, and Ryker, who leads them and appears once all six were beaten.
+
+- They stand on the game's own map. Each place has a list of kinds at MAP + 0xABA + 8 x place (MAP = 0x0201F8B0; 1 a duelist, 2 a passer-by, 3 and 4 special encounters). The third row is free on ordinary days: `places_filled` puts kind 5 there and lights the third star. `place_name`, `place_record` and `place_faces` answer for that row; everything else about it the game draws by itself. On a day of a special encounter whoever would stand at that place is away.
+- Each day the seven are at seven different places, worked out from the date: nothing of it is saved. Victories and defeats are in the third save block (`won`, `lost` in `events.h`).
+- 500 DP for the first victory over each, 200 for every other one. Seven titles and six feats belong to them. The feats are numbers 33 to 38: the first 32 filled their word in the save, so a second one follows (`feats_2`).
+- The faces for the map are made out of the portraits when the game is built (`portraits.py`, `face`).
+- Ryker's deck is the player's own list. Like the Nameless Duelist he need not keep to the limits (three Slate Warriors).
+- The code may now be up to 0x40000 bytes long.

@@ -172,14 +172,22 @@ static void bring(u32 dp, u32 pack) {
     pg->earned += dp; pg->milestones += dp;
     if (pack && (u16)(pg->packs - b_->packs_taken) < QUEUE) { pg->queue[pg->packs % QUEUE] = pack - 1; pg->packs++; }
 }
-static u32 new_feats(u32 f) {
-    f &= ~pg->feats;
-    for (u32 i = 0; i < progress->feats; i++) if (f >> i & 1) {
-        const Feat *t = &progress->feat[i];
-        pg->feats |= 1u << i; bring(t->dp, t->pack); more_xp(progress->xp[t->tier >= GOLD ? XP_MAJOR : XP_CHALLENGE]);
-        if (pg->quiet) pg->feats_told |= 1u << i;
+static u32 new_feats(u32 f, u32 from) {                             // from: 0 or 32
+    u32 *has = from ? &pg->feats_2 : &pg->feats, *told = from ? &pg->feats_2_told : &pg->feats_told;
+    f &= ~*has;
+    for (u32 i = 0; i < 32 && from + i < progress->feats; i++) if (f >> i & 1) {
+        const Feat *t = &progress->feat[from + i];
+        *has |= 1u << i; bring(t->dp, t->pack); more_xp(progress->xp[t->tier >= GOLD ? XP_MAJOR : XP_CHALLENGE]);
+        if (pg->quiet) *told |= 1u << i;
     }
     return f != 0;
+}
+// The feats behind the first 32, in the order of ../progress.toml: the Vagabonds.
+static u32 beaten_vagabonds(u32 times, u32 of) { u32 n = 0; for (u32 i = 0; i < of; i++) n += mo->won[i] >= times; return n; }
+static u32 vagabond_feats(void) {
+    u32 six = beaten_vagabonds(1, 6), wins = 0;
+    for (u32 i = 0; i < 7; i++) wins += mo->won[i];
+    return (six > 0) | (six > 2) << 1 | (six > 5) << 2 | (mo->won[6] > 0) << 3 | (wins >= 20) << 4 | (beaten_vagabonds(3, 7) > 6) << 5;
 }
 static u32 counted_kind(u32 kind) { u32 n = 0; for (u32 i = 0; i < progress->tracks; i++) n += progress->track[i].kind == kind && complete(i); return n; }
 static u32 is_reached(const Title *t) {
@@ -195,6 +203,7 @@ static u32 is_reached(const Title *t) {
     case BY_TYPES: return counted_kind(T_TYPE) >= t->need;
     case BY_PHARAOH: return legacy();
     case BY_RIVAL: return mo->rival >= t->need;
+    case BY_VAGABOND: return mo->won[t->need - 1] > 0;
     case BY_MASTER: return mo->masters >> (t->need - 1) & 1;
     }
     return 0;
@@ -228,7 +237,8 @@ static u32 reward_all(u32 all) {
             for (u32 v = value(k); pg->paid[i] < k->steps && v >= k->step[pg->paid[i]].at; pg->paid[i]++, again = 1) bring(k->step[pg->paid[i]].dp, k->step[pg->paid[i]].pack);
             if (pg->quiet) pg->told[i] = pg->paid[i];
         }
-        if (b_->sets || counted_kind(T_SET)) again |= new_feats(1u << EYE);
+        if (b_->sets || counted_kind(T_SET)) again |= new_feats(1u << EYE, 0);
+        again |= new_feats(vagabond_feats(), 32);
         any |= again;
     }
     for (u32 i = 0; i < t->titles; i++) if (!(pg->titles >> i & 1) && is_reached(&t->title[i])) { pg->titles |= 1u << i; any = 1; if (pg->quiet) pg->titles_told |= 1u << i; }
@@ -240,7 +250,7 @@ static void add_counts(const volatile u16 *n, u32 feats) {
     for (u32 i = 0; i < COUNTS; i++) pg->total[i] = pg->total[i] + n[i] > 999999 ? 999999 : pg->total[i] + n[i];
     pg->earned += n[C_DUELS] * t->duel;
     more_xp(n[C_DUELS] * t->xp[XP_DUEL] + n[C_WINS] * t->xp[XP_WIN] + n[C_STRONG] * t->xp[XP_STRONG] + n[C_TOURNAMENTS] * t->xp[XP_TOURNAMENT]);
-    new_feats(feats);
+    new_feats(feats, 0);
     reward_all(0);
 }
 static void add_card_wins(const volatile u8 *n) { for (u32 i = 0; i < 8; i++) pg->card_wins[i] = pg->card_wins[i] + n[i] > 250 ? 250 : pg->card_wins[i] + n[i]; }
@@ -288,8 +298,9 @@ static void bar(u32 y, u32 part_, u32 all, u32 colour) {
     if (w) fill(10, y, w > 220 ? 220 : w, 3, colour);
 }
 static const char *worn(void) { return pg->title && pg->title <= progress->titles ? progress->title[pg->title - 1].name : 0; }
-static u32 feats_known(void) { u32 n = 0; for (u32 i = 0; i < progress->feats; i++) n += progress->feat[i].tier != HIDDEN || pg->feats >> i & 1; return n; }
-static u32 feat_at(u32 row) { for (u32 i = 0; i < progress->feats; i++) if ((progress->feat[i].tier != HIDDEN || pg->feats >> i & 1) && !row--) return i; return 0; }
+static u32 feat_untold(u32 i) { return (i < 32 ? pg->feats & ~pg->feats_told : pg->feats_2 & ~pg->feats_2_told) >> (i & 31) & 1; }
+static u32 feats_known(void) { u32 n = 0; for (u32 i = 0; i < progress->feats; i++) n += progress->feat[i].tier != HIDDEN || has_feat(i); return n; }
+static u32 feat_at(u32 row) { for (u32 i = 0; i < progress->feats; i++) if ((progress->feat[i].tier != HIDDEN || has_feat(i)) && !row--) return i; return 0; }
 #define FIRST_SET (progress->ladders + 1)                           // the first track of the collection; the level is before it
 #define SUBPAGES 4
 static u32 progress_rows(void) { return room->page == P_PROFILE ? SUBPAGES : room->page == P_TITLES ? progress->titles : room->page == P_FEATS ? feats_known() : room->page == P_TRACKS ? progress->tracks - FIRST_SET : 0; }
@@ -298,7 +309,7 @@ static void draw_profile(void) {
     static const char *const SUB[] = {"Titles", "Feats", "Collection Rewards", "Duelist Records"};
     const struct Progression *t = progress;
     u32 l = level(), need = 1, xp = level_xp(&need), x, visible = 0, hidden = 0, all = 0;
-    for (u32 i = 0; i < t->feats; i++) { u32 h = t->feat[i].tier == HIDDEN, d = pg->feats >> i & 1; all += !h; visible += d && !h; hidden += d && h; }
+    for (u32 i = 0; i < t->feats; i++) { u32 h = t->feat[i].tier == HIDDEN, d = has_feat(i); all += !h; visible += d && !h; hidden += d && h; }
     title("DUELIST PROFILE"); balance();
     frame(4, 15, 232, 84); frame(4, 102, 232, 44);
     x = text(10, 19, GREY, "Level"); number(x + 4, 19, YELLOW, l);
@@ -352,7 +363,7 @@ static void draw_list(void) {                                       // titles, f
             text(18, y, at ? YELLOW : open ? WHITE : GREY, t->title[row].name);
             text_right(230, y, row + 1 == pg->title ? GREEN : GREY, row + 1 == pg->title ? "worn" : open ? "earned" : "locked");
         } else if (page == P_FEATS) {
-            u32 i = feat_at(row), done = pg->feats >> i & 1; const Feat *f = &t->feat[i];
+            u32 i = feat_at(row), done = has_feat(i); const Feat *f = &t->feat[i];
             text(18, y, at ? YELLOW : done ? WHITE : GREY, f->name);
             text(150, y, METAL[f->tier], TIER[f->tier]);
             if (done) text_right(230, y, GREEN, "done"); else dp_text(192, y, GREY, f->dp);
@@ -368,7 +379,7 @@ static void draw_list(void) {                                       // titles, f
     if (page == P_TITLES) { text(10, 131, pg->titles >> here & 1 ? GREEN : WHITE, t->title[here].text); help("A Wear or take off     B Back"); }
     else if (page == P_FEATS) {
         u32 i = feat_at(here), hidden = 0;
-        for (u32 k = 0; k < t->feats; k++) hidden += t->feat[k].tier == HIDDEN && !(pg->feats >> k & 1);
+        for (u32 k = 0; k < t->feats; k++) hidden += t->feat[k].tier == HIDDEN && !has_feat(k);
         text(10, 126, WHITE, t->feat[i].text);
         if (hidden) { x = text(10, 136, GREY, "Not discovered yet:"); number(x + 4, 136, GREY, hidden); }
         help("Once each, against anybody.     B Back");
@@ -394,10 +405,11 @@ static u32 news(u32 draw, u32 rows) {                               // draw: 1 o
         if (draw) { x = text(10, 20 + 11 * row, GREY, "New title:"); text(x + 4, 20 + 11 * row, YELLOW, t->title[i].name); } else pg->titles_told |= 1u << i;
         row++;
     }
-    for (u32 i = 0; i < t->feats && row < rows; i++) if ((pg->feats & ~pg->feats_told) >> i & 1) {
+    for (u32 i = 0; i < t->feats && row < rows; i++) if (feat_untold(i)) {
         const Feat *f = &t->feat[i];
         if (draw) { x = text(10, 20 + 11 * row, f->tier == HIDDEN ? BLUE : GREY, f->tier == HIDDEN ? "Found:" : "Feat:"); text(x + 4, 20 + 11 * row, WHITE, f->name); if (f->dp) { x = text(180, 20 + 11 * row, GREEN, "+"); dp_text(x, 20 + 11 * row, GREEN, f->dp); } else text(180, 20 + 11 * row, GREEN, "+ pack"); }
-        else pg->feats_told |= 1u << i;
+        else if (i < 32) pg->feats_told |= 1u << i;
+        else pg->feats_2_told |= 1u << (i - 32);
         row++;
     }
     for (u32 i = 0; i < t->tracks; i++) for (u32 k = pg->told[i]; k < pg->paid[i] && row < rows; k++, row++) {
@@ -411,7 +423,7 @@ static u32 news(u32 draw, u32 rows) {                               // draw: 1 o
     return row;
 }
 static u32 untold(void) {
-    if (pg->titles & ~pg->titles_told || pg->feats & ~pg->feats_told) return 1;
+    if (pg->titles & ~pg->titles_told || pg->feats & ~pg->feats_told || pg->feats_2 & ~pg->feats_2_told) return 1;
     for (u32 i = 0; i < progress->tracks; i++) if (pg->told[i] < pg->paid[i]) return 1;
     return 0;
 }
