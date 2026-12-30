@@ -179,7 +179,7 @@ class Player:
 
 
 def deck_of(which):
-    numbers = {name_of(n): n for n in range(1211, 0, -1)}
+    numbers = {name_of(n): n for n in range(1240, 0, -1)}
     d = tomllib.load(open(os.path.join(T.HERE, "starter_decks.toml"), "rb"))["deck"][int(which)] if which.isdigit() else tomllib.load(open(which, "rb"))
     return {numbers[c]: n for k in ("monsters", "spells", "traps", "fusion") for c, n in d.get(k, {}).items()}
 

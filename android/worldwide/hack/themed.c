@@ -20,18 +20,23 @@ static u32 original_atk(u32 word) { return (STATS[number_of(word)] >> 9 & 511) *
 // Only real Cyber Dragons, those of the field first. A full field needs one from there.
 u32 fusion_materials(u32 p, u32 card, u16 *to) {
     u32 want = number_of(card) == CYBER_TWIN ? 2 : number_of(card) == CYBER_END ? 3 : 0, n = 0;
+    if (is_hero_fusion(card)) { u16 at[4]; n = hero_materials(p, card, 3, at); for (u32 i = 0; i < n && i < 3; i++) to[i] = at[i]; return n != 0; }
     if (!want) return game_materials(p, card, to);
     for (u32 z = 0; z < 5 && n < want; z++) if (word_at(p, z) & 0xFFF && number_of(word_at(p, z)) == CYBER_DRAGON) to[n++] = 0x4000 | z;
     if (!n && monsters_of(p) >= 5) return 0;
     for (u32 i = 0; i < SIDE(p, N_HAND, u8) && n < want; i++) if (number_of(PILE(p, IN_HAND)[i]) == CYBER_DRAGON) to[n++] = 0x8000 | i;
     return n == want;
 }
+static void remember(u32 p, u32 word);
+static u32 at_place(u32 p, u32 at);
 u32 fusion_begins(u32 p, u32 card, u16 *to) {                       // the same, asked by the routine that carries the Fusion out: it wants to know how many
+    if (is_hero_fusion(card)) return hero_begins(p, card, to);
     u32 r = fusion_materials(p, card, to), n = number_of(card);
+    if (r) for (u32 i = 0; i < 2; i++) remember(p, at_place(p, to[i]));
     if (r && (n == CYBER_TWIN || n == CYBER_END)) MATERIALS = (MATERIALS & ~3) | (n - CYBER_TWIN + 2);
     return r;
 }
-u32 substitute(u32 id) { u32 n = number_of(FUSION_CARD); return n == CYBER_TWIN || n == CYBER_END ? 0 : is_substitute(id); }
+u32 substitute(u32 id) { u32 n = number_of(FUSION_CARD); return is_hero_fusion(n) || n == CYBER_TWIN || n == CYBER_END ? 0 : is_substitute(id); }
 
 // Power Bond: the Machines of the Fusion Deck whose materials are there; for the computer the one with the most ATK is the first.
 static int bond_list(u32 p) {
@@ -61,7 +66,7 @@ static void themed_arrival(u32 p, u32 z, u32 how) {
     u32 word = word_at(p, z) & 0xFFF, tributed = td->tributed == 1 + p, power = td->coming == 1 + p;
     td->coming = td->tributed = 0;
     if (z > 4) return;
-    td->power[p][z] = 0; magician_arrival(p, z, word, how); kaiba_arrival(p, z, word, how); mai_arrival(p, z, word, how); nameless_arrival(p, z, word, how);
+    td->power[p][z] = 0; magician_arrival(p, z, word, how); kaiba_arrival(p, z, word, how); mai_arrival(p, z, word, how); nameless_arrival(p, z, word, how); hero_arrival(p, z, word, how);
     if (how == 7 && power && p) ZONE(p, z)[6] = ZONE(p, z)[6] & ~1;  // the computer chose by the printed ATK; it paid for an attack
     if (how == 7 && power) { td->power[p][z] = word | 0x8000; td->owed[p] = td->owed[p] + original_atk(word); }
     if (how == 5 && tributed && is_monarch(word)) cv->arrived = 1 + p + 2 * z, cv->arrived_card = word;
@@ -79,7 +84,7 @@ static u32 themed_bonus(u32 p, u32 z) { u32 w = word_at(p, z) & 0xFFF; return td
 // Every command of the duel, from seen_order. 0x33: an attack at a monster, 0x34 directly, 0x31: the battle is fought.
 static u32 battle_zone(u32 p);
 static void themed_order(u32 what, u32 a) {
-    magician_order(what, a); joey_order(what); nameless_order(what);
+    magician_order(what, a); joey_order(what); nameless_order(what); hero_order(what, a);
     u32 p = what >> 15 & 1, z;
     switch (what & 0x7FFF) {
     case 0x33: case 0x34: z = battle_zone(p); td->golem = z < 5 && stands(p, z, GEAR_GOLEM) ? 1 + p : 0; td->golem_zone = z; td->fought = 0; break;
@@ -90,7 +95,7 @@ static u32 held_back(Entry *e) {                                    // no Spell 
     u32 p = e->who & 1;
     return td->golem == 2 - p && phase_now() == 3 && (STATS[number_of(e->card)] >> 20 & 31) > REPTILE && stands(!p, td->golem_zone, GEAR_GOLEM);
 }
-u32 not_special(u32 card) { return number_of(card) == GEAR_GOLEM || number_of(card) == RA || number_of(card) == DARKNESS || number_of(card) == ENVOY ? 1 : game_no_special(card); }
+u32 not_special(u32 card) { return number_of(card) == GEAR_GOLEM || number_of(card) == RA || number_of(card) == DARKNESS || number_of(card) == ENVOY || is_hero_fusion(card) ? 1 : game_no_special(card); }
 
 // ---- Cyber Dragon: out of the hand, if only the opponent has a monster ----
 static u32 cyber_ready(u32 p) {

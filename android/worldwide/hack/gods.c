@@ -53,6 +53,8 @@ void summon_action(u32 up, u32 special) {
     if (card == CYBER_DRAGON && special) { if (!cyber_action()) MENU = MENU & ~2; return; }
     if (card == DARKNESS && special) { if (!darkness_action()) MENU = MENU & ~2; return; }
     if ((card == DARK_METAL || card == ENVOY) && special) { if (!nameless_action(card)) MENU = MENU & ~2; return; }
+    if (card == H_BUBBLE && special) { if (!bubble_action()) MENU = MENU & ~2; return; }
+    if (up && !special && !(MENU_STEP >> 2 & 0xFF) && shade_summons(0, card)) { MENU = MENU & ~2; return; }
     if (card == CURSE && special) { curse_action(); MENU = MENU & ~2; return; }
     if (!is_god(card)) { if (!double_action(up, special)) game_summon(up, special); return; }
     switch (MENU_STEP >> 2 & 0xFF) {

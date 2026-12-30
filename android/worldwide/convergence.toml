@@ -39,6 +39,18 @@ marik = ["Reactor Slime", "Guardian Slime", "Ancient Chant", "Soul Crossing", "T
 bakura = ["Dark Spirit's Mastery", "Sentence of Doom", "Dark Sanctuary", "Curse Necrofear", "Dark Spirit of Banishment", "Dark Spirit of Malice"]
 # The cards of the Nameless Duelist's decks: hack/nameless.c. They come from him (rival.toml) only.
 nameless = ["Red-Eyes Darkness Metal Dragon", "Marauding Captain", "Reflect Bounder", "Luster Dragon", "Luster Dragon #2", "Lord of D.", "Cave Dragon", "Twin-Headed Behemoth", "Spear Dragon", "The Flute of Summoning Dragon", "Breaker the Magical Warrior", "Chaos Command Magician", "Black Luster Soldier - Envoy of the Beginning", "D.D. Warrior Lady", "Spirit Reaper"]
+# Jaden's Elemental HEROes: hack/heroes.c. They come from his packs (vagabonds.toml) only. The last ten are Fusion Monsters. The IDs from 0x700 on are used up: these have a gap of the game's own numbers.
+heroes = [
+    "Elemental HERO Avian", "Elemental HERO Burstinatrix", "Elemental HERO Clayman", "Elemental HERO Sparkman",
+    "Elemental HERO Bubbleman", "Elemental HERO Wildheart", "Elemental HERO Bladedge", "Elemental HERO Woodsman",
+    "Elemental HERO Stratos", "Elemental HERO Necroshade", "Winged Kuriboh", "Wroughtweiler",
+    "E - Emergency Call", "Fusion Recovery", "Miracle Fusion", "Reinforcement of the Army",
+    "Skyscraper", "R - Righteous Justice", "Hero Signal", "Elemental HERO Flame Wingman",
+    "Elemental HERO Thunder Giant", "Elemental HERO Steam Healer", "Elemental HERO Rampart Blaster", "Elemental HERO Wild Wingman",
+    "Elemental HERO Wildedge", "Elemental HERO Tempest", "Elemental HERO Electrum", "Elemental HERO Shining Flare Wingman",
+    "Elemental HERO Necroid Shaman",
+]
+heroes_id = 0x698
 continuous = ["Thousand-Eyes Offering", "Dark Magical Circle", "Hysteric Sign", "The True Sun God"]      # Continuous Spell Cards; the others are Normal Spell Cards
 # The Egyptian Gods, behind all others: hack/gods.c. They come from their quests (quests.toml) only: in no pack, shop, prize or trade.
 gods = ["Slifer the Sky Dragon", "Obelisk the Tormentor"]
@@ -843,3 +855,285 @@ def = 200
 effect = "hack/nameless.c"
 art = "nameless/reaper.png"
 text = "The first battle of each turn does not destroy this card; the second one can. Destroyed when a card's effect chooses it as a target. When its direct attack deals damage, your opponent discards a card at random."
+
+[[card]]
+name = "Elemental HERO Avian"
+attribute = "WIND"
+type = "Warrior"
+level = 3
+atk = 1000
+def = 1000
+art = "heroes/avian.png"
+text = "A winged Elemental HERO who strikes from the open sky. The wind carries him wherever somebody calls for help."
+
+[[card]]
+name = "Elemental HERO Burstinatrix"
+attribute = "FIRE"
+type = "Warrior"
+level = 3
+atk = 1200
+def = 800
+art = "heroes/burstinatrix.png"
+text = "An Elemental HERO with the fire in her hands. She was the first of them to stand up to evil, and it still remembers."
+
+[[card]]
+name = "Elemental HERO Clayman"
+attribute = "EARTH"
+type = "Warrior"
+level = 4
+atk = 800
+def = 2000
+art = "heroes/clayman.png"
+text = "An Elemental HERO of hard-baked clay. He does not say much. He stands in front of his friends, and that is enough."
+
+[[card]]
+name = "Elemental HERO Sparkman"
+attribute = "LIGHT"
+type = "Warrior"
+level = 4
+atk = 1600
+def = 1400
+art = "heroes/sparkman.png"
+text = "An Elemental HERO with lightning in every blow. Where he has been, the lamps burn a little brighter."
+
+[[card]]
+name = "Elemental HERO Bubbleman"
+attribute = "WATER"
+type = "Warrior"
+level = 4
+atk = 800
+def = 1200
+effect = "hack/heroes.c"
+art = "heroes/bubbleman.png"
+text = "If this is the only card in your hand, you can Special Summon it. When it is Summoned while you have no other cards on your field and none in your hand, draw 2 cards."
+
+[[card]]
+name = "Elemental HERO Wildheart"
+attribute = "EARTH"
+type = "Warrior"
+level = 4
+atk = 1500
+def = 1600
+effect = "hack/heroes.c"
+art = "heroes/wildheart.png"
+text = "Your opponent's Trap Cards do not affect this card."
+
+[[card]]
+name = "Elemental HERO Bladedge"
+attribute = "EARTH"
+type = "Warrior"
+level = 7
+atk = 2600
+def = 1800
+effect = "hack/heroes.c"
+art = "heroes/bladedge.png"
+text = "When this card attacks a monster in Defense Position with less DEF than its ATK, your opponent takes the difference as damage."
+
+[[card]]
+name = "Elemental HERO Woodsman"
+attribute = "EARTH"
+type = "Warrior"
+level = 4
+atk = 1000
+def = 2000
+effect = "hack/heroes.c"
+art = "heroes/woodsman.png"
+text = "In your Standby Phase: add 1 \"Polymerization\" from your Deck or Graveyard to your hand."
+
+[[card]]
+name = "Elemental HERO Stratos"
+attribute = "WIND"
+type = "Warrior"
+level = 4
+atk = 1800
+def = 300
+effect = "hack/heroes.c"
+art = "heroes/stratos.png"
+text = "When this card is Normal or Special Summoned, one of these: destroy Spell and Trap Cards on the field, up to the number of other \"Elemental HERO\" monsters you control; or add 1 \"Elemental HERO\" monster from your Deck to your hand."
+
+[[card]]
+name = "Elemental HERO Necroshade"
+attribute = "DARK"
+type = "Warrior"
+level = 5
+atk = 1600
+def = 1800
+effect = "hack/heroes.c"
+art = "heroes/necroshade.png"
+text = "Once, while this card is in your Graveyard, you can Normal Summon an \"Elemental HERO\" of Level 5 or more without a Tribute."
+
+[[card]]
+name = "Winged Kuriboh"
+attribute = "LIGHT"
+type = "Fairy"
+level = 1
+atk = 300
+def = 200
+effect = "hack/heroes.c"
+art = "heroes/winged_kuriboh.png"
+text = "When this card is destroyed and sent to the Graveyard, you take no damage from battles for the rest of this turn."
+
+[[card]]
+name = "Wroughtweiler"
+attribute = "EARTH"
+type = "Machine"
+level = 3
+atk = 800
+def = 1200
+effect = "hack/heroes.c"
+art = "heroes/wroughtweiler.png"
+text = "When this card is destroyed in battle: add 1 \"Elemental HERO\" monster and 1 \"Polymerization\" from your Graveyard to your hand."
+
+[[card]]
+name = "E - Emergency Call"
+effect = "hack/heroes.c"
+art = "heroes/emergency_call.png"
+text = "Add 1 \"Elemental HERO\" monster from your Deck to your hand."
+
+[[card]]
+name = "Fusion Recovery"
+effect = "hack/heroes.c"
+art = "heroes/fusion_recovery.png"
+text = "Add 1 \"Polymerization\" and 1 monster that was used for a Fusion Summon in this duel from your Graveyard to your hand."
+
+[[card]]
+name = "Miracle Fusion"
+effect = "hack/heroes.c"
+art = "heroes/miracle_fusion.png"
+text = "Fusion Summon 1 \"Elemental HERO\" from your Fusion Deck: its Fusion Materials are removed from play, from your field or your Graveyard."
+
+[[card]]
+name = "Reinforcement of the Army"
+effect = "hack/heroes.c"
+art = "heroes/reinforcement.png"
+text = "Add 1 Warrior of Level 4 or lower from your Deck to your hand."
+
+[[card]]
+name = "Skyscraper"
+spell = "Field"
+effect = "hack/heroes.c"
+art = "heroes/skyscraper.png"
+text = "When an \"Elemental HERO\" attacks a monster with a higher ATK, it gains 1000 ATK for that battle."
+
+[[card]]
+name = "R - Righteous Justice"
+effect = "hack/heroes.c"
+art = "heroes/righteous_justice.png"
+text = "Destroy as many Spell and Trap Cards on the field as you control \"Elemental HERO\" monsters."
+
+[[card]]
+name = "Hero Signal"
+spell = "Trap"
+effect = "hack/heroes.c"
+art = "heroes/hero_signal.png"
+text = "Activate only when a monster of yours was destroyed in battle: Special Summon 1 \"Elemental HERO\" of Level 4 or lower from your hand or Deck."
+
+[[card]]
+name = "Elemental HERO Flame Wingman"
+attribute = "WIND"
+type = "Warrior"
+level = 6
+atk = 2100
+def = 1200
+effect = "hack/heroes.c"
+art = "heroes/flame_wingman.png"
+text = "\"Elemental HERO Avian\" + \"Elemental HERO Burstinatrix\". When this card destroys a monster in battle, your opponent takes damage equal to that monster's original ATK."
+
+[[card]]
+name = "Elemental HERO Thunder Giant"
+attribute = "LIGHT"
+type = "Warrior"
+level = 6
+atk = 2400
+def = 1500
+effect = "hack/heroes.c"
+art = "heroes/thunder_giant.png"
+text = "\"Elemental HERO Sparkman\" + \"Elemental HERO Clayman\". Once per turn, in your Main Phase: discard 1 card; destroy 1 face-up monster with an original ATK lower than this card's ATK."
+
+[[card]]
+name = "Elemental HERO Steam Healer"
+attribute = "WATER"
+type = "Warrior"
+level = 5
+atk = 1800
+def = 1000
+effect = "hack/heroes.c"
+art = "heroes/steam_healer.png"
+text = "\"Elemental HERO Burstinatrix\" + \"Elemental HERO Bubbleman\". When this card destroys a monster in battle, you gain Life Points equal to that monster's original ATK."
+
+[[card]]
+name = "Elemental HERO Rampart Blaster"
+attribute = "EARTH"
+type = "Warrior"
+level = 6
+atk = 2000
+def = 2500
+effect = "hack/heroes.c"
+art = "heroes/rampart_blaster.png"
+text = "\"Elemental HERO Clayman\" + \"Elemental HERO Burstinatrix\". Once per turn, in your Main Phase, while this card is in Defense Position: your opponent takes damage equal to half of its ATK."
+
+[[card]]
+name = "Elemental HERO Wild Wingman"
+attribute = "EARTH"
+type = "Warrior"
+level = 8
+atk = 1900
+def = 2300
+effect = "hack/heroes.c"
+art = "heroes/wild_wingman.png"
+text = "\"Elemental HERO Wildheart\" + \"Elemental HERO Avian\". In your Main Phase: discard 1 card; destroy 1 Spell or Trap Card on the field."
+
+[[card]]
+name = "Elemental HERO Wildedge"
+attribute = "EARTH"
+type = "Warrior"
+level = 8
+atk = 2600
+def = 2300
+effect = "hack/heroes.c"
+art = "heroes/wildedge.png"
+text = "\"Elemental HERO Wildheart\" + \"Elemental HERO Bladedge\". This card can attack every monster your opponent controls, once each."
+
+[[card]]
+name = "Elemental HERO Tempest"
+attribute = "WIND"
+type = "Warrior"
+level = 8
+atk = 2800
+def = 2800
+effect = "hack/heroes.c"
+art = "heroes/tempest.png"
+text = "\"Elemental HERO Avian\" + \"Elemental HERO Sparkman\" + \"Elemental HERO Bubbleman\". Once per turn, in your Main Phase: send 1 other card you control to the Graveyard, then choose 1 monster you control. While this card is face-up, that monster is not destroyed in battle."
+
+[[card]]
+name = "Elemental HERO Electrum"
+attribute = "LIGHT"
+type = "Warrior"
+level = 10
+atk = 2900
+def = 2600
+effect = "hack/heroes.c"
+art = "heroes/electrum.png"
+text = "\"Elemental HERO Avian\" + \"Elemental HERO Burstinatrix\" + \"Elemental HERO Clayman\" + \"Elemental HERO Sparkman\". When this card is Summoned, all cards that were removed from play return to their owners' Decks. It gains 300 ATK while it attacks a WIND, FIRE, WATER, EARTH or LIGHT monster."
+
+[[card]]
+name = "Elemental HERO Shining Flare Wingman"
+attribute = "LIGHT"
+type = "Warrior"
+level = 8
+atk = 2500
+def = 2100
+effect = "hack/heroes.c"
+art = "heroes/shining_flare_wingman.png"
+text = "\"Elemental HERO Flame Wingman\" + \"Elemental HERO Sparkman\". This card gains 300 ATK for each \"Elemental HERO\" in your Graveyard. When it destroys a monster in battle, your opponent takes damage equal to that monster's original ATK."
+
+[[card]]
+name = "Elemental HERO Necroid Shaman"
+attribute = "DARK"
+type = "Warrior"
+level = 6
+atk = 1900
+def = 1800
+effect = "hack/heroes.c"
+art = "heroes/necroid_shaman.png"
+text = "\"Elemental HERO Wildheart\" + \"Elemental HERO Necroshade\". When this card is Summoned: destroy 1 monster your opponent controls, then Special Summon 1 monster from your opponent's Graveyard to your opponent's field."

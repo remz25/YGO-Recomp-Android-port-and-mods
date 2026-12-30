@@ -9,7 +9,7 @@ from test_progress import record
 from test_economy import blk
 from test_pharaoh import P_NEWS
 from test_quests import P_GOT
-V = tomllib.load(open(os.path.join(T.HERE, "vagabonds.toml"), "rb")); P = tomllib.load(open(os.path.join(T.HERE, "progress.toml"), "rb")); WHO = V["vagabond"]; HERE_ = [q for q in WHO if "cards" in q]
+V = tomllib.load(open(os.path.join(T.HERE, "vagabonds.toml"), "rb")); P = tomllib.load(open(os.path.join(T.HERE, "progress.toml"), "rb")); WHO = V["vagabond"]; HERE_ = [q for q in WHO if "opens" not in q]; JADEN = WHO[7]
 VAGABOND, KIND, MAP = 14, 5, 0x0201F8B0                             # playing, hack/wwe.c; a kind of the map's own list
 
 
@@ -20,6 +20,9 @@ def rows(g, p): return [k for k in g.read(MAP + 0xABA + 8 * p, 6)]
 def places(g): return [p for p in range(14) if KIND in rows(g, p)]
 def where(day):                                                     # as place_today() in hack/vagabonds.c
     step = (1, 3, 5, 9, 11, 13)[day % 6]; return [(day * 5 + (day // 7 + 1) * 3 + i * step) % 14 for i in range(7)]
+def hero_day(): step = (1, 3, 5, 9, 11, 13); return next(d for d in range(3, 200) if (d * 5 + (d // 7 + 1) * 3 + 7 * step[d % 6]) % 14 == 0 and 1 <= d % 7 <= 5)
+def heroes(n=5, told=1, won=0, day=None, **k):                      # Convergence Summons so far
+    return T.Game(day or hero_day(), blk=blk(**{**dict(victories=30), **k}), more=record(total=[0] * 15 + [n]), events=dict(hero_told=told, hero_won=won, rival_at=1 << 20))
 def go(g, i):
     """Before number i of the list: his place is made the player's by a day on which he is there. -> through what the map shows, to his row"""
     g.press("a", 60); r = rows(g, 0); g.until(lambda: (g.u8(MAP + 0xB29) & 7) == r.index(KIND) + 1, "down", 4, 20); g.run(30); g.shot()
@@ -133,6 +136,69 @@ def through(i, k):
     q = HERE_[i]; g = game(day_of(i), won=[int(i == 6)] * 6); g.map(); g.run(37 * k); go(g, i); g.press("a", 40); check(f"{q['name']}: the duel begins", into(g)); g.run(13 * k); O.through(g, q["name"])
 
 
-PARTS = {**{f"leader{k}": lambda k=k: through(6, k) for k in range(1, 5)}, **{f"stand{i}": lambda i=i: stand(i) for i in range(4)}, "leader": leader, **{f"duel{i}": lambda i=i: duel(i) for i in range(len(HERE_))}, "again": again, "fewest": fewest, "shown": shown, "prizes": prizes,
+def jaden():
+    """He comes with the fifth Convergence Summon, says so once, and stays."""
+    for n, told, want, speaks in ((4, 0, 0, 0), (5, 0, 1, 1), (5, 1, 1, 0), (200, 1, 1, 0)):
+        g = heroes(n, told); g.run(300); g.shot(); g.map(); g.run(60); there = KIND in rows(g, 0); m = g.behind()
+        check(f"{n} Convergence Summons: {'he is there' if want else 'not there'}", there == bool(want), rows(g, 0)); check(f"  he said so: {bool(told or speaks)}", m["hero_told"] == int(told or speaks), m["hero_told"]); g.shot()
+    h = T.Game(chip=g.chip()); h.map(); check("  after switching on too", KIND in rows(h, 0), rows(h, 0))
+    g.sheet("jaden_comes", 4)
+
+
+def jaden_duel(k=0):
+    """The duel, and the pack of five: all of his cards can be in it, first those never owned."""
+    from test_masters import numbers
+    g = heroes(won=k, dp=100); g.map(); n = g.day(); go(g, 7); g.press("a", 40); g.run(200); g.shot(); check("Jaden speaks", g.block()["playing"] == VAGABOND, g.block()["playing"]); all_ = sorted(numbers(list(JADEN["cards"]))); check("  his pool is his whole deck", len(all_) == 36, len(all_))
+    few = all_[3::7][:5] if k else []; trunk = lambda c: T.SAVE + 8 + 4 * c
+    if k:                                                           # all owned but five
+        for c in all_: g.write(trunk(c), struct.pack("<I", g.u32(trunk(c)) & ~0xFFFF | (0 if c in few else 3)))
+    names_ = collections.Counter(JADEN["cards"]); ok = into(g)
+    def has():
+        piles = [x for at, j in ((0x684, 2), (0x7C4, 3), (0x904, 4), (0xA44, 5)) for x in struct.unpack("<%dI" % g.u8(SIDE(1) + j), g.read(SIDE(1) + at, 4 * g.u8(SIDE(1) + j)))]
+        return collections.Counter(name_of(x & 0x7FF) for x in piles + [g.u32(SIDE(1) + 0x28 + 0x94 * j) for j in range(11)] if x & 0x7FF)
+    check("  the duel begins with exactly his deck, ten Fusion Monsters too", ok and any(has() == names_ or g.run(20) for _ in range(12)), (has() - names_, names_ - has())); g.shot()
+    g.end("won"); g.until(lambda: (g.behind() or {}).get("hero_won") == k + 1, "", 60, 20); m, b = g.behind(), g.block(); want = [c for c in b["card"] if c]
+    check("  a victory for him alone", m["hero_won"] == k + 1 and not any(m["won"] + m["lost"]) and b["dp"] >= 100 + V["again" if k else "first"], (m["hero_won"], m["won"], b["dp"]))
+    check("  five different cards of his are owed", b["reward"] == 1 and len(want) == len(set(want)) == 5 and set(want) <= set(all_), (b["reward"], [name_of(c) for c in want]))
+    if k: check("  those that were missing", set(want) == set(few), ([name_of(c) for c in want], [name_of(c) for c in few]))
+    chip = g.chip(); g.run(200); had = owned(g, want)
+    for _ in range(14): g.shot(); g.press("a", 45)
+    g.map(); g.run(60); check("  the pack opens, one more of each", owned(g, want) == [x + 1 for x in had] and g.block()["reward"] == 0, (had, owned(g, want), g.block()["reward"])); check("  one day has passed", g.day() == n + 1, (g.day(), n)); g.sheet(f"jaden_duel{k}", 6)
+    h = T.Game(chip=chip); had = owned(h, want); takes(h); check("  switched off before that: the pack comes after switching on, once", owned(h, want) == [x + 1 for x in had] and h.block()["reward"] == 0, (had, owned(h, want)))
+
+
+def jaden_loses():
+    for how in ("lost", "draw"):
+        g = heroes(dp=100); g.map(); go(g, 7); g.press("a", 40); into(g); g.end(how); g.until(lambda: g.block()["playing"] == 0, "", 40, 20); g.run(200); g.shot(); m, b = g.behind(), g.block(); check(f"{how}: no cards, only the DP of any duel", (m["hero_won"], m["hero_lost"], b["reward"], b["dp"]) == (0, int(how == "lost"), 0, 100 + P["duel"]), (m["hero_won"], m["hero_lost"], b["reward"], b["dp"]))
+    g.sheet("jaden_loses", 2)
+
+
+def jaden_counts():
+    """A Convergence Summon in a real duel counts once the duel is over: the fifth one brings him."""
+    from test_converge import Duel, pile, FUSION, lay, phase, quiet, to
+    from test_heroes import FLAME, AVIAN, BURST
+    for how in ("won", "lost"):
+        g = T.Game(day_of(0), blk=blk(victories=30), more=record(total=[0] * 15 + [4]), events=dict(rival_at=1 << 20)); g.map(); go(g, 0); g.press("a", 40); into(g); g.run(200)
+        d = Duel.__new__(Duel); d.g = g
+        for _ in range(400):
+            if phase(g) == (0, 2) and quiet(g): break
+            if phase(g)[0]: g.press("a", 20)
+            else: to(g, 0, 13); g.press("a", 40)
+        for z in range(5): lay(g, 0, z, 0, 0)
+        lay(g, 0, 0, AVIAN); lay(g, 0, 1, BURST); pile(g, 0, FUSION, [FLAME]); g.run(10); ok = d.summon((0, 1)); g.press("a", 60); d.resolve(); g.run(60); now = g.u16(0x0202DC04 + 30)
+        g.end(how); g.until(lambda: g.progress()["total"][15] == 5, "", 60, 20); check(f"{how}: one Convergence Summon counts one", ok and now == 1 and g.progress()["total"][15] == 5, (ok, now, g.progress()["total"]))
+        for _ in range(60):
+            if g.behind()["hero_told"]: break
+            g.press("a", 30)
+        g.run(100); g.shot(); g.map(); check("  and Jaden comes at once", g.behind()["hero_told"] == 1 and len(places(g)) >= 1, g.behind()["hero_told"])
+    g.sheet("jaden_counts", 4)
+
+
+def jaden_through(k):
+    import test_opponents as O
+    g = heroes(); g.map(); g.run(37 * k); go(g, 7); g.press("a", 40); check("Jaden: the duel begins", into(g)); g.run(13 * k); O.through(g, "Jaden")
+
+
+PARTS = {"jaden": jaden, "jaden_duel0": jaden_duel, "jaden_duel1": lambda: jaden_duel(1), "jaden_loses": jaden_loses, "jaden_counts": jaden_counts, **{f"jaden_through{k}": lambda k=k: jaden_through(k) for k in range(8)}, **{f"leader{k}": lambda k=k: through(6, k) for k in range(1, 5)}, **{f"stand{i}": lambda i=i: stand(i) for i in range(4)}, "leader": leader, **{f"duel{i}": lambda i=i: duel(i) for i in range(len(HERE_))}, "again": again, "fewest": fewest, "shown": shown, "prizes": prizes,
          **{f"through{i}": lambda i=i: through(i, 0) for i in range(len(HERE_))}}
 if __name__ == "__main__": T.main(__doc__, PARTS)

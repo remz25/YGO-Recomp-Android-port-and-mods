@@ -1,6 +1,6 @@
 // The player's lifetime progress: ../progress.toml, laid down by make_wwe.py. It has a block of its own in the save, behind the first one.
 
-enum { C_SPELLS, C_TRAPS, C_SUMMONS, C_TRIBUTES, C_FUSIONS, C_ATTACKS, C_DUELS, C_WINS, C_SPECIALS, C_RITUALS, C_FLIPS, C_GIVEN_UP, C_STRONG, C_TOURNAMENTS, C_DESTROYED, COUNTS = 16 };
+enum { C_SPELLS, C_TRAPS, C_SUMMONS, C_TRIBUTES, C_FUSIONS, C_ATTACKS, C_DUELS, C_WINS, C_SPECIALS, C_RITUALS, C_FLIPS, C_GIVEN_UP, C_STRONG, C_TOURNAMENTS, C_DESTROYED, C_CONVERGED, COUNTS = 16 };
 enum { XP_DUEL, XP_WIN, XP_STRONG, XP_CHALLENGE, XP_MAJOR, XP_TOURNAMENT, XP_BOSS, XP_QUEST, XPS };
 // A track is anything with rising steps that pay once: a ladder, the level, a part of the collection.
 enum { T_COUNT, T_LEVEL, T_UNIQUE, T_ATTRIBUTE, T_TYPE, T_SET };

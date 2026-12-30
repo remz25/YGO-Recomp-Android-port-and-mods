@@ -27,9 +27,9 @@ static u32 called_one(u32 word, u32 what) {                         // what: 0 D
 static u32 gather_called(u32 me, u32 what) {                        // the computer takes the first: what lies in its hand is of the least use there
     static const u16 at[3] = {IN_HAND, DECK, GRAVE}; static const u8 many[3] = {N_HAND, N_DECK, N_GRAVE}, sort[3] = {1, 2, 4};
     u32 n = 0;
-    for (u32 k = 0; k < (what > 1 && what != 5 ? 1 : 3); k++) for (u32 i = 0; i < SIDE(me, many[k], u8); i++) {
+    for (u32 k = 0; k < (what == 7 ? 2 : what > 1 && what != 5 ? 1 : 3); k++) for (u32 i = 0; i < SIDE(me, many[k], u8); i++) {
         u32 c = PILE(me, at[k])[i];
-        if (what > 3 ? k != 1 && called_nameless(me, c, what, k == 2, i) : called_one(c, what) && (k < 2 || (u16)may_revive(me, i))) LIST_KIND[n] = sort[k], LIST[n++] = c;
+        if (what == 7 ? hero_wanted(me, 0xA3, c) : what > 3 ? k != 1 && called_nameless(me, c, what, k == 2, i) : called_one(c, what) && (k < 2 || (u16)may_revive(me, i))) LIST_KIND[n] = sort[k], LIST[n++] = c;
     }
     if (me && what > 2) for (u32 i = 1; i < n; i++) if (original_atk(LIST[i]) > original_atk(LIST[0])) { u32 c = LIST[0], t = LIST_KIND[0]; LIST[0] = LIST[i]; LIST[i] = c; LIST_KIND[0] = LIST_KIND[i]; LIST_KIND[i] = t; }
     return LIST_COUNT = n;

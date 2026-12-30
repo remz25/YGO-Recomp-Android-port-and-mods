@@ -36,8 +36,8 @@ typedef struct {
 static u32 card_id(u32 number) { return ((const u16 *)0x08C01400)[number]; }
 enum { SLIFER = 1145, OBELISK, RA = 1158, TEMPORAL_REVERSAL };                                    // gods.c
 enum { CYBER_DRAGON = 1147, CYBER_TWIN, CYBER_END, POWER_BOND, GEAR_GOLEM, ZABORG, GRANMARG, MOBIUS, THESTALOS, RAIZA, CAIUS, THEMED_END };      // themed.c
-enum { TOON_KINGDOM = 1113, TOON_KINGDOM_ID = 0x71A, TOON_LOOK = 15, SANCTUARY_LOOK, YAMI = 991 };     // the game's backgrounds: 0 to 14
-u32 look_of(u32 id) { return id == TOON_KINGDOM_ID ? TOON_LOOK : id == card_id(1193) ? SANCTUARY_LOOK : ((u32 (*)(u32))0x08011831)(id == card_id(1176) ? 0x14B : id); }  // the number of a Field Spell's background
+enum { TOON_KINGDOM = 1113, TOON_KINGDOM_ID = 0x71A, TOON_LOOK = 15, SANCTUARY_LOOK, SKYSCRAPER_LOOK, YAMI = 991 };     // the game's backgrounds: 0 to 14
+u32 look_of(u32 id) { return id == TOON_KINGDOM_ID ? TOON_LOOK : id == card_id(1193) ? SANCTUARY_LOOK : id == card_id(1228) ? SKYSCRAPER_LOOK : ((u32 (*)(u32))0x08011831)(id == card_id(1176) ? 0x14B : id); }  // the number of a Field Spell's background
 
 // Our dialogues have numbers far beyond the game's. A number stands for six languages there, so for six numbers here.
 #define SPEECH 0x4000
@@ -209,7 +209,7 @@ static u32 city_title(void);
 static u32 quest_news(void);
 static u32 themed_news(void);
 static u32 pharaoh_news(void);
-static u32 master_news(void);
+static u32 master_news(void), jaden_news(void);
 static u32 trial_resumes(void);
 static u32 untold(void);
 static void counting_starts(void);
@@ -259,7 +259,7 @@ static u32 something_new(void) {
         say(S_BOSS + LINES * (b->pending - 1) + INTRO, TO_WEEK);
         return 1;
     }
-    if (quest_news() || themed_news() || pharaoh_news() || master_news() || event_news()) return 1;
+    if (quest_news() || themed_news() || pharaoh_news() || master_news() || jaden_news() || event_news()) return 1;
     if (untold()) { room->after = TO_MAP; go(P_NEWS); return 1; }
     if (pack_waits()) { say(S_REWARD, TO_PACK); return 1; }
     return 0;
@@ -341,14 +341,21 @@ void make_our_pack(u16 *to, u32 type) {
 static const void *under_field(void);
 #include "looks.h"
 static u32 event_field(void), in_shadow(void);
-static const void *dark_field(void);
+static const void *dark_field(void), *night_city(void);
+// After a battle the game asks for the number it kept, and it keeps four bits: 16 comes back as 0 and 17 as 1. Then the card itself tells.
+static u32 lies_there(u32 number) {
+    for (u32 p = 0; p < 2; p++) { const u8 *z = (const u8 *)0x0201900C + 0xD64 * p + 0x94 * 10; if ((*(const u32 *)z & 0x7FF) == number && z[6] & 2) return 1; }
+    return 0;
+}
 const void *background(u32 n) {
+    if (!n && lies_there(1193)) n = SANCTUARY_LOOK;
     if (!n && b_->mark == BLOCK_MARK && b_->mat - FIRST_MAT < looks->mats) return looks->mat[b_->mat - FIRST_MAT].picture;
     if (!n && b_->mark == BLOCK_MARK && b_->mat && b_->mat <= data->bosses) return data->boss[b_->mat - 1].picture;       // the mat the player chose
     if (!n && ours() && b_->playing == UNDER) return under_field();
     if (!n && ours() && b_->playing == EVENT_ && event_field()) return data->boss[event_field() - 1].picture;
     if (n && ours() && b_->playing == BOSS && n == look_of(card_id(data->boss[room->boss].field))) return data->boss[room->boss].picture;
     if (n == SANCTUARY_LOOK) return dark_field();
+    if (n == SKYSCRAPER_LOOK || (n == (SKYSCRAPER_LOOK & 15) && lies_there(1228))) return night_city();
     if (!n && ours() && b_->playing == MASTER && in_shadow()) for (u32 i = 0; i < BOSSES; i++) if (data->boss[i].field == YAMI) return data->boss[i].picture;       // Yami Bakura's own
     if (n == TOON_LOOK)
         for (u32 i = 0; i < BOSSES; i++) if (data->boss[i].field == TOON_KINGDOM) return data->boss[i].picture;

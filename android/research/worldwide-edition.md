@@ -673,3 +673,19 @@ Seven duelists of the player's own making (`worldwide/vagabonds.toml`, `hack/vag
 - The faces for the map are made out of the portraits when the game is built (`portraits.py`, `face`).
 - Ryker's deck is the player's own list. Like the Nameless Duelist he need not keep to the limits (three Slate Warriors).
 - The code may now be up to 0x40000 bytes long.
+
+## Result of the full test of 0.26
+
+550 parts, 3345 checks, none failed.
+
+## The Elemental HEROes (after 0.26)
+
+29 cards from the player's own document (numbers 1212 to 1240, `heroes` in `worldwide/convergence.toml`, `hack/heroes.c`, `test_heroes.py`): 12 monsters, 6 Spells, 1 Trap, 10 Fusion Monsters. Their IDs are 0x698 to 0x6B4, a gap of the game's own numbers, because those from 0x700 on are used up. The table of the effects is therefore sorted anew.
+
+- **Three ways to a Fusion.** Polymerization (field and hand), a Convergence Summon (exactly the named HEROes, face-up on the own field, under its usual limit of one a turn) and Miracle Fusion (field and Graveyard, out of play). The game's routine for Polymerization takes three materials at most: Electrum's fourth goes ahead of them.
+- **Differences from the real cards.** ATK and DEF are multiples of 100. Rampart Blaster: once a turn, in Defense Position, damage of half its ATK, in place of an attack out of Defense Position. Thunder Giant, Wild Wingman and Tempest act in the own Main Phase only. Woodsman acts at the beginning of the own turn, before the player can move. Tempest protects one monster for as long as it is there. Winged Kuriboh works when it is destroyed on the field: the battle in which it falls still hurts.
+- **Skyscraper** adds its 1000 only while a battle is worked out. The computer turns a weaker HERO into Defense Position before it thinks of attacks, so for it the card mostly helps HEROes Summoned in the same turn.
+- **The field after a battle.** The game keeps the number of the background in four bits: 16 (Dark Sanctuary) came back as 0 and 17 (Skyscraper) as 1. `background` in `hack/wwe.c` asks the card itself now. In 0.26 Dark Sanctuary still loses its background after the first battle.
+- **Jaden** is number 8 of `worldwide/vagabonds.toml`, though no Vagabond: no titles or feats of theirs. He comes once the player has Convergence Summoned five times (`C_CONVERGED`, the last free counter of the save; older saves begin at 0), says so once (`hero_told`) and stays. Every victory is a pack of five different cards of his whole deck, Fusion Monsters included, first those never owned.
+- His deck: the document's list has 39 cards, not 40 (its Spells add up to 14, not 15). A third E - Emergency Call fills it.
+- Pictures: `cards/art/heroes/` and `worldwide/portraits/own/` are not in the repository. Without them the cards show a sign made from their letters, and he a shape with a question mark.

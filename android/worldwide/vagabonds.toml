@@ -4,7 +4,10 @@ first = 500                                                         # DP for the
 again = 200                                                         # and for every other one
 music = "Kaiba Seto"                                                # whose music; they are nobody in the records
 # the computer uses these well, though none of the game's own opponents has them (seen in test_vagabonds.py)
-tested = ["Crimson Avenger", "Ember Fox", "UFO Turtle", "Little Chimera", "Molten Destruction", "Volt Manta", "Tornado Bird", "Bladefly", "Giant Trunade", "Maha Vailo", "Millennium Golem", "Moss Golem", "Giant Rat", "Big Shield Gardna", "Milus Radiant", "Lady Assailant of Flames"]
+tested = ["Elemental HERO Avian", "Elemental HERO Bubbleman", "Elemental HERO Wildheart", "Elemental HERO Bladedge", "Elemental HERO Woodsman", "Elemental HERO Stratos", "Elemental HERO Necroshade", "Winged Kuriboh", "Wroughtweiler",
+          "E - Emergency Call", "Fusion Recovery", "Miracle Fusion", "Reinforcement of the Army", "Skyscraper", "R - Righteous Justice", "Hero Signal", "Elemental HERO Flame Wingman", "Elemental HERO Thunder Giant", "Elemental HERO Steam Healer",
+          "Elemental HERO Rampart Blaster", "Elemental HERO Wild Wingman", "Elemental HERO Wildedge", "Elemental HERO Tempest", "Elemental HERO Electrum", "Elemental HERO Shining Flare Wingman", "Elemental HERO Necroid Shaman",
+          "Crimson Avenger", "Ember Fox", "UFO Turtle", "Little Chimera", "Molten Destruction", "Volt Manta", "Tornado Bird", "Bladefly", "Giant Trunade", "Maha Vailo", "Millennium Golem", "Moss Golem", "Giant Rat", "Big Shield Gardna", "Milus Radiant", "Lady Assailant of Flames"]
 
 [[vagabond]]
 name = "Kai"
@@ -75,3 +78,16 @@ again = "I don't give second chances. For you, I'll make an exception. Show me w
 won = "... For the first time in years, I have nothing to say. The six were right about you. From today, they follow your example, not mine."
 lost = "Six elements, and you still don't understand them as one. Go back to the six. They'll tell you what you missed."
 cards = {"Gemini Elf" = 3, "Vorse Raider" = 3, "Slate Warrior" = 3, "Goblin Attack Force" = 2, "Summoned Skull" = 2, "Kycoo the Ghost Destroyer" = 2, "Jinzo" = 1, "Witch of the Black Forest" = 1, "Sangan" = 1, "Cyber Jar" = 1, "Magician of Faith" = 1, "Raigeki" = 1, "Monster Reborn" = 1, "Mystical Space Typhoon" = 2, "United We Stand" = 1, "Mage Power" = 1, "Dark Hole" = 1, "Change of Heart" = 1, "Pot of Greed" = 1, "Graceful Charity" = 2, "Harpie's Feather Duster" = 1, "Heavy Storm" = 1, "Call Of The Haunted" = 1, "Mirror Force" = 1, "Magic Cylinder" = 1, "Trap Hole" = 2, "Widespread Ruin" = 2}
+
+# No Vagabond: he comes once the player has Convergence Summoned five times and stays for good. Every victory: a pack of five different cards of his whole deck (hack/vagabonds.c).
+[[vagabond]]
+name = "Jaden"
+portrait = "jaden"
+place = 5
+look = 0
+opens = "Whoa, was that you? Five Convergence Summons! I've been bringing heroes together my whole life, and I had to meet whoever else does it! I'm staying in this city. Look for me on the map, any day you like!"
+say = "There you are! I'm Jaden, and these are my Elemental HEROes. None of them wins alone, but together? Just watch! Let's have some fun!"
+again = "Hey, you're back! My heroes were hoping you would be. Same as always: give it everything, and enjoy it!"
+won = "Ha ha, what a duel! You got me, fair and square! Here, open this pack. My heroes should travel with somebody who fights like that!"
+lost = "That was close! One more turn and you'd have had me, I could feel it. Come and find me again, okay? I want to see what you do next time!"
+cards = {"Elemental HERO Stratos" = 2, "Elemental HERO Avian" = 2, "Elemental HERO Burstinatrix" = 2, "Elemental HERO Clayman" = 2, "Elemental HERO Sparkman" = 2, "Elemental HERO Bubbleman" = 2, "Elemental HERO Wildheart" = 2, "Elemental HERO Bladedge" = 2, "Elemental HERO Woodsman" = 1, "Elemental HERO Necroshade" = 1, "Winged Kuriboh" = 1, "Wroughtweiler" = 1, "Polymerization" = 3, "E - Emergency Call" = 3, "Fusion Recovery" = 2, "Miracle Fusion" = 1, "Reinforcement of the Army" = 1, "Skyscraper" = 1, "R - Righteous Justice" = 1, "Monster Reborn" = 1, "Raigeki" = 1, "Dark Hole" = 1, "Hero Signal" = 2, "Call Of The Haunted" = 1, "Mirror Force" = 1, "Widespread Ruin" = 1, "Elemental HERO Flame Wingman" = 1, "Elemental HERO Thunder Giant" = 1, "Elemental HERO Steam Healer" = 1, "Elemental HERO Rampart Blaster" = 1, "Elemental HERO Wild Wingman" = 1, "Elemental HERO Wildedge" = 1, "Elemental HERO Tempest" = 1, "Elemental HERO Electrum" = 1, "Elemental HERO Shining Flare Wingman" = 1, "Elemental HERO Necroid Shaman" = 1}

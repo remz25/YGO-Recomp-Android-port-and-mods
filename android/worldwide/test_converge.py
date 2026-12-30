@@ -239,7 +239,7 @@ def arrivals(part):                                                 # each of th
 
 def name_of(n):
     import tomllib, os
-    return name(n) if n < FIRST else [c for l in ("cards", "spells", "two_material", "others", "gods", "themed", "last_god", "traps", "magician", "kaiba", "joey", "mai", "pegasus", "marik", "bakura", "nameless") for c in tomllib.load(open(os.path.join(T.HERE, "convergence.toml"), "rb"))[l]][n - FIRST]
+    return name(n) if n < FIRST else [c for l in ("cards", "spells", "two_material", "others", "gods", "themed", "last_god", "traps", "magician", "kaiba", "joey", "mai", "pegasus", "marik", "bakura", "nameless", "heroes") for c in tomllib.load(open(os.path.join(T.HERE, "convergence.toml"), "rb"))[l]][n - FIRST]
 
 
 def battle(d, attacker, target):

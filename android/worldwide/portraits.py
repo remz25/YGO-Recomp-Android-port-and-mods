@@ -11,7 +11,12 @@ PIECES = [(0, 0, 64, 64, 0, 0), (64, 0, 64, 64, 64, 0), (0, 64, 64, 32, 0, 64), 
 SHAPE = {(64, 64): (0, 3), (64, 32): (1, 3), (32, 32): (0, 2)}
 MIDDLE = 48, 47                                                     # twice the middle of that card: the point round which its halves are alike
 CARD, CARD_AT = 18, (28, 68)                                         # whose card he holds (Bakura's), and where its middle is in our picture
-PEOPLE = [("rival_1", 2), ("rival_2", 2), ("rival_3", 2), *(("seven_" + n, 2) for n in ("dark", "earth", "light", "water", "wind", "fire", "leader"))]            # and whose background they stand before
+PEOPLE = [("rival_1", 2), ("rival_2", 2), ("rival_3", 2), *(("seven_" + n, 2) for n in ("dark", "earth", "light", "water", "wind", "fire", "leader")), ("jaden", 2)]            # and whose background they stand before
+
+
+def picture(name):                                                  # own/ is not in the repository: what the player has put there themselves; without it a shape with a question mark
+    own = os.path.join(HERE, "portraits", "own", name + ".png")
+    return Image.open(own if os.path.exists(own) else os.path.join(HERE, "portraits", name + ".png")).convert("RGB")
 
 
 def card(rom):
@@ -57,7 +62,7 @@ def lay(rom):
     pieces = put(b"".join(struct.pack("<4H", 0x2000 | (Y + y) & 255 | SHAPE[w, h][0] << 14, X + x | SHAPE[w, h][1] << 14, sy // 8 * 32 + sx // 8 * 2, 0) for x, y, w, h, sx, sy in PIECES))
     layout = put(struct.pack("<2I", put(struct.pack("<4I", len(PIECES) << 8 | 1, pieces, 0, 0)), 0))
     for name, place in PEOPLE:
-        im = Image.open(os.path.join(HERE, "portraits", name + ".png")).convert("RGB"); word = lambda c: c[0] >> 3 | c[1] >> 3 << 5 | c[2] >> 3 << 10
+        im = picture(name); word = lambda c: c[0] >> 3 | c[1] >> 3 << 5 | c[2] >> 3 << 10
         if im.size != (W, H): raise SystemExit(f"{name}: {W}x{H} pixels.")
         for (x, y), c in held.items() if name.startswith("rival") else ():                              # behind the hand
             x += CARD_AT[0]; y += CARD_AT[1]
@@ -81,10 +86,10 @@ def lay(rom):
     return {name: OWN + i for i, (name, _) in enumerate(PEOPLE)}
 
 
-FACES = {"seven_dark": (72, 40, 104), "seven_earth": (176, 104, 40), "seven_light": (248, 208, 72), "seven_water": (56, 136, 216), "seven_wind": (72, 176, 88), "seven_fire": (232, 88, 40), "seven_leader": (120, 128, 144)}
+FACES = {"seven_dark": (72, 40, 104), "seven_earth": (176, 104, 40), "seven_light": (248, 208, 72), "seven_water": (56, 136, 216), "seven_wind": (72, 176, 88), "seven_fire": (232, 88, 40), "seven_leader": (120, 128, 144), "jaden": (200, 72, 56)}
 def face(name):
     """32x32 for the map, as the game shows its duelists there: a white frame with round corners, a colour behind the head. -> 16 colours, 16 tiles row by row"""
-    im = Image.open(os.path.join(HERE, "portraits", name + ".png")).convert("RGB"); back = FACES[name]
+    im = picture(name); back = FACES[name]
     solid = [(x, y) for y in range(20) for x in range(W) if im.getpixel((x, y)) != (255, 0, 255) and im.getpixel((x, y))[:2] != (248, 0)]
     mid = (min(x for x, _ in solid) + max(x for x, _ in solid)) // 2; top = min(y for _, y in solid)
     size = 58; crop = Image.new("RGB", (size, size), back)

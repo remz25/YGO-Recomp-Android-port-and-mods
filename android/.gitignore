@@ -10,5 +10,9 @@ __pycache__/
 # The boss music file holds the music of the player's own game
 *.wctmusic
 
-# Pictures of real cards for the Nameless Duelist, given by the player for their own game; without them the cards get a sign of our own
+# Pictures of real cards for the Nameless Duelist and the Elemental HEROes, given by the player for their own game; without them the cards get a sign of our own
 cards/art/nameless/
+cards/art/heroes/
+
+# the picture of Jaden that the player puts there: not ours to pass on
+worldwide/portraits/own/

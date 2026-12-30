@@ -113,7 +113,7 @@ static u32 ai_plans(void) {
     if (phase_now() != 2) return 0;
     if (td->plan_turn != TURN) td->plan_turn = TURN, td->plans = 0;
     if (td->plans >= 6) return 0;                                   // whatever goes wrong: no endless loop
-    if ((n = magician_spell())) { td->plans++; if (play_spell(n)) return 2; }        // whoever has them, plans or not
+    if ((n = hero_spell()) || (n = magician_spell())) { td->plans++; if (play_spell(n)) return 2; }        // whoever has them, plans or not
     if (!(WAY & PLANS)) return 0;
     td->plans++;
     if (bond_worth() && play_spell(POWER_BOND)) return 2;

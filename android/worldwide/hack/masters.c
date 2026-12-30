@@ -15,7 +15,8 @@ static u32 master_in_deck(u32 i) {                                  // Main or F
     if (city->master[i].how & MASTER_DECK) for (u32 k = 0; k < 2; k++, c++) for (; *c; c++) if (TRUNK(*c) >> 10 & 3 || TRUNK(*c) >> 14 & 3) return 1;
     return 0;
 }
-static const void *dark_field(void) { return city->sanctuary; }
+static const void *dark_field(void) { return city->own_field[0]; }
+static const void *night_city(void) { return city->own_field[1]; }
 static u32 in_shadow(void) { return city->master[room->ware].how & MASTER_SHADOW; }          // the duel is a Shadow Game: a dark field, and the Ring glows before it
 static u32 at_stake(u32 i) { u32 n = 0; for (const u16 *c = city->master[i].card; *c; c++) n += copies(*c); return n; }
 static u32 master_done(u32 i) { return master_won(i) && city->master[i].how & MASTER_ONCE; }

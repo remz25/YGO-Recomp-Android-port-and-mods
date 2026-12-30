@@ -21,7 +21,7 @@ typedef struct Stage { u8 place, duelist, deck, spare; u16 say, won, lost, spare
 typedef struct Quest { const char *name; const Stage *stage; u16 wins, card, opens, ever; u8 stages, spare[3]; } Quest;
 // ../themed.toml. text, prize: lines of the page; cards: the deck; reward: card numbers, 0 ends
 typedef struct ThemedDuel { const char *name, *text, *prize; const u16 *cards, *reward; u16 say, won, lost; u8 duelist, deck, wins, spare[3]; } ThemedDuel;
-typedef struct Vagabond { ThemedDuel duel; const u16 *face; u16 again, spare; } Vagabond;                 // ../vagabonds.toml. face: for the map; again: a dialogue
+typedef struct Vagabond { ThemedDuel duel; const u16 *face; u16 again, look; const u16 *pool; u32 opens; } Vagabond;                 // ../vagabonds.toml. face: for the map; again, opens: dialogues; pool: the pack after a victory, look: how it looks: Jaden's only
 // ../pharaoh.toml. pack: five card numbers; the rest: dialogues
 // ../masters.toml. card: its numbers, 0 ends, then those that count as well, 0 ends; need: victories with it; how: MASTER_ bits; before: a competition, the duel that comes first, or 0
 enum { MASTER_DECK = 1, MASTER_TAKES = 2, MASTER_ONCE = 4, MASTER_ANY = 8, MASTER_RISES = 16, MASTER_SHADOW = 32 };        // RISES: the card is shown before the duel; it counts when it is in the deck; who loses, loses the card; after the victory it is over
