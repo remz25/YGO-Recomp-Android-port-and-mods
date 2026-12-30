@@ -41,7 +41,7 @@ static u32 double_action(u32 up, u32 special) {                     // the menu'
         return 1;
     }
     if (td->sea != 1) return 0;                                     // 2: with two others, as always
-    if (ANSWER) { if (double_for(0, card)) td->sea = 3, tribute(0, sea_horse(0)); else MENU = MENU & ~2; return 1; }
+    if (ANSWER) { if (double_for(0, card)) td->sea = 3, cv->paid = 1, tribute(0, sea_horse(0)); else MENU = MENU & ~2; return 1; }
     MENU_STEP = MENU_STEP & ~0x3FC;
     if ((u16)game_summonable(0, card)) td->sea = 2; else MENU = MENU & ~2;
     return 1;

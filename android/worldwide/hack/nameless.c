@@ -87,7 +87,7 @@ static u32 nameless_action(u32 card) {
         if (KEYS_NEW & B) return sound(2), 0;
         if (!move_cursor(0xF0)) return 1;
         if (CURSOR[0] || CURSOR[1] || !dragon_to_give(0, z)) return sound(3), 1;
-        nl->came[0] = TURN + 1; banish(0, z, 0);
+        nl->came[0] = TURN + 1; cv->paid = 1; banish(0, z, 0);
         MENU_STEP = (MENU_STEP & ~0x3FC) | 10 << 2;
         return 1;
     } else {
@@ -96,7 +96,7 @@ static u32 nameless_action(u32 card) {
     case 1: envoy_list(LIGHT_CARD); break;
     case 2: nl->paid = chosen_card(); list_top(); message("Select a DARK monster in your Graveyard to remove from play."); break;
     case 3: envoy_list(DARK_CARD); break;
-    default: envoy_pays(0, nl->paid, chosen_card()); MENU_STEP = (MENU_STEP & ~0x3FC) | 10 << 2; return 1;
+    default: cv->paid = 1; envoy_pays(0, nl->paid, chosen_card()); MENU_STEP = (MENU_STEP & ~0x3FC) | 10 << 2; return 1;
         }
     }
     MENU_STEP = MENU_STEP + 4;

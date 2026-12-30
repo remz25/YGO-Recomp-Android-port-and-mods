@@ -106,7 +106,7 @@ static u32 cyber_action(void) {                                     // Special S
     switch (MENU_STEP >> 2 & 0xFF) {
     case 0:
         if (!cyber_ready(0) || !(c = cyber_leaves(0))) return 0;
-        cv->entry = c;
+        cv->entry = c; cv->paid = 1;
         break;
     case 1: c = cv->entry; special_summon(0, &c, 1, 1); break;
     default: return 0;

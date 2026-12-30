@@ -77,6 +77,7 @@ void summon_action(u32 up, u32 special) {
     case 2:
         if (!ANSWER || !god_ready(0)) { gd->chosen = 0; MENU_STEP = MENU_STEP - 4; return; }
         ml->sum[0] = ml->sum[1] = 0;
+        cv->paid = 1;
         for (u32 z = 0; z < 5; z++) if (gd->chosen >> z & 1) offered(0, z), tribute(0, z);
         break;
     case 3: god_comes(0, card); break;

@@ -158,7 +158,7 @@ def patch(rom):
     if bytes(rom[CODE:CODE_LIMIT]).strip(b"\0\xff"): sys.exit("The space for the code is not free.")
     rom[CODE:CODE + len(code)] = code
     day_begins, map_step, map_chosen, map_duel_over, make_deck, make_our_pack, new_game, speech_, background = struct.unpack_from("<9I", code)
-    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<114I", code, 36)
+    (menu_actions, fusion_action, arrived, idle, list_for, monster_with_bonus, new_turn, may_act, destroy_card, battle, won_battle, resolve, stein, trade_card, *rest) = struct.unpack_from("<115I", code, 36)
 
     def pointer(at, old, new):
         assert u32(at) == old, hex(at)
@@ -224,7 +224,7 @@ def patch(rom):
     assert [new[c] for c in OTHERS] == list(range(1129, 1145)) and [number[c] for c in ("Bone Mouse", "Clown Zombie", "Skull Servant", "Mask of Weakness", "Enchanted Javelin", "Magic Cylinder")] == [840, 859, 1075, 381, 831, 879], "converge.c: ARCANE_SUPPRESSION ..."
     calls(0x578FC, menu_actions, 1)
     calls(0x56CD8, fusion_action, 1)
-    calls(0x4F3D8, idle, 1)
+    calls(0x4F3D8, idle, 1); calls(0x28CF4, rest[OUT + 49], 1)
     call(0x64190, 0x4F328, far(arrived))
     calls(0x50C88, list_for, 49)
     calls(0x140F8, monster_with_bonus, 17)

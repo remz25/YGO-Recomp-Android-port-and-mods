@@ -654,6 +654,14 @@ Full run of 0.23: 496 parts, 2892 checks passed, 5 failed: three parts read thei
 
 Full run of 0.25: 540 parts, 3196 checks passed, 2 failed, both in `test_nameless.py`: the test pressed "right" before D.D. Warrior Lady's question had slid in, and closed the Axe of Despair's message without choosing a monster. It waits and chooses now; both cards do what they should. The game did not have to be changed.
 
+## Summons that vanished (fixed in 0.26)
+
+Reported by a player: with Rush Recklessly in the hand, the Tributes of a Convergence Summon were paid and the monster never came, whatever was answered.
+
+- The Tribute sets the flag "somebody may answer". The idle routine (0x4F3D8) then opens the window for answers (0x4ECC4), which clears the bits of the running menu action at 0x4EE1E. Everything the action still had to do was lost. The triggers of Tributed monsters (0x28CF4, Sangan) did the same.
+- `cv->paid` is set when a cost is paid. Until the action has ended, `idle` and `triggers` (`hack/converge.c`) hold both routines back; they run as soon as the monster is there. The sequences of the computer (`cv->computer`) are held the same way.
+- Affected: Convergence Summons, the three Gods, Red-Eyes Darkness Dragon and Darkness Metal Dragon, the Envoy, Cyber Dragon, Kaiser Sea Horse as two Tributes. `test_answers.py` tries each with Rush Recklessly in the hand and Set, used and not used.
+
 ## The Vagabonds (0.25)
 
 Seven duelists of the player's own making (`worldwide/vagabonds.toml`, `hack/vagabonds.c`, `test_vagabonds.py`): Kai, Blaze, Zephyr, Noctis, Sol and Rocco, one for each attribute, and Ryker, who leads them and appears once all six were beaten.

@@ -94,6 +94,7 @@ typedef struct {
     u8 guard_zone[2];
     u16 collected;                                                  // Abyssal Collector: one bit a zone, used this turn
     u8 acting, ritual;                                              // 1 + the player whose effect is being carried out; whose Ritual Summon is under way
+    u8 paid;                                                        // the cost of a summon out of the menu is paid, the monster still to come
 } Convergence;
 #define cv ((volatile Convergence *)0x0202E0C0)
 _Static_assert(sizeof(Room) <= 0xC0 && sizeof(Convergence) <= 0x40, "size");
@@ -290,6 +291,7 @@ void fusion_action(void) {
     }
     case 4:
         if (!ANSWER || !matches(0)) { cv->chosen = 0; MENU_STEP = MENU_STEP - 4; return; }
+        cv->paid = 1;
         for (u32 z = 0; z < 5; z++) if (cv->chosen >> z & 1) tribute(0, z);
         break;
     case 5: take_out(0); break;
@@ -392,7 +394,14 @@ static u32 computer(void) {                                         // -> 1 whil
 
 // The duel's main loop: nothing is being carried out and nobody has an answer left. An Arrival Effect is queued only now, so that the
 // opponent could answer the summon itself first. -> 1 = busy
+F(game_triggers, 0x28CF4, u32, void);
+static u32 half_done(void) {                                        // the cost of a summon is paid and the monster still to come. Whatever the game began now would take back the menu's action, and the monster would never come
+    if (cv->paid && !(MENU & 2)) cv->paid = 0;
+    return cv->paid || cv->computer;                                // the computer's cost and its monster: the same
+}
+u32 triggers(void) { return half_done() ? 0 : game_triggers(); }    // the effect of a Tribute, Sangan's perhaps, waits as well
 u32 idle(void) {
+    if (half_done()) return MENU & 2 ? 0 : computer();                                      // no answer to the Tribute; the game asks when the monster is there
     u32 r = game_idle();
     if ((u16)r) return r;
     if (cv->turn != TURN) {

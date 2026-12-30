@@ -105,7 +105,7 @@ static u32 darkness_leaves(u32 p) { u32 i = hand_place(p, DARKNESS), c = i ? PIL
 static u32 darkness_action(void) {                                  // Special Summon in the menu, as Cyber Dragon's
     u32 c;
     switch (MENU_STEP >> 2 & 0xFF) {
-    case 0: if (!darkness_ready(0)) return 0; tribute(0, dragon_zone(0)); break;
+    case 0: if (!darkness_ready(0)) return 0; cv->paid = 1; tribute(0, dragon_zone(0)); break;
     case 1: if (!(c = darkness_leaves(0))) return 0; cv->entry = c; break;
     case 2: c = cv->entry; special_summon(0, &c, 1, 1); break;
     default: return 0;
