@@ -573,7 +573,7 @@ def duel_data(rom, config, duelists, card, ids, string, put, speech, first, limi
         who += duel({**v["stage"][0], "name": q["name"], "deck": q["cards"], "opponent": v["music"], "speaker": v["stage"][0]["portrait"], "text": ""}, False, "rival")
     sources.note("rival", 0, pool)
     g = tomllib.load(open(os.path.join(HERE, "vagabonds.toml"), "rb")); played |= set(g["tested"]); strangers = b""; there = [q for q in g["vagabond"] if "cards" in q]
-    if len(there) != 8 or "opens" not in there[7]: sys.exit("vagabonds.toml: six, the leader and Jaden.")
+    if len(there) != 8 or "opens" not in there[7]: sys.exit("vagabonds.toml: six, the leader and Koyo.")
     for q in there:
         if width(rom, q["name"]) > 80: sys.exit(f"{q['name']}: too long for the map.")
         strangers += duel({**q, "deck": q["cards"], "opponent": g["music"], "speaker": q["portrait"], "text": ""}, False, "rival" if q is there[6] else "themed") + struct.pack("<I2H2I", put(portraits.face(q["portrait"])), say(q["portrait"], q["again"], q["place"]), q.get("look", 0), ids(sorted({card(c) for c in q["cards"]})) if "opens" in q else 0, say(q["portrait"], q["opens"], q["place"]) if "opens" in q else 0)

@@ -11,7 +11,7 @@ PIECES = [(0, 0, 64, 64, 0, 0), (64, 0, 64, 64, 64, 0), (0, 64, 64, 32, 0, 64), 
 SHAPE = {(64, 64): (0, 3), (64, 32): (1, 3), (32, 32): (0, 2)}
 MIDDLE = 48, 47                                                     # twice the middle of that card: the point round which its halves are alike
 CARD, CARD_AT = 18, (28, 68)                                         # whose card he holds (Bakura's), and where its middle is in our picture
-PEOPLE = [("rival_1", 2), ("rival_2", 2), ("rival_3", 2), *(("seven_" + n, 2) for n in ("dark", "earth", "light", "water", "wind", "fire", "leader")), ("jaden", 2)]            # and whose background they stand before
+PEOPLE = [("rival_1", 2), ("rival_2", 2), ("rival_3", 2), *(("seven_" + n, 2) for n in ("dark", "earth", "light", "water", "wind", "fire", "leader")), ("koyo", 2)]            # and whose background they stand before
 
 
 def picture(name):                                                  # own/ is not in the repository: what the player has put there themselves; without it a shape with a question mark
@@ -86,7 +86,7 @@ def lay(rom):
     return {name: OWN + i for i, (name, _) in enumerate(PEOPLE)}
 
 
-FACES = {"seven_dark": (72, 40, 104), "seven_earth": (176, 104, 40), "seven_light": (248, 208, 72), "seven_water": (56, 136, 216), "seven_wind": (72, 176, 88), "seven_fire": (232, 88, 40), "seven_leader": (120, 128, 144), "jaden": (200, 72, 56)}
+FACES = {"seven_dark": (72, 40, 104), "seven_earth": (176, 104, 40), "seven_light": (248, 208, 72), "seven_water": (56, 136, 216), "seven_wind": (72, 176, 88), "seven_fire": (232, 88, 40), "seven_leader": (120, 128, 144), "koyo": (200, 72, 56)}
 def face(name):
     """32x32 for the map, as the game shows its duelists there: a white frame with round corners, a colour behind the head. -> 16 colours, 16 tiles row by row"""
     im = picture(name); back = FACES[name]

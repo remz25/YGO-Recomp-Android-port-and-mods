@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plays Jaden's Elemental HEROes (hack/heroes.c) in an emulator (mGBA), and lets the computer play them.
+"""Plays Koyo's Elemental HEROes (hack/heroes.c) in an emulator (mGBA), and lets the computer play them.
 
 usage: test_heroes.py <finished .gba> <saved game> [tests ...] [--pictures folder]        tests: see PARTS at the end
 """

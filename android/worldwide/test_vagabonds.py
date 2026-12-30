@@ -9,7 +9,7 @@ from test_progress import record
 from test_economy import blk
 from test_pharaoh import P_NEWS
 from test_quests import P_GOT
-V = tomllib.load(open(os.path.join(T.HERE, "vagabonds.toml"), "rb")); P = tomllib.load(open(os.path.join(T.HERE, "progress.toml"), "rb")); WHO = V["vagabond"]; HERE_ = [q for q in WHO if "opens" not in q]; JADEN = WHO[7]
+V = tomllib.load(open(os.path.join(T.HERE, "vagabonds.toml"), "rb")); P = tomllib.load(open(os.path.join(T.HERE, "progress.toml"), "rb")); WHO = V["vagabond"]; HERE_ = [q for q in WHO if "opens" not in q]; KOYO = WHO[7]
 VAGABOND, KIND, MAP = 14, 5, 0x0201F8B0                             # playing, hack/wwe.c; a kind of the map's own list
 
 
@@ -136,23 +136,23 @@ def through(i, k):
     q = HERE_[i]; g = game(day_of(i), won=[int(i == 6)] * 6); g.map(); g.run(37 * k); go(g, i); g.press("a", 40); check(f"{q['name']}: the duel begins", into(g)); g.run(13 * k); O.through(g, q["name"])
 
 
-def jaden():
+def koyo():
     """He comes with the fifth Convergence Summon, says so once, and stays."""
     for n, told, want, speaks in ((4, 0, 0, 0), (5, 0, 1, 1), (5, 1, 1, 0), (200, 1, 1, 0)):
         g = heroes(n, told); g.run(300); g.shot(); g.map(); g.run(60); there = KIND in rows(g, 0); m = g.behind()
         check(f"{n} Convergence Summons: {'he is there' if want else 'not there'}", there == bool(want), rows(g, 0)); check(f"  he said so: {bool(told or speaks)}", m["hero_told"] == int(told or speaks), m["hero_told"]); g.shot()
     h = T.Game(chip=g.chip()); h.map(); check("  after switching on too", KIND in rows(h, 0), rows(h, 0))
-    g.sheet("jaden_comes", 4)
+    g.sheet("koyo_comes", 4)
 
 
-def jaden_duel(k=0):
+def koyo_duel(k=0):
     """The duel, and the pack of five: all of his cards can be in it, first those never owned."""
     from test_masters import numbers
-    g = heroes(won=k, dp=100); g.map(); n = g.day(); go(g, 7); g.press("a", 40); g.run(200); g.shot(); check("Jaden speaks", g.block()["playing"] == VAGABOND, g.block()["playing"]); all_ = sorted(numbers(list(JADEN["cards"]))); check("  his pool is his whole deck", len(all_) == 36, len(all_))
+    g = heroes(won=k, dp=100); g.map(); n = g.day(); go(g, 7); g.press("a", 40); g.run(200); g.shot(); check("Koyo speaks", g.block()["playing"] == VAGABOND, g.block()["playing"]); all_ = sorted(numbers(list(KOYO["cards"]))); check("  his pool is his whole deck", len(all_) == 36, len(all_))
     few = all_[3::7][:5] if k else []; trunk = lambda c: T.SAVE + 8 + 4 * c
     if k:                                                           # all owned but five
         for c in all_: g.write(trunk(c), struct.pack("<I", g.u32(trunk(c)) & ~0xFFFF | (0 if c in few else 3)))
-    names_ = collections.Counter(JADEN["cards"]); ok = into(g)
+    names_ = collections.Counter(KOYO["cards"]); ok = into(g)
     def has():
         piles = [x for at, j in ((0x684, 2), (0x7C4, 3), (0x904, 4), (0xA44, 5)) for x in struct.unpack("<%dI" % g.u8(SIDE(1) + j), g.read(SIDE(1) + at, 4 * g.u8(SIDE(1) + j)))]
         return collections.Counter(name_of(x & 0x7FF) for x in piles + [g.u32(SIDE(1) + 0x28 + 0x94 * j) for j in range(11)] if x & 0x7FF)
@@ -163,17 +163,17 @@ def jaden_duel(k=0):
     if k: check("  those that were missing", set(want) == set(few), ([name_of(c) for c in want], [name_of(c) for c in few]))
     chip = g.chip(); g.run(200); had = owned(g, want)
     for _ in range(14): g.shot(); g.press("a", 45)
-    g.map(); g.run(60); check("  the pack opens, one more of each", owned(g, want) == [x + 1 for x in had] and g.block()["reward"] == 0, (had, owned(g, want), g.block()["reward"])); check("  one day has passed", g.day() == n + 1, (g.day(), n)); g.sheet(f"jaden_duel{k}", 6)
+    g.map(); g.run(60); check("  the pack opens, one more of each", owned(g, want) == [x + 1 for x in had] and g.block()["reward"] == 0, (had, owned(g, want), g.block()["reward"])); check("  one day has passed", g.day() == n + 1, (g.day(), n)); g.sheet(f"koyo_duel{k}", 6)
     h = T.Game(chip=chip); had = owned(h, want); takes(h); check("  switched off before that: the pack comes after switching on, once", owned(h, want) == [x + 1 for x in had] and h.block()["reward"] == 0, (had, owned(h, want)))
 
 
-def jaden_loses():
+def koyo_loses():
     for how in ("lost", "draw"):
         g = heroes(dp=100); g.map(); go(g, 7); g.press("a", 40); into(g); g.end(how); g.until(lambda: g.block()["playing"] == 0, "", 40, 20); g.run(200); g.shot(); m, b = g.behind(), g.block(); check(f"{how}: no cards, only the DP of any duel", (m["hero_won"], m["hero_lost"], b["reward"], b["dp"]) == (0, int(how == "lost"), 0, 100 + P["duel"]), (m["hero_won"], m["hero_lost"], b["reward"], b["dp"]))
-    g.sheet("jaden_loses", 2)
+    g.sheet("koyo_loses", 2)
 
 
-def jaden_counts():
+def koyo_counts():
     """A Convergence Summon in a real duel counts once the duel is over: the fifth one brings him."""
     from test_converge import Duel, pile, FUSION, lay, phase, quiet, to
     from test_heroes import FLAME, AVIAN, BURST
@@ -190,15 +190,15 @@ def jaden_counts():
         for _ in range(60):
             if g.behind()["hero_told"]: break
             g.press("a", 30)
-        g.run(100); g.shot(); g.map(); check("  and Jaden comes at once", g.behind()["hero_told"] == 1 and len(places(g)) >= 1, g.behind()["hero_told"])
-    g.sheet("jaden_counts", 4)
+        g.run(100); g.shot(); g.map(); check("  and Koyo comes at once", g.behind()["hero_told"] == 1 and len(places(g)) >= 1, g.behind()["hero_told"])
+    g.sheet("koyo_counts", 4)
 
 
-def jaden_through(k):
+def koyo_through(k):
     import test_opponents as O
-    g = heroes(); g.map(); g.run(37 * k); go(g, 7); g.press("a", 40); check("Jaden: the duel begins", into(g)); g.run(13 * k); O.through(g, "Jaden")
+    g = heroes(); g.map(); g.run(37 * k); go(g, 7); g.press("a", 40); check("Koyo: the duel begins", into(g)); g.run(13 * k); O.through(g, "Koyo")
 
 
-PARTS = {"jaden": jaden, "jaden_duel0": jaden_duel, "jaden_duel1": lambda: jaden_duel(1), "jaden_loses": jaden_loses, "jaden_counts": jaden_counts, **{f"jaden_through{k}": lambda k=k: jaden_through(k) for k in range(8)}, **{f"leader{k}": lambda k=k: through(6, k) for k in range(1, 5)}, **{f"stand{i}": lambda i=i: stand(i) for i in range(4)}, "leader": leader, **{f"duel{i}": lambda i=i: duel(i) for i in range(len(HERE_))}, "again": again, "fewest": fewest, "shown": shown, "prizes": prizes,
+PARTS = {"koyo": koyo, "koyo_duel0": koyo_duel, "koyo_duel1": lambda: koyo_duel(1), "koyo_loses": koyo_loses, "koyo_counts": koyo_counts, **{f"koyo_through{k}": lambda k=k: koyo_through(k) for k in range(8)}, **{f"leader{k}": lambda k=k: through(6, k) for k in range(1, 5)}, **{f"stand{i}": lambda i=i: stand(i) for i in range(4)}, "leader": leader, **{f"duel{i}": lambda i=i: duel(i) for i in range(len(HERE_))}, "again": again, "fewest": fewest, "shown": shown, "prizes": prizes,
          **{f"through{i}": lambda i=i: through(i, 0) for i in range(len(HERE_))}}
 if __name__ == "__main__": T.main(__doc__, PARTS)

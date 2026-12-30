@@ -39,7 +39,7 @@ marik = ["Reactor Slime", "Guardian Slime", "Ancient Chant", "Soul Crossing", "T
 bakura = ["Dark Spirit's Mastery", "Sentence of Doom", "Dark Sanctuary", "Curse Necrofear", "Dark Spirit of Banishment", "Dark Spirit of Malice"]
 # The cards of the Nameless Duelist's decks: hack/nameless.c. They come from him (rival.toml) only.
 nameless = ["Red-Eyes Darkness Metal Dragon", "Marauding Captain", "Reflect Bounder", "Luster Dragon", "Luster Dragon #2", "Lord of D.", "Cave Dragon", "Twin-Headed Behemoth", "Spear Dragon", "The Flute of Summoning Dragon", "Breaker the Magical Warrior", "Chaos Command Magician", "Black Luster Soldier - Envoy of the Beginning", "D.D. Warrior Lady", "Spirit Reaper"]
-# Jaden's Elemental HEROes: hack/heroes.c. They come from his packs (vagabonds.toml) only. The last ten are Fusion Monsters. The IDs from 0x700 on are used up: these have a gap of the game's own numbers.
+# Koyo's Elemental HEROes: hack/heroes.c. They come from his packs (vagabonds.toml) only. The last ten are Fusion Monsters. The IDs from 0x700 on are used up: these have a gap of the game's own numbers.
 heroes = [
     "Elemental HERO Avian", "Elemental HERO Burstinatrix", "Elemental HERO Clayman", "Elemental HERO Sparkman",
     "Elemental HERO Bubbleman", "Elemental HERO Wildheart", "Elemental HERO Bladedge", "Elemental HERO Woodsman",

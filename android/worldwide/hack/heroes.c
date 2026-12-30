@@ -1,4 +1,4 @@
-// Jaden's Elemental HEROes (../vagabonds.toml). Part of converge.c, behind nameless.c. Polymerization takes their materials from the field and the hand, a Convergence Summon from the
+// Koyo's Elemental HEROes (../vagabonds.toml). Part of converge.c, behind nameless.c. Polymerization takes their materials from the field and the hand, a Convergence Summon from the
 // field alone, Miracle Fusion from the field and the Graveyard. Where they differ from the real cards: ../../research/worldwide-edition.md.
 enum { HERO_CARD = 0xA2, SMALL_HERO, POLY_CARD, USED_MATERIAL };     // more for `wanted`
 enum { TORRENTIAL_ID = 0x475 };

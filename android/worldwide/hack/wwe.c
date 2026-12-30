@@ -209,7 +209,7 @@ static u32 city_title(void);
 static u32 quest_news(void);
 static u32 themed_news(void);
 static u32 pharaoh_news(void);
-static u32 master_news(void), jaden_news(void);
+static u32 master_news(void), koyo_news(void);
 static u32 trial_resumes(void);
 static u32 untold(void);
 static void counting_starts(void);
@@ -259,7 +259,7 @@ static u32 something_new(void) {
         say(S_BOSS + LINES * (b->pending - 1) + INTRO, TO_WEEK);
         return 1;
     }
-    if (quest_news() || themed_news() || pharaoh_news() || master_news() || jaden_news() || event_news()) return 1;
+    if (quest_news() || themed_news() || pharaoh_news() || master_news() || koyo_news() || event_news()) return 1;
     if (untold()) { room->after = TO_MAP; go(P_NEWS); return 1; }
     if (pack_waits()) { say(S_REWARD, TO_PACK); return 1; }
     return 0;

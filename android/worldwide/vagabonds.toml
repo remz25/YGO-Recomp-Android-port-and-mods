@@ -81,12 +81,12 @@ cards = {"Gemini Elf" = 3, "Vorse Raider" = 3, "Slate Warrior" = 3, "Goblin Atta
 
 # No Vagabond: he comes once the player has Convergence Summoned five times and stays for good. Every victory: a pack of five different cards of his whole deck (hack/vagabonds.c).
 [[vagabond]]
-name = "Jaden"
-portrait = "jaden"
+name = "Koyo Hibiki"
+portrait = "koyo"
 place = 5
 look = 0
 opens = "Whoa, was that you? Five Convergence Summons! I've been bringing heroes together my whole life, and I had to meet whoever else does it! I'm staying in this city. Look for me on the map, any day you like!"
-say = "There you are! I'm Jaden, and these are my Elemental HEROes. None of them wins alone, but together? Just watch! Let's have some fun!"
+say = "There you are! I'm Koyo Hibiki, and these are my Elemental HEROes. None of them wins alone, but together? Just watch! Let's have some fun!"
 again = "Hey, you're back! My heroes were hoping you would be. Same as always: give it everything, and enjoy it!"
 won = "Ha ha, what a duel! You got me, fair and square! Here, open this pack. My heroes should travel with somebody who fights like that!"
 lost = "That was close! One more turn and you'd have had me, I could feel it. Come and find me again, okay? I want to see what you do next time!"
