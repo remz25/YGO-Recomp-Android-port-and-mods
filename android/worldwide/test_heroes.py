@@ -19,7 +19,7 @@ T.NET = True
 (AVIAN, BURST, CLAY, SPARK, BUBBLE, WILD, BLADE, WOODSMAN, STRATOS, SHADE, WINGED, WROUGHT, EMERGENCY, RECOVERY, MIRACLE, REINFORCE, SKYSCRAPER, JUSTICE, SIGNAL,
  FLAME, THUNDER, STEAM, RAMPART, WILD_WING, WILDEDGE, TEMPEST, ELECTRUM, SHINING, SHAMAN) = range(1212, 1241)
 SPECIAL, POLY, BLUE = 0x800, 1007, 802
-MADE = {FLAME: (AVIAN, BURST), THUNDER: (SPARK, CLAY), STEAM: (BURST, BUBBLE), RAMPART: (CLAY, BURST), WILD_WING: (WILD, AVIAN), WILDEDGE: (WILD, BLADE), TEMPEST: (AVIAN, SPARK, BUBBLE), ELECTRUM: (AVIAN, BURST, CLAY, SPARK), SHINING: (FLAME, SPARK), SHAMAN: (WILD, SHADE)}
+MADE = {FLAME: (AVIAN, BURST), THUNDER: (SPARK, CLAY), STEAM: (BURST, BUBBLE), RAMPART: (CLAY, BURST), WILD_WING: (WILD, AVIAN), WILDEDGE: (WILD, BLADE), TEMPEST: (AVIAN, SPARK, BUBBLE), ELECTRUM: (AVIAN, BURST, CLAY, BUBBLE), SHINING: (FLAME, SPARK), SHAMAN: (WILD, SHADE)}
 VALUES = {AVIAN: (1000, 1000, 6, 15, 3), BURST: (1200, 800, 4, 15, 3), CLAY: (800, 2000, 5, 15, 4), SPARK: (1600, 1400, 1, 15, 4), BUBBLE: (800, 1200, 3, 15, 4), WILD: (1500, 1600, 5, 15, 4), BLADE: (2600, 1800, 5, 15, 7),
           STRATOS: (1800, 300, 6, 15, 4), SHADE: (1600, 1800, 2, 15, 5), ELECTRUM: (2900, 2600, 1, 15, 10)}
 def start(): d = Duel(later=True); learn(d); return (d, d.g, *small(2))
@@ -168,8 +168,8 @@ def spells():
 def miracle():
     d, g, a, b = start()
     d.case([BURST], [b], fusion=[FLAME, THUNDER], hand=[MIRACLE, 22], grave=[AVIAN, a]); ok = use(d, 0, ACTIVATE); go(d); check("Miracle Fusion: one of the Graveyard, one of the field, both out of play", ok and standing(g) == [FLAME] and nowhere(g, AVIAN) and nowhere(g, BURST) and a in dead(g), state(g))
-    d.case([], [b], fusion=[ELECTRUM], hand=[MIRACLE, 22], grave=[AVIAN, a, BURST, CLAY, SPARK], deck=[22] * 5); ok = use(d, 0, ACTIVATE); go(d)
-    check("  Electrum: what was removed goes back to the Deck", ok and standing(g) == [ELECTRUM] and {AVIAN, BURST, CLAY, SPARK} <= set(in_pile(g, 0, DECK)) and len(in_pile(g, 0, DECK)) == 9, (state(g), in_pile(g, 0, DECK)))
+    d.case([], [b], fusion=[ELECTRUM], hand=[MIRACLE, 22], grave=[AVIAN, a, BURST, CLAY, BUBBLE], deck=[22] * 5); ok = use(d, 0, ACTIVATE); go(d)
+    check("  Electrum: what was removed goes back to the Deck", ok and standing(g) == [ELECTRUM] and {AVIAN, BURST, CLAY, BUBBLE} <= set(in_pile(g, 0, DECK)) and len(in_pile(g, 0, DECK)) == 9, (state(g), in_pile(g, 0, DECK)))
     d.case([], [b], fusion=[FLAME], hand=[MIRACLE, 22], grave=[AVIAN]); check("  a material is missing: not offered", not offered(g, 0) & ACTIVATE)
     g.sheet("heroes_miracle", 6)
 
@@ -232,7 +232,7 @@ def computer(part):
         g.run(4); f = computer_turn(d); r = dict(field=on_field(g, 1), mine=on_field(g, 0), hand=in_pile(g, 1, HAND), grave=in_pile(g, 1, GRAVE), lp=(lp(g, 0), lp(g, 1)), seen=f); check(name, ok(r), r)
     if part == 0:
         turn("Polymerization: Flame Wingman", lambda r: FLAME in r["field"], h=[POLY, AVIAN, BURST], fusion=[FLAME, THUNDER])
-        turn("Polymerization: Electrum, of four", lambda r: ELECTRUM in r["field"], theirs=[SPARK], h=[POLY, AVIAN, BURST, CLAY], fusion=[ELECTRUM])
+        turn("Polymerization: Electrum, of four", lambda r: ELECTRUM in r["field"], theirs=[BUBBLE], h=[POLY, AVIAN, BURST, CLAY], fusion=[ELECTRUM])
         turn("Convergence Summon: Thunder Giant", lambda r: THUNDER in r["field"], theirs=[SPARK, CLAY], h=[22], fusion=[THUNDER])
         turn("Miracle Fusion", lambda r: TEMPEST in r["field"], h=[MIRACLE, 22], gr=[AVIAN, SPARK, BUBBLE], fusion=[TEMPEST])
     if part == 1:

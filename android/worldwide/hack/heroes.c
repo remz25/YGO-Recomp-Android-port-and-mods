@@ -7,7 +7,7 @@ static u32 is_hero_fusion(u32 word) { return number_of(word) - H_FLAME < 10; }
 static u32 is_hero(u32 word) { return number_of(word) - H_AVIAN <= H_SHADE - H_AVIAN || is_hero_fusion(word); }
 static u32 is_poly(u32 word) { return number_of(word) - 1007 < 2; }
 static const u16 RECIPE[10][4] = {{H_AVIAN, H_BURST}, {H_SPARK, H_CLAY}, {H_BURST, H_BUBBLE}, {H_CLAY, H_BURST}, {H_WILD, H_AVIAN}, {H_WILD, H_BLADE},
-                                  {H_AVIAN, H_SPARK, H_BUBBLE}, {H_AVIAN, H_BURST, H_CLAY, H_SPARK}, {H_FLAME, H_SPARK}, {H_WILD, H_SHADE}};
+                                  {H_AVIAN, H_SPARK, H_BUBBLE}, {H_AVIAN, H_BURST, H_CLAY, H_BUBBLE}, {H_FLAME, H_SPARK}, {H_WILD, H_SHADE}};
 static u32 heroes_on(u32 p, u32 but) { u32 n = 0; for (u32 z = 0; z < 5; z++) n += z != but && face_up(p, z) && is_hero(word_at(p, z)); return n; }
 
 // ---- Fusion ----
@@ -59,7 +59,7 @@ static u32 hero_matches(u32 p, u32 card, u32 chosen) {
 static const char *hero_text(u32 card) {
     static const char t[10][66] = {"Tribute your Avian and Burstinatrix. (B: stop)", "Tribute your Sparkman and Clayman. (B: stop)", "Tribute your Burstinatrix and Bubbleman. (B: stop)",
         "Tribute your Clayman and Burstinatrix. (B: stop)", "Tribute your Wildheart and Avian. (B: stop)", "Tribute your Wildheart and Bladedge. (B: stop)", "Tribute your Avian, Sparkman and Bubbleman. (B: stop)",
-        "Tribute your Avian, Burstinatrix, Clayman, Sparkman. (B: stop)", "Tribute your Flame Wingman and Sparkman. (B: stop)", "Tribute your Wildheart and Necroshade. (B: stop)"};
+        "Tribute your Avian, Burstinatrix, Clayman, Bubbleman. (B: stop)", "Tribute your Flame Wingman and Sparkman. (B: stop)", "Tribute your Wildheart and Necroshade. (B: stop)"};
     return t[number_of(card) - H_FLAME];
 }
 

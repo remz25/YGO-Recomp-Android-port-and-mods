@@ -1114,7 +1114,7 @@ atk = 2900
 def = 2600
 effect = "hack/heroes.c"
 art = "heroes/electrum.png"
-text = "\"Elemental HERO Avian\" + \"Elemental HERO Burstinatrix\" + \"Elemental HERO Clayman\" + \"Elemental HERO Sparkman\". When this card is Summoned, all cards that were removed from play return to their owners' Decks. It gains 300 ATK while it attacks a WIND, FIRE, WATER, EARTH or LIGHT monster."
+text = "\"Elemental HERO Avian\" + \"Elemental HERO Burstinatrix\" + \"Elemental HERO Clayman\" + \"Elemental HERO Bubbleman\". When this card is Summoned, all cards that were removed from play return to their owners' Decks. It gains 300 ATK while it attacks a WIND, FIRE, WATER, EARTH or LIGHT monster."
 
 [[card]]
 name = "Elemental HERO Shining Flare Wingman"

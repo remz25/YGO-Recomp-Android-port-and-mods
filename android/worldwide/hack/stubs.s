@@ -137,7 +137,7 @@ trade_card:
 1:      bx      lr
         .pool
 
-@ The large card frame, five places. Each reached this one because the card's kind is "Fusion"; ours have a frame of their own, a recoloured
+@ The large card frame, five places. Each reached this one because the card's kind is "Fusion"; Convergence Monsters have a frame of their own, a recoloured
 @ copy of the Fusion one that make_wwe.py lays at 0x08D00000. Only r0 and r1 may change, and the register the address goes to.
         .set    OUR_FRAME, 0x08D00000 - 0x0896A7F0
         .thumb_func
@@ -147,10 +147,11 @@ frame_view:                     @ card view
         lsls    r0, r1, #21
         lsrs    r0, r0, #21
         ldr     r1, =1087
-        cmp     r0, r1
-        ldr     r3, =0x0896A7F0
-        blo     1f
+        subs    r0, r0, r1
+        cmp     r0, #42                 @ 1087 to 1128: Convergence Monsters
         ldr     r3, =0x0896A7F0 + OUR_FRAME
+        blo     1f
+        ldr     r3, =0x0896A7F0
 1:      ldr     r0, =0x801013f
         bx      r0
         .thumb_func
@@ -158,10 +159,11 @@ frame_summon:                   @
         lsls    r0, r5, #21
         lsrs    r0, r0, #21
         ldr     r1, =1087
-        cmp     r0, r1
-        ldr     r1, =0x0896A7F0
-        blo     1f
+        subs    r0, r0, r1
+        cmp     r0, #42                 @ 1087 to 1128: Convergence Monsters
         ldr     r1, =0x0896A7F0 + OUR_FRAME
+        blo     1f
+        ldr     r1, =0x0896A7F0
 1:      ldr     r0, =0x807097f
         bx      r0
         .thumb_func
@@ -169,10 +171,11 @@ frame_summon_2:                 @
         lsls    r0, r6, #21
         lsrs    r0, r0, #21
         ldr     r1, =1087
-        cmp     r0, r1
-        ldr     r1, =0x0896A7F0
-        blo     1f
+        subs    r0, r0, r1
+        cmp     r0, #42                 @ 1087 to 1128: Convergence Monsters
         ldr     r1, =0x0896A7F0 + OUR_FRAME
+        blo     1f
+        ldr     r1, =0x0896A7F0
 1:      ldr     r0, =0x8070adf
         bx      r0
         .thumb_func
@@ -180,10 +183,11 @@ frame_list:                     @
         lsls    r0, r2, #21
         lsrs    r0, r0, #21
         ldr     r1, =1087
-        cmp     r0, r1
-        ldr     r1, =0x0896A7F0
-        blo     1f
+        subs    r0, r0, r1
+        cmp     r0, #42                 @ 1087 to 1128: Convergence Monsters
         ldr     r1, =0x0896A7F0 + OUR_FRAME
+        blo     1f
+        ldr     r1, =0x0896A7F0
 1:      ldr     r0, =0x807488b
         bx      r0
         .thumb_func
@@ -191,10 +195,11 @@ frame_shown:                    @
         lsls    r0, r4, #21
         lsrs    r0, r0, #21
         ldr     r1, =1087
-        cmp     r0, r1
-        ldr     r3, =0x0896A7F0
-        blo     1f
+        subs    r0, r0, r1
+        cmp     r0, #42                 @ 1087 to 1128: Convergence Monsters
         ldr     r3, =0x0896A7F0 + OUR_FRAME
+        blo     1f
+        ldr     r3, =0x0896A7F0
 1:      ldr     r0, =0x809128b
         bx      r0
         .pool
